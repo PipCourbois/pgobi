@@ -1,0 +1,215 @@
+/**
+ * D3.js Scatterplot Rendering
+ *
+ * Pure D3 rendering functions for scatterplot visualization.
+ * React controls lifecycle, D3 handles rendering.
+ */
+
+import * as d3 from 'd3'
+import type { ScatterplotConfig, DataPoint } from '../../types/visualization'
+
+/**
+ * Render a scatterplot using D3
+ *
+ * @param svg - SVG element to render into
+ * @param data - Array of data points
+ * @param config - Scatterplot configuration
+ * @returns Cleanup function
+ */
+export function renderScatterplot(
+  svg: SVGSVGElement,
+  data: DataPoint[],
+  config: ScatterplotConfig
+): () => void {
+  const { width, height, margin, xAxis, yAxis, pointRadius, pointOpacity } = config
+
+  // Calculate inner dimensions
+  const innerWidth = width - margin.left - margin.right
+  const innerHeight = height - margin.top - margin.bottom
+
+  // Select the SVG and clear previous content
+  const svgSelection = d3.select(svg)
+  svgSelection.selectAll('*').remove()
+
+  // Create main group with margins
+  const g = svgSelection
+    .append('g')
+    .attr('transform', `translate(${margin.left},${margin.top})`)
+
+  // Create scales
+  const xScale = d3
+    .scaleLinear()
+    .domain(xAxis.domain || d3.extent(data, (d) => d.x) as [number, number])
+    .range([0, innerWidth])
+    .nice()
+
+  const yScale = d3
+    .scaleLinear()
+    .domain(yAxis.domain || d3.extent(data, (d) => d.y) as [number, number])
+    .range([innerHeight, 0])
+    .nice()
+
+  // Add X axis
+  const xAxisGroup = g
+    .append('g')
+    .attr('class', 'x-axis')
+    .attr('transform', `translate(0,${innerHeight})`)
+    .call(d3.axisBottom(xScale))
+
+  // Add X axis label
+  xAxisGroup
+    .append('text')
+    .attr('class', 'axis-label')
+    .attr('x', innerWidth / 2)
+    .attr('y', 40)
+    .attr('fill', 'currentColor')
+    .attr('text-anchor', 'middle')
+    .text(xAxis.label)
+
+  // Add Y axis
+  const yAxisGroup = g
+    .append('g')
+    .attr('class', 'y-axis')
+    .call(d3.axisLeft(yScale))
+
+  // Add Y axis label
+  yAxisGroup
+    .append('text')
+    .attr('class', 'axis-label')
+    .attr('transform', 'rotate(-90)')
+    .attr('x', -innerHeight / 2)
+    .attr('y', -40)
+    .attr('fill', 'currentColor')
+    .attr('text-anchor', 'middle')
+    .text(yAxis.label)
+
+  // Add grid lines
+  g.append('g')
+    .attr('class', 'grid')
+    .attr('opacity', 0.1)
+    .call(
+      d3
+        .axisLeft(yScale)
+        .tickSize(-innerWidth)
+        .tickFormat(() => '')
+    )
+
+  g.append('g')
+    .attr('class', 'grid')
+    .attr('opacity', 0.1)
+    .attr('transform', `translate(0,${innerHeight})`)
+    .call(
+      d3
+        .axisBottom(xScale)
+        .tickSize(-innerHeight)
+        .tickFormat(() => '')
+    )
+
+  // Add points
+  g.selectAll('.point')
+    .data(data)
+    .join('circle')
+    .attr('class', 'point')
+    .attr('cx', (d) => xScale(d.x))
+    .attr('cy', (d) => yScale(d.y))
+    .attr('r', pointRadius)
+    .attr('fill', '#3b82f6') // Default blue
+    .attr('stroke', '#1e40af')
+    .attr('stroke-width', 1)
+    .attr('opacity', pointOpacity)
+    .style('cursor', 'pointer')
+    .on('mouseenter', function () {
+      d3.select(this).attr('r', pointRadius * 1.5).attr('opacity', 1)
+    })
+    .on('mouseleave', function () {
+      d3.select(this).attr('r', pointRadius).attr('opacity', pointOpacity)
+    })
+
+  // Cleanup function
+  return () => {
+    svgSelection.selectAll('*').remove()
+  }
+}
+
+/**
+ * Update scatterplot with new data
+ * (Transition-based update for smooth animations)
+ */
+export function updateScatterplot(
+  svg: SVGSVGElement,
+  data: DataPoint[],
+  config: ScatterplotConfig
+): void {
+  const { margin, pointRadius, pointOpacity } = config
+  const innerWidth = config.width - margin.left - margin.right
+  const innerHeight = config.height - margin.top - margin.bottom
+
+  const svgSelection = d3.select(svg)
+  const g = svgSelection.select('g')
+
+  // Update scales
+  const xScale = d3
+    .scaleLinear()
+    .domain(config.xAxis.domain || d3.extent(data, (d) => d.x) as [number, number])
+    .range([0, innerWidth])
+    .nice()
+
+  const yScale = d3
+    .scaleLinear()
+    .domain(config.yAxis.domain || d3.extent(data, (d) => d.y) as [number, number])
+    .range([innerHeight, 0])
+    .nice()
+
+  // Update axes with transition
+  g.select('.x-axis')
+    .transition()
+    .duration(300)
+    .call(d3.axisBottom(xScale) as any)
+
+  g.select('.y-axis')
+    .transition()
+    .duration(300)
+    .call(d3.axisLeft(yScale) as any)
+
+  // Update points with transition
+  g.selectAll('.point')
+    .data(data)
+    .join(
+      (enter) =>
+        enter
+          .append('circle')
+          .attr('class', 'point')
+          .attr('cx', (d) => xScale(d.x))
+          .attr('cy', (d) => yScale(d.y))
+          .attr('r', 0)
+          .attr('fill', '#3b82f6')
+          .attr('stroke', '#1e40af')
+          .attr('stroke-width', 1)
+          .attr('opacity', 0)
+          .style('cursor', 'pointer')
+          .call((enter) =>
+            enter
+              .transition()
+              .duration(300)
+              .attr('r', pointRadius)
+              .attr('opacity', pointOpacity)
+          ),
+      (update) =>
+        update.call((update) =>
+          update
+            .transition()
+            .duration(300)
+            .attr('cx', (d) => xScale(d.x))
+            .attr('cy', (d) => yScale(d.y))
+        ),
+      (exit) =>
+        exit.call((exit) =>
+          exit
+            .transition()
+            .duration(300)
+            .attr('r', 0)
+            .attr('opacity', 0)
+            .remove()
+        )
+    )
+}

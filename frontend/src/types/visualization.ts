@@ -1,0 +1,100 @@
+/**
+ * Visualization Type Definitions
+ *
+ * Types for scatterplot configuration, axes, encodings, and interactions.
+ */
+
+/**
+ * Axis configuration
+ */
+export interface Axis {
+  column: string | null
+  label: string
+  scale: 'linear' | 'log'
+  domain?: [number, number]
+}
+
+/**
+ * Color encoding configuration
+ */
+export interface ColorEncoding {
+  column: string | null
+  type: 'categorical' | 'continuous'
+  scale?: string[] // Color scale for categorical
+}
+
+/**
+ * Size encoding configuration
+ */
+export interface SizeEncoding {
+  column: string | null
+  range: [number, number] // Min/max point size
+}
+
+/**
+ * Brush selection (rectangular brush)
+ */
+export interface BrushSelection {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+}
+
+/**
+ * Scatterplot configuration
+ */
+export interface ScatterplotConfig {
+  width: number
+  height: number
+  margin: {
+    top: number
+    right: number
+    bottom: number
+    left: number
+  }
+  xAxis: Axis
+  yAxis: Axis
+  colorEncoding?: ColorEncoding
+  sizeEncoding?: SizeEncoding
+  pointRadius: number
+  pointOpacity: number
+}
+
+/**
+ * Data point for rendering
+ * Index maps to row in original dataset
+ */
+export interface DataPoint {
+  index: number
+  x: number
+  y: number
+  color?: string | number
+  size?: number
+  [key: string]: any // Allow additional properties
+}
+
+/**
+ * Visualization state (for Zustand store)
+ */
+export interface VisualizationState {
+  // Axes
+  xAxis: string | null
+  yAxis: string | null
+
+  // Encodings
+  colorEncoding: string | null
+  sizeEncoding: string | null
+
+  // Brush selection
+  brushedPointIds: number[]
+
+  // Actions
+  setXAxis: (column: string | null) => void
+  setYAxis: (column: string | null) => void
+  setColorEncoding: (column: string | null) => void
+  setSizeEncoding: (column: string | null) => void
+  setBrushedPoints: (ids: number[]) => void
+  clearBrush: () => void
+  reset: () => void
+}

@@ -1,0 +1,89 @@
+/**
+ * Type definitions for activity logging
+ * Activity events are captured to track user interactions for future AI summarization
+ */
+
+/**
+ * Activity event types
+ * These represent all user interactions we want to track
+ */
+export type ActivityEventType =
+  | 'dataset_upload'
+  | 'axis_change'
+  | 'encoding_change'
+  | 'brush_selection'
+  | 'brush_clear'
+
+/**
+ * Activity event payload structures
+ * Each event type has a specific payload shape
+ */
+export interface DatasetUploadPayload {
+  filename: string
+  rowCount: number
+  columnCount: number
+}
+
+export interface AxisChangePayload {
+  axis: 'x' | 'y'
+  column: string
+}
+
+export interface EncodingChangePayload {
+  encoding: 'color' | 'size'
+  column: string | null // null when encoding is cleared
+}
+
+export interface BrushSelectionPayload {
+  pointIds: number[]
+  count: number
+}
+
+export interface BrushClearPayload {
+  // No additional data needed
+}
+
+/**
+ * Union type for all possible payloads
+ */
+export type ActivityEventPayload =
+  | DatasetUploadPayload
+  | AxisChangePayload
+  | EncodingChangePayload
+  | BrushSelectionPayload
+  | BrushClearPayload
+
+/**
+ * Complete activity event structure
+ */
+export interface ActivityEvent {
+  id: string // UUID
+  timestamp: number // Unix timestamp (milliseconds)
+  type: ActivityEventType
+  payload: ActivityEventPayload
+}
+
+/**
+ * Helper type for creating new events (omits id and timestamp)
+ */
+export type CreateActivityEventInput = {
+  type: ActivityEventType
+  payload: ActivityEventPayload
+}
+
+/**
+ * Activity log structure stored in localStorage
+ */
+export interface ActivityLog {
+  events: ActivityEvent[]
+  maxEvents: number // Limit to prevent unbounded growth (default: 1000)
+}
+
+/**
+ * Exported activity log format (for JSON download)
+ */
+export interface ExportedActivityLog {
+  version: string // Format version for future compatibility
+  exportedAt: string // ISO 8601 timestamp
+  events: ActivityEvent[]
+}
