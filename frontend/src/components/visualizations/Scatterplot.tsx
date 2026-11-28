@@ -3,42 +3,43 @@
  *
  * React wrapper for D3 scatterplot visualization.
  * Owns the SVG element and delegates rendering to D3 via useD3Scatterplot hook.
+ *
+ * Now reads axis selections from visualizationStore instead of props,
+ * allowing dynamic axis changes via ScatterplotControls.
  */
 
 import { useRef, useMemo } from 'react'
 import { useDatasetStore } from '../../stores/datasetStore'
+import { useVisualizationStore } from '../../stores/visualizationStore'
 import { useD3Scatterplot } from '../../hooks/useD3Scatterplot'
 import type { DataPoint, ScatterplotConfig } from '../../types/visualization'
 
 interface ScatterplotProps {
-  xColumn: string
-  yColumn: string
   width?: number
   height?: number
 }
 
 export function Scatterplot({
-  xColumn,
-  yColumn,
   width = 800,
   height = 600,
 }: ScatterplotProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const preview = useDatasetStore((state) => state.preview)
+  const { xAxis, yAxis } = useVisualizationStore()
 
   // Transform preview data into DataPoint[] format
   const data: DataPoint[] = useMemo(() => {
-    if (!preview) return []
+    if (!preview || !xAxis || !yAxis) return []
 
     // Combine head and tail for visualization
     const allRows = [...preview.head, ...preview.tail]
 
     return allRows.map((row, index) => ({
       index,
-      x: Number(row[xColumn]) || 0,
-      y: Number(row[yColumn]) || 0,
+      x: Number(row[xAxis]) || 0,
+      y: Number(row[yAxis]) || 0,
     }))
-  }, [preview, xColumn, yColumn])
+  }, [preview, xAxis, yAxis])
 
   // Create scatterplot configuration
   const config: ScatterplotConfig = useMemo(
@@ -52,23 +53,34 @@ export function Scatterplot({
         left: 60,
       },
       xAxis: {
-        column: xColumn,
-        label: xColumn,
+        column: xAxis,
+        label: xAxis || '',
         scale: 'linear',
       },
       yAxis: {
-        column: yColumn,
-        label: yColumn,
+        column: yAxis,
+        label: yAxis || '',
         scale: 'linear',
       },
       pointRadius: 4,
       pointOpacity: 0.7,
     }),
-    [width, height, xColumn, yColumn]
+    [width, height, xAxis, yAxis]
   )
 
   // Use the D3 hook to render
   useD3Scatterplot(svgRef, { data, config })
+
+  // Show message if no axes selected
+  if (!xAxis || !yAxis) {
+    return (
+      <div className="scatterplot-container p-8 text-center bg-gray-50 border border-gray-200 rounded-lg">
+        <p className="text-gray-600">
+          Please select X and Y axes from the controls above to view the scatterplot.
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div className="scatterplot-container">
@@ -84,7 +96,7 @@ export function Scatterplot({
           Showing {data.length} points (preview data: first 10 + last 10 rows)
         </p>
         <p>
-          X: {xColumn} | Y: {yColumn}
+          X: {xAxis} | Y: {yAxis}
         </p>
       </div>
     </div>
