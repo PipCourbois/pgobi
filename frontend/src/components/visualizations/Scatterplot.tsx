@@ -8,9 +8,10 @@
  * allowing dynamic axis changes via ScatterplotControls.
  */
 
-import { useRef, useMemo } from 'react'
+import { useRef, useMemo, useCallback } from 'react'
 import { useDatasetStore } from '../../stores/datasetStore'
 import { useVisualizationStore } from '../../stores/visualizationStore'
+import { useActivityStore } from '../../stores/activityStore'
 import { useD3Scatterplot } from '../../hooks/useD3Scatterplot'
 import type { DataPoint, ScatterplotConfig } from '../../types/visualization'
 
@@ -25,7 +26,23 @@ export function Scatterplot({
 }: ScatterplotProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const preview = useDatasetStore((state) => state.preview)
-  const { xAxis, yAxis } = useVisualizationStore()
+  const { xAxis, yAxis, brushedPointIds, setBrushedPoints } = useVisualizationStore()
+  const logEvent = useActivityStore((state) => state.logEvent)
+
+  // Handle brush selection changes
+  const handleBrushEnd = useCallback(
+    (selectedIndices: number[]) => {
+      setBrushedPoints(selectedIndices)
+      logEvent({
+        type: 'brush_selection',
+        payload: {
+          pointIds: selectedIndices,
+          count: selectedIndices.length,
+        },
+      })
+    },
+    [setBrushedPoints, logEvent]
+  )
 
   // Transform preview data into DataPoint[] format
   const data: DataPoint[] = useMemo(() => {
@@ -64,8 +81,10 @@ export function Scatterplot({
       },
       pointRadius: 4,
       pointOpacity: 0.7,
+      brushedPointIds,
+      onBrushEnd: handleBrushEnd,
     }),
-    [width, height, xAxis, yAxis]
+    [width, height, xAxis, yAxis, brushedPointIds, handleBrushEnd]
   )
 
   // Use the D3 hook to render

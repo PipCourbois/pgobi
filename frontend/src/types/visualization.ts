@@ -59,6 +59,8 @@ export interface ScatterplotConfig {
   sizeEncoding?: SizeEncoding
   pointRadius: number
   pointOpacity: number
+  brushedPointIds?: number[] // Indices of brushed points for highlighting
+  onBrushEnd?: (selectedIndices: number[]) => void // Callback when brush selection changes
 }
 
 /**

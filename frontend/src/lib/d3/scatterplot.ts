@@ -7,6 +7,7 @@
 
 import * as d3 from 'd3'
 import type { ScatterplotConfig, DataPoint } from '../../types/visualization'
+import { setupBrush } from './brushing'
 
 /**
  * Render a scatterplot using D3
@@ -21,7 +22,7 @@ export function renderScatterplot(
   data: DataPoint[],
   config: ScatterplotConfig
 ): () => void {
-  const { width, height, margin, xAxis, yAxis, pointRadius, pointOpacity } = config
+  const { width, height, margin, xAxis, yAxis, pointRadius, pointOpacity, brushedPointIds, onBrushEnd } = config
 
   // Calculate inner dimensions
   const innerWidth = width - margin.left - margin.right
@@ -48,6 +49,9 @@ export function renderScatterplot(
     .domain(yAxis.domain || d3.extent(data, (d) => d.y) as [number, number])
     .range([innerHeight, 0])
     .nice()
+
+  // Create set of brushed indices for fast lookup
+  const brushedSet = new Set(brushedPointIds || [])
 
   // Add X axis
   const xAxisGroup = g
@@ -105,7 +109,7 @@ export function renderScatterplot(
         .tickFormat(() => '')
     )
 
-  // Add points
+  // Add points with brush highlighting
   g.selectAll('.point')
     .data(data)
     .join('circle')
@@ -113,20 +117,39 @@ export function renderScatterplot(
     .attr('cx', (d) => xScale(d.x))
     .attr('cy', (d) => yScale(d.y))
     .attr('r', pointRadius)
-    .attr('fill', '#3b82f6') // Default blue
-    .attr('stroke', '#1e40af')
-    .attr('stroke-width', 1)
-    .attr('opacity', pointOpacity)
+    .attr('fill', (d) => brushedSet.has(d.index) ? '#f59e0b' : '#3b82f6') // Orange for brushed, blue for normal
+    .attr('stroke', (d) => brushedSet.has(d.index) ? '#d97706' : '#1e40af')
+    .attr('stroke-width', (d) => brushedSet.has(d.index) ? 2 : 1)
+    .attr('opacity', (d) => brushedSet.has(d.index) ? 1 : pointOpacity)
     .style('cursor', 'pointer')
     .on('mouseenter', function () {
       d3.select(this).attr('r', pointRadius * 1.5).attr('opacity', 1)
     })
-    .on('mouseleave', function () {
-      d3.select(this).attr('r', pointRadius).attr('opacity', pointOpacity)
+    .on('mouseleave', function (event, d) {
+      d3.select(this)
+        .attr('r', pointRadius)
+        .attr('opacity', brushedSet.has(d.index) ? 1 : pointOpacity)
     })
+
+  // Setup brush if callback provided
+  let brushCleanup: (() => void) | undefined
+  if (onBrushEnd) {
+    brushCleanup = setupBrush(svg, {
+      width,
+      height,
+      margin,
+      xScale,
+      yScale,
+      data,
+      onBrushEnd,
+    })
+  }
 
   // Cleanup function
   return () => {
+    if (brushCleanup) {
+      brushCleanup()
+    }
     svgSelection.selectAll('*').remove()
   }
 }
