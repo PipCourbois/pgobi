@@ -41,25 +41,33 @@ npm run dev
 
 ## Current Status
 
-**Phase**: Foundation (Phase 1) - 🏗️ **IN PROGRESS**
+**Phase**: Phase 1 MVP Frontend - ✅ **PHASE 1c COMPLETE**
 
-| Phase | Status | Progress |
-|-------|--------|----------|
-| Phase 1: Foundation & Data Pipeline | 🏗️ In Progress | 0% |
-| Phase 2: Basic Scatterplot with Brushing | ⏳ Pending | 0% |
-| Phase 3: Linked Visualizations | ⏳ Pending | 0% |
-| Phase 4: Projection & Tour Tools | ⏳ Pending | 0% |
-| Phase 5: Advanced Features & Polish | ⏳ Pending | 0% |
+| Sub-Phase | Status | Description |
+|-----------|--------|-------------|
+| Phase 1a: Scaffolding + File Upload | ✅ Complete | Backend API, file upload, preview |
+| Phase 1b: Scatterplot Rendering | ✅ Complete | D3 scatterplot with axes |
+| Phase 1c: Brushing + Controls | ✅ Complete | Interactive controls + brushing |
+| Phase 1d: Encodings + Polish | ⏳ Next | Color/size encoding, polish |
 
-**Last Updated**: 2024-10-09
+**Last Updated**: 2024-11-28
 
-### Current Tasks
-- [ ] Backend: FastAPI project structure
-- [ ] Backend: CSV upload endpoint
-- [ ] Backend: Data parsing with Pandas/NumPy
-- [ ] Frontend: React + Vite + TypeScript setup
-- [ ] Frontend: File upload component
-- [ ] Frontend: Basic state management with Zustand
+### Recently Completed (Phase 1c)
+- ✅ Interactive axis selection controls (X/Y dropdowns)
+- ✅ Rectangular brush selection on scatterplot
+- ✅ Point highlighting (orange for selected, blue for normal)
+- ✅ Brush state management via Zustand
+- ✅ Activity logging for brush selections
+- ✅ Clear selection button
+
+### Next Tasks (Phase 1d)
+- [ ] Add color encoding selector (categorical columns)
+- [ ] Add size encoding selector (numeric columns)
+- [ ] Update D3 rendering to apply encodings
+- [ ] Add "Clear Dataset" button functionality
+- [ ] Add activity log export (download JSON)
+- [ ] UI polish and error handling
+- [ ] Write tests for critical components
 
 ---
 
