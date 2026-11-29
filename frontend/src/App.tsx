@@ -16,6 +16,7 @@
 import { useMemo, useEffect } from 'react'
 import { useDatasetStore } from './stores/datasetStore'
 import { useVisualizationStore } from './stores/visualizationStore'
+import { useActivityStore } from './stores/activityStore'
 import FileUpload from './components/upload/FileUpload'
 import DatasetPreview from './components/upload/DatasetPreview'
 import { Scatterplot } from './components/visualizations/Scatterplot'
@@ -24,6 +25,7 @@ import { ScatterplotControls } from './components/visualizations/ScatterplotCont
 function App() {
   const { currentDatasetId, metadata, preview, clearDataset } = useDatasetStore()
   const { setXAxis, setYAxis, reset } = useVisualizationStore()
+  const { exportLog, events } = useActivityStore()
 
   // Find first 2 numeric columns for default scatterplot axes
   const numericColumns = useMemo(() => {
@@ -48,20 +50,48 @@ function App() {
     reset()
   }
 
+  // Handle exporting activity log to JSON file
+  const handleExportLog = () => {
+    const exportedData = exportLog()
+    const blob = new Blob([JSON.stringify(exportedData, null, 2)], {
+      type: 'application/json',
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `pgobi-activity-log-${new Date().toISOString().split('T')[0]}.json`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <header className="bg-white shadow">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
           <h1 className="text-3xl font-bold text-gray-900">pgobi</h1>
-          {currentDatasetId && (
+          <div className="flex gap-3">
+            {/* Export Activity Log button - always visible */}
             <button
-              onClick={handleClearDataset}
-              className="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700 transition-colors"
+              onClick={handleExportLog}
+              disabled={events.length === 0}
+              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
+              title={`Export ${events.length} activity event(s)`}
             >
-              New Dataset
+              Export Log ({events.length})
             </button>
-          )}
+            {/* New Dataset button - only visible when dataset loaded */}
+            {currentDatasetId && (
+              <button
+                onClick={handleClearDataset}
+                className="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700 transition-colors"
+              >
+                New Dataset
+              </button>
+            )}
+          </div>
         </div>
       </header>
 

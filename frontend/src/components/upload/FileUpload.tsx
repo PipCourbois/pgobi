@@ -14,6 +14,7 @@
 
 import { useState, useRef, DragEvent, ChangeEvent } from 'react'
 import { useDatasetUpload } from '../../hooks/useDatasetUpload'
+import { Spinner } from '../common/Spinner'
 
 export default function FileUpload() {
   const [isDragActive, setIsDragActive] = useState(false)
@@ -163,7 +164,10 @@ export default function FileUpload() {
         {/* Instructions */}
         <div className="mt-4">
           {isPending ? (
-            <p className="text-lg font-medium text-gray-900">Uploading...</p>
+            <div className="flex flex-col items-center">
+              <Spinner size="lg" className="text-blue-600" />
+              <p className="text-lg font-medium text-gray-900 mt-4">Uploading...</p>
+            </div>
           ) : (
             <>
               <p className="text-lg font-medium text-gray-900">
