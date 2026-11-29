@@ -66,8 +66,11 @@ export function Scatterplot({
       }
 
       // Add color value if color encoding is set
-      if (colorEncoding) {
-        point.color = row[colorEncoding]
+      if (colorEncoding && row[colorEncoding] != null) {
+        const value = row[colorEncoding]
+        if (typeof value === 'string' || typeof value === 'number') {
+          point.color = value
+        }
       }
 
       // Add size value if size encoding is set

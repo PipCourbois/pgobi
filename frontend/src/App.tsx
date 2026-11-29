@@ -13,7 +13,7 @@
  * - Brush selection (future)
  */
 
-import { useMemo, useEffect } from 'react'
+import { useMemo, useEffect, useState } from 'react'
 import { useDatasetStore } from './stores/datasetStore'
 import { useVisualizationStore } from './stores/visualizationStore'
 import { useActivityStore } from './stores/activityStore'
@@ -21,11 +21,16 @@ import FileUpload from './components/upload/FileUpload'
 import DatasetPreview from './components/upload/DatasetPreview'
 import { Scatterplot } from './components/visualizations/Scatterplot'
 import { ScatterplotControls } from './components/visualizations/ScatterplotControls'
+import { ParallelCoordinates } from './components/visualizations/ParallelCoordinates'
+import { ParallelCoordinatesControls } from './components/visualizations/ParallelCoordinatesControls'
 
 function App() {
   const { currentDatasetId, metadata, preview, clearDataset } = useDatasetStore()
   const { setXAxis, setYAxis, reset } = useVisualizationStore()
   const { exportLog, events } = useActivityStore()
+
+  // State for parallel coordinates dimensions
+  const [selectedDimensions, setSelectedDimensions] = useState<string[]>([])
 
   // Find first 2 numeric columns for default scatterplot axes
   const numericColumns = useMemo(() => {
@@ -36,11 +41,13 @@ function App() {
       .map(([col, _]) => col)
   }, [metadata])
 
-  // Initialize default axes when dataset loads
+  // Initialize default axes and dimensions when dataset loads
   useEffect(() => {
     if (metadata && numericColumns.length >= 2) {
       setXAxis(numericColumns[0])
       setYAxis(numericColumns[1])
+      // Initialize parallel coordinates with all numeric columns
+      setSelectedDimensions(numericColumns)
     }
   }, [metadata, numericColumns, setXAxis, setYAxis])
 
@@ -48,6 +55,7 @@ function App() {
   const handleClearDataset = () => {
     clearDataset()
     reset()
+    setSelectedDimensions([])
   }
 
   // Handle exporting activity log to JSON file
@@ -116,11 +124,33 @@ function App() {
               </div>
             )}
 
+            {/* Parallel Coordinates - only if we have at least 2 numeric columns */}
+            {numericColumns.length >= 2 && (
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900 mb-4">
+                  Parallel Coordinates
+                </h2>
+                <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+                  {/* Controls sidebar */}
+                  <div className="lg:col-span-1">
+                    <ParallelCoordinatesControls
+                      selectedDimensions={selectedDimensions}
+                      onDimensionsChange={setSelectedDimensions}
+                    />
+                  </div>
+                  {/* Visualization area */}
+                  <div className="lg:col-span-3 bg-white rounded-lg shadow p-4">
+                    <ParallelCoordinates dimensions={selectedDimensions} />
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Warning if not enough numeric columns */}
             {numericColumns.length < 2 && (
               <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-md">
                 <p className="text-sm text-yellow-800">
-                  Dataset needs at least 2 numeric columns to display a scatterplot.
+                  Dataset needs at least 2 numeric columns to display visualizations.
                   Found {numericColumns.length} numeric column(s).
                 </p>
               </div>

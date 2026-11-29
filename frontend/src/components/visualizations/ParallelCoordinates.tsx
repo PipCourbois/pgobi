@@ -1,0 +1,124 @@
+/**
+ * ParallelCoordinates Component
+ *
+ * Renders a parallel coordinates plot showing multi-dimensional data
+ * where each vertical axis represents a column/dimension.
+ */
+
+import { useEffect, useRef, useMemo } from 'react'
+import { useDatasetStore } from '../../stores/datasetStore'
+import { useVisualizationStore } from '../../stores/visualizationStore'
+import {
+  renderParallelCoordinates,
+  type ParallelCoordinatesDataPoint,
+} from '../../lib/d3/parallelCoordinates'
+
+interface ParallelCoordinatesProps {
+  dimensions: string[] // Which columns to display as axes
+  width?: number
+  height?: number
+}
+
+export function ParallelCoordinates({
+  dimensions,
+  width = 1000,
+  height = 500,
+}: ParallelCoordinatesProps) {
+  const svgRef = useRef<SVGSVGElement>(null)
+
+  // Get data from stores
+  const { preview } = useDatasetStore()
+  const {
+    brushedPointIds,
+    setBrushedPoints,
+    colorEncoding,
+    sizeEncoding,
+  } = useVisualizationStore()
+
+  // Transform preview data into parallel coordinates format
+  const data: ParallelCoordinatesDataPoint[] = useMemo(() => {
+    if (!preview || dimensions.length === 0) return []
+
+    const allRows = [...preview.head, ...preview.tail]
+
+    return allRows.map((row, index) => {
+      const values: Record<string, number> = {}
+
+      dimensions.forEach((dim) => {
+        values[dim] = Number(row[dim]) || 0
+      })
+
+      const point: ParallelCoordinatesDataPoint = {
+        index,
+        values,
+      }
+
+      // Add color value if color encoding is set
+      if (colorEncoding && row[colorEncoding] != null) {
+        const value = row[colorEncoding]
+        if (typeof value === 'string' || typeof value === 'number') {
+          point.color = value
+        }
+      }
+
+      // Add size value if size encoding is set
+      if (sizeEncoding) {
+        point.size = Number(row[sizeEncoding]) || 0
+      }
+
+      return point
+    })
+  }, [preview, dimensions, colorEncoding, sizeEncoding])
+
+  // Handle brush callback
+  const handleBrush = (indices: number[]) => {
+    setBrushedPoints(indices)
+  }
+
+  // Render D3 visualization
+  useEffect(() => {
+    if (!svgRef.current || data.length === 0) return
+
+    const cleanup = renderParallelCoordinates(svgRef.current, data, {
+      dimensions,
+      brushedIndices: brushedPointIds,
+      colorColumn: colorEncoding ?? undefined,
+      sizeColumn: sizeEncoding ?? undefined,
+      onBrush: handleBrush,
+    })
+
+    return cleanup
+  }, [data, dimensions, brushedPointIds, colorEncoding, sizeEncoding])
+
+  // Show message if no dimensions selected
+  if (dimensions.length === 0) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <p className="text-gray-500">
+          Select at least one dimension to display parallel coordinates
+        </p>
+      </div>
+    )
+  }
+
+  // Show message if no data
+  if (!preview) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <p className="text-gray-500">Upload a dataset to see parallel coordinates</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="parallel-coordinates-container">
+      <svg
+        ref={svgRef}
+        width={width}
+        height={height}
+        className="parallel-coordinates"
+        style={{ border: '1px solid #e5e7eb' }}
+      />
+    </div>
+  )
+}

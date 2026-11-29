@@ -151,11 +151,11 @@ export function renderScatterplot(
     .attr('stroke-width', (d) => brushedSet.has(d.index) ? 2 : 1)
     .attr('opacity', (d) => brushedSet.has(d.index) ? 1 : pointOpacity)
     .style('cursor', 'pointer')
-    .on('mouseenter', function (event, d) {
+    .on('mouseenter', function (_, d) {
       const baseRadius = sizeScale && d.size !== undefined ? sizeScale(d.size) : pointRadius
       d3.select(this).attr('r', baseRadius * 1.5).attr('opacity', 1)
     })
-    .on('mouseleave', function (event, d) {
+    .on('mouseleave', function (_, d) {
       const baseRadius = sizeScale && d.size !== undefined ? sizeScale(d.size) : pointRadius
       d3.select(this)
         .attr('r', baseRadius)
