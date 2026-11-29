@@ -15,8 +15,18 @@ import { Select } from '../common/Select'
 
 export function ScatterplotControls() {
   const metadata = useDatasetStore((state) => state.metadata)
-  const { xAxis, yAxis, setXAxis, setYAxis, brushedPointIds, clearBrush } =
-    useVisualizationStore()
+  const {
+    xAxis,
+    yAxis,
+    colorEncoding,
+    sizeEncoding,
+    setXAxis,
+    setYAxis,
+    setColorEncoding,
+    setSizeEncoding,
+    brushedPointIds,
+    clearBrush,
+  } = useVisualizationStore()
   const logEvent = useActivityStore((state) => state.logEvent)
 
   // Get numeric columns for axis selection
@@ -29,6 +39,36 @@ export function ScatterplotControls() {
         value: col,
         label: col,
       }))
+  }, [metadata])
+
+  // Get categorical columns for color encoding
+  const categoricalColumns = useMemo(() => {
+    if (!metadata) return []
+
+    const columns = Object.entries(metadata.dtypes)
+      .filter(([_, dtype]) => dtype === 'object')
+      .map(([col, _]) => ({
+        value: col,
+        label: col,
+      }))
+
+    // Add "None" option
+    return [{ value: '', label: 'None' }, ...columns]
+  }, [metadata])
+
+  // Get numeric columns for size encoding (with "None" option)
+  const sizeColumns = useMemo(() => {
+    if (!metadata) return []
+
+    const columns = Object.entries(metadata.dtypes)
+      .filter(([_, dtype]) => ['float64', 'int64'].includes(dtype))
+      .map(([col, _]) => ({
+        value: col,
+        label: col,
+      }))
+
+    // Add "None" option
+    return [{ value: '', label: 'None' }, ...columns]
   }, [metadata])
 
   // Handle X axis change
@@ -46,6 +86,24 @@ export function ScatterplotControls() {
     logEvent({
       type: 'axis_change',
       payload: { axis: 'y', column },
+    })
+  }
+
+  // Handle color encoding change
+  const handleColorEncodingChange = (column: string) => {
+    setColorEncoding(column || null)
+    logEvent({
+      type: 'encoding_change',
+      payload: { encoding: 'color', column: column || null },
+    })
+  }
+
+  // Handle size encoding change
+  const handleSizeEncodingChange = (column: string) => {
+    setSizeEncoding(column || null)
+    logEvent({
+      type: 'encoding_change',
+      payload: { encoding: 'size', column: column || null },
     })
   }
 
@@ -68,7 +126,7 @@ export function ScatterplotControls() {
         Scatterplot Controls
       </h3>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* X Axis Selector */}
         <Select
           value={xAxis}
@@ -85,6 +143,24 @@ export function ScatterplotControls() {
           onChange={handleYAxisChange}
           label="Y Axis"
           placeholder="Select Y axis..."
+        />
+
+        {/* Color Encoding Selector */}
+        <Select
+          value={colorEncoding || ''}
+          options={categoricalColumns}
+          onChange={handleColorEncodingChange}
+          label="Color By"
+          placeholder="Select color encoding..."
+        />
+
+        {/* Size Encoding Selector */}
+        <Select
+          value={sizeEncoding || ''}
+          options={sizeColumns}
+          onChange={handleSizeEncodingChange}
+          label="Size By"
+          placeholder="Select size encoding..."
         />
       </div>
 

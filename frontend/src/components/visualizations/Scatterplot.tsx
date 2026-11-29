@@ -26,7 +26,14 @@ export function Scatterplot({
 }: ScatterplotProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const preview = useDatasetStore((state) => state.preview)
-  const { xAxis, yAxis, brushedPointIds, setBrushedPoints } = useVisualizationStore()
+  const {
+    xAxis,
+    yAxis,
+    colorEncoding,
+    sizeEncoding,
+    brushedPointIds,
+    setBrushedPoints,
+  } = useVisualizationStore()
   const logEvent = useActivityStore((state) => state.logEvent)
 
   // Handle brush selection changes
@@ -51,12 +58,26 @@ export function Scatterplot({
     // Combine head and tail for visualization
     const allRows = [...preview.head, ...preview.tail]
 
-    return allRows.map((row, index) => ({
-      index,
-      x: Number(row[xAxis]) || 0,
-      y: Number(row[yAxis]) || 0,
-    }))
-  }, [preview, xAxis, yAxis])
+    return allRows.map((row, index) => {
+      const point: DataPoint = {
+        index,
+        x: Number(row[xAxis]) || 0,
+        y: Number(row[yAxis]) || 0,
+      }
+
+      // Add color value if color encoding is set
+      if (colorEncoding) {
+        point.color = row[colorEncoding]
+      }
+
+      // Add size value if size encoding is set
+      if (sizeEncoding) {
+        point.size = Number(row[sizeEncoding]) || 0
+      }
+
+      return point
+    })
+  }, [preview, xAxis, yAxis, colorEncoding, sizeEncoding])
 
   // Create scatterplot configuration
   const config: ScatterplotConfig = useMemo(
@@ -79,12 +100,25 @@ export function Scatterplot({
         label: yAxis || '',
         scale: 'linear',
       },
+      colorEncoding: colorEncoding
+        ? {
+            column: colorEncoding,
+            type: 'categorical', // For now, assume categorical for string columns
+            scale: undefined, // D3 will auto-generate colors
+          }
+        : undefined,
+      sizeEncoding: sizeEncoding
+        ? {
+            column: sizeEncoding,
+            range: [4, 12], // Min to max point radius
+          }
+        : undefined,
       pointRadius: 4,
       pointOpacity: 0.7,
       brushedPointIds,
       onBrushEnd: handleBrushEnd,
     }),
-    [width, height, xAxis, yAxis, brushedPointIds, handleBrushEnd]
+    [width, height, xAxis, yAxis, colorEncoding, sizeEncoding, brushedPointIds, handleBrushEnd]
   )
 
   // Use the D3 hook to render

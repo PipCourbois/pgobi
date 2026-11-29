@@ -53,6 +53,20 @@ export function renderScatterplot(
   // Create set of brushed indices for fast lookup
   const brushedSet = new Set(brushedPointIds || [])
 
+  // Create color scale for categorical encoding
+  let colorScale: d3.ScaleOrdinal<string, string> | undefined
+  if (config.colorEncoding && config.colorEncoding.column) {
+    const colorValues = Array.from(new Set(data.map((d) => String(d.color))))
+    colorScale = d3.scaleOrdinal(d3.schemeCategory10).domain(colorValues)
+  }
+
+  // Create size scale for numeric encoding
+  let sizeScale: d3.ScaleLinear<number, number> | undefined
+  if (config.sizeEncoding && config.sizeEncoding.column) {
+    const sizeExtent = d3.extent(data, (d) => d.size || 0) as [number, number]
+    sizeScale = d3.scaleLinear().domain(sizeExtent).range(config.sizeEncoding.range)
+  }
+
   // Add X axis
   const xAxisGroup = g
     .append('g')
@@ -116,18 +130,35 @@ export function renderScatterplot(
     .attr('class', 'point')
     .attr('cx', (d) => xScale(d.x))
     .attr('cy', (d) => yScale(d.y))
-    .attr('r', pointRadius)
-    .attr('fill', (d) => brushedSet.has(d.index) ? '#f59e0b' : '#3b82f6') // Orange for brushed, blue for normal
+    .attr('r', (d) => {
+      // Use size scale if available, otherwise use default point radius
+      if (sizeScale && d.size !== undefined) {
+        return sizeScale(d.size)
+      }
+      return pointRadius
+    })
+    .attr('fill', (d) => {
+      // Brush highlighting takes precedence
+      if (brushedSet.has(d.index)) return '#f59e0b'
+      // Use color scale if available
+      if (colorScale && d.color !== undefined) {
+        return colorScale(String(d.color))
+      }
+      // Default blue
+      return '#3b82f6'
+    })
     .attr('stroke', (d) => brushedSet.has(d.index) ? '#d97706' : '#1e40af')
     .attr('stroke-width', (d) => brushedSet.has(d.index) ? 2 : 1)
     .attr('opacity', (d) => brushedSet.has(d.index) ? 1 : pointOpacity)
     .style('cursor', 'pointer')
-    .on('mouseenter', function () {
-      d3.select(this).attr('r', pointRadius * 1.5).attr('opacity', 1)
+    .on('mouseenter', function (event, d) {
+      const baseRadius = sizeScale && d.size !== undefined ? sizeScale(d.size) : pointRadius
+      d3.select(this).attr('r', baseRadius * 1.5).attr('opacity', 1)
     })
     .on('mouseleave', function (event, d) {
+      const baseRadius = sizeScale && d.size !== undefined ? sizeScale(d.size) : pointRadius
       d3.select(this)
-        .attr('r', pointRadius)
+        .attr('r', baseRadius)
         .attr('opacity', brushedSet.has(d.index) ? 1 : pointOpacity)
     })
 
