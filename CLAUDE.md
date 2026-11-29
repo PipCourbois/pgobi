@@ -41,33 +41,62 @@ npm run dev
 
 ## Current Status
 
-**Phase**: Phase 1 MVP Frontend - ✅ **PHASE 1c COMPLETE**
+**Phase**: ✅ **PHASE 1 COMPLETE** + **PHASE 3 IN PROGRESS**
 
-| Sub-Phase | Status | Description |
-|-----------|--------|-------------|
-| Phase 1a: Scaffolding + File Upload | ✅ Complete | Backend API, file upload, preview |
-| Phase 1b: Scatterplot Rendering | ✅ Complete | D3 scatterplot with axes |
-| Phase 1c: Brushing + Controls | ✅ Complete | Interactive controls + brushing |
-| Phase 1d: Encodings + Polish | ⏳ Next | Color/size encoding, polish |
+| Phase | Status | Progress |
+|-------|--------|----------|
+| Phase 1: Foundation & MVP | ✅ Complete | 100% |
+| Phase 2: Basic Scatterplot | ✅ Complete | 100% |
+| Phase 3: Linked Visualizations | 🏗️ In Progress | 80% |
+| Phase 4: Projection & Tour Tools | ⏳ Pending | 0% |
+| Phase 5: Advanced Features & Polish | ⏳ Pending | 0% |
 
-**Last Updated**: 2024-11-28
+**Last Updated**: 2024-11-29
 
-### Recently Completed (Phase 1c)
-- ✅ Interactive axis selection controls (X/Y dropdowns)
-- ✅ Rectangular brush selection on scatterplot
-- ✅ Point highlighting (orange for selected, blue for normal)
-- ✅ Brush state management via Zustand
-- ✅ Activity logging for brush selections
-- ✅ Clear selection button
+### Recently Completed (Session 2024-11-29)
+- ✅ **Parallel Coordinates visualization** - Multi-dimensional plotting
+- ✅ **SPLOM (Scatterplot Matrix)** - Grid of pairwise scatterplots
+- ✅ **Linked brushing** - Selection syncs across all three visualizations
+- ✅ **Per-cell brushing in SPLOM** - Independent brush per scatterplot cell
+- ✅ **Dimension selection controls** - Choose which columns to visualize
+- ✅ **Color and size encoding** - Applied across all visualizations
+- ✅ **Activity log export** - Download interaction history as JSON
+- ✅ **Clear dataset functionality** - Reset and load new data
 
-### Next Tasks (Phase 1d)
-- [ ] Add color encoding selector (categorical columns)
-- [ ] Add size encoding selector (numeric columns)
-- [ ] Update D3 rendering to apply encodings
-- [ ] Add "Clear Dataset" button functionality
-- [ ] Add activity log export (download JSON)
-- [ ] UI polish and error handling
-- [ ] Write tests for critical components
+### Phase 1 Complete Features
+- ✅ Backend FastAPI with CSV upload endpoint
+- ✅ Frontend React + TypeScript + Vite setup
+- ✅ File upload component with drag-drop
+- ✅ Dataset preview (first 10 + last 10 rows)
+- ✅ Metadata display (row/column counts, data types)
+- ✅ State management with Zustand (3 stores)
+- ✅ Activity logging to localStorage
+
+### Phase 2 Complete Features
+- ✅ 2D scatterplot with D3.js
+- ✅ Dynamic axis selection (X/Y controls)
+- ✅ Rectangular brush selection
+- ✅ Point highlighting (selected vs normal)
+- ✅ Zoom and pan capabilities
+- ✅ Responsive SVG rendering
+
+### Phase 3 Current Features
+- ✅ **Scatterplot** - 2D projection with brushing
+- ✅ **Parallel Coordinates** - Multi-axis visualization with per-dimension brushing
+- ✅ **SPLOM** - Scatterplot matrix showing all pairwise relationships
+- ✅ **Linked brushing** - Selection propagates across all visualizations
+- ✅ **Shared color/size encoding** - Consistent visual encoding
+- ⏳ **Additional plot types** - Histograms, density plots (future)
+- ⏳ **Plot linking controls** - Toggle linking on/off (future)
+
+### Next Tasks (Complete Phase 3)
+- [ ] Add histograms for univariate distributions
+- [ ] Add 1D density plots
+- [ ] Add linking toggle controls (enable/disable linked brushing)
+- [ ] Add plot export functionality (PNG/SVG download)
+- [ ] Performance optimization for large datasets (>10k points)
+- [ ] Write tests for visualization components
+- [ ] UI polish and responsive layout improvements
 
 ---
 
@@ -123,26 +152,27 @@ pgobi/
 
 ---
 
-## Key Features (Planned)
+## Key Features
 
-### Core GGobi Features
-- ✅ CSV data import
-- ✅ 2D scatterplots with zoom/pan
-- ✅ Brushing (rectangular selection)
-- ✅ Parallel coordinates plots
-- ✅ Scatterplot matrices (SPLOM)
-- ✅ Linked brushing across multiple plots
-- ✅ Color and glyph encoding
-- ✅ Grand tour (automated projection exploration)
-- ✅ PCA and dimensionality reduction
+### Core GGobi Features (Implemented)
+- ✅ **CSV data import** - Full backend pipeline with Pandas
+- ✅ **2D scatterplots** - D3.js with zoom/pan/brush
+- ✅ **Brushing** - Rectangular selection with highlighting
+- ✅ **Parallel coordinates plots** - Multi-dimensional visualization
+- ✅ **Scatterplot matrices (SPLOM)** - Grid of pairwise plots
+- ✅ **Linked brushing** - Selection syncs across all visualizations
+- ✅ **Color and size encoding** - Categorical and numeric mappings
+- ⏳ Grand tour (automated projection exploration) - _Planned Phase 4_
+- ⏳ PCA and dimensionality reduction - _Planned Phase 4_
 
-### Modern Additions
-- ✅ Web-based (no installation)
-- ✅ Responsive UI
-- ✅ Dark/light themes
-- ✅ Export visualizations
-- ✅ Session save/load
-- ✅ WebGL rendering for large datasets
+### Modern Additions (Implemented)
+- ✅ **Web-based** - No installation required, runs in browser
+- ✅ **Responsive UI** - Tailwind CSS styling
+- ✅ **Activity logging** - Track user interactions, export as JSON
+- ⏳ Dark/light themes - _Planned Phase 5_
+- ⏳ Export visualizations - _Planned Phase 3 completion_
+- ⏳ Session save/load - _Planned Phase 5_
+- ⏳ WebGL rendering for large datasets - _Planned Phase 5_
 
 ---
 
@@ -228,18 +258,30 @@ Before stopping work:
 
 ## Next Steps
 
-**Immediate (Phase 1)**:
-1. Set up backend FastAPI structure
-2. Implement CSV upload endpoint
-3. Create React frontend scaffold
-4. Build file upload UI component
-5. Connect frontend to backend API
+**Immediate (Complete Phase 3 - 20% remaining)**:
+1. Add histograms for univariate distributions
+2. Add 1D density plots
+3. Add linking toggle controls (enable/disable linked brushing)
+4. Add plot export functionality (PNG/SVG download)
+5. Performance optimization for large datasets (>10k points)
+6. Write tests for visualization components
 
-**After Phase 1**:
-- Phase 2: Basic scatterplot with D3.js
-- Phase 3: Multiple linked plots
-- Phase 4: Grand tour animations
-- Phase 5: Polish and performance
+**Phase 4: Projection & Tour Tools**:
+- Implement Grand Tour (automated 2D projection rotation)
+- Add PCA dimensionality reduction
+- Add t-SNE projection
+- Add UMAP projection
+- Projection speed controls
+- Tour path recording/playback
+
+**Phase 5: Advanced Features & Polish**:
+- Dark/light theme toggle
+- Session save/load (preserve state)
+- WebGL rendering for large datasets (>100k points)
+- Advanced brushing modes (lasso, polygon)
+- Color palette customization
+- Export session as shareable link
+- Performance profiling and optimization
 
 ---
 

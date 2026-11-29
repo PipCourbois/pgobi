@@ -23,6 +23,7 @@ import { Scatterplot } from './components/visualizations/Scatterplot'
 import { ScatterplotControls } from './components/visualizations/ScatterplotControls'
 import { ParallelCoordinates } from './components/visualizations/ParallelCoordinates'
 import { ParallelCoordinatesControls } from './components/visualizations/ParallelCoordinatesControls'
+import { SPLOM } from './components/visualizations/SPLOM'
 
 function App() {
   const { currentDatasetId, metadata, preview, clearDataset } = useDatasetStore()
@@ -31,6 +32,9 @@ function App() {
 
   // State for parallel coordinates dimensions
   const [selectedDimensions, setSelectedDimensions] = useState<string[]>([])
+
+  // State for SPLOM dimensions
+  const [splomDimensions, setSplomDimensions] = useState<string[]>([])
 
   // Find first 2 numeric columns for default scatterplot axes
   const numericColumns = useMemo(() => {
@@ -48,6 +52,8 @@ function App() {
       setYAxis(numericColumns[1])
       // Initialize parallel coordinates with all numeric columns
       setSelectedDimensions(numericColumns)
+      // Initialize SPLOM with first 3-4 numeric columns (or all if less)
+      setSplomDimensions(numericColumns.slice(0, Math.min(4, numericColumns.length)))
     }
   }, [metadata, numericColumns, setXAxis, setYAxis])
 
@@ -56,6 +62,7 @@ function App() {
     clearDataset()
     reset()
     setSelectedDimensions([])
+    setSplomDimensions([])
   }
 
   // Handle exporting activity log to JSON file
@@ -141,6 +148,28 @@ function App() {
                   {/* Visualization area */}
                   <div className="lg:col-span-3 bg-white rounded-lg shadow p-4">
                     <ParallelCoordinates dimensions={selectedDimensions} />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* SPLOM - only if we have at least 2 numeric columns */}
+            {numericColumns.length >= 2 && (
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900 mb-4">
+                  Scatterplot Matrix (SPLOM)
+                </h2>
+                <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+                  {/* Controls sidebar */}
+                  <div className="lg:col-span-1">
+                    <ParallelCoordinatesControls
+                      selectedDimensions={splomDimensions}
+                      onDimensionsChange={setSplomDimensions}
+                    />
+                  </div>
+                  {/* Visualization area */}
+                  <div className="lg:col-span-3 bg-white rounded-lg shadow p-4">
+                    <SPLOM dimensions={splomDimensions} />
                   </div>
                 </div>
               </div>

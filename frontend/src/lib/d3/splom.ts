@@ -1,0 +1,180 @@
+/**
+ * D3 Scatterplot Matrix (SPLOM) Rendering
+ *
+ * Renders a grid of scatterplots showing all pairwise relationships
+ * between dimensions. Diagonal shows variable names.
+ *
+ * Importers: SPLOM.tsx component
+ * Affected API: renderSPLOM function for D3-based scatterplot matrix visualization
+ * Data schemas: SPLOMDataPoint {index, values, color?, size?}, SPLOMConfig {dimensions, brushedIndices, colorColumn?, sizeColumn?, onBrush?}
+ * User instruction: "Start SPLOM now"
+ */
+
+import * as d3 from 'd3'
+
+export interface SPLOMDataPoint {
+  index: number
+  values: Record<string, number>
+  color?: string | number
+  size?: number
+}
+
+export interface SPLOMConfig {
+  dimensions: string[] // Column names to display
+  brushedIndices: number[] // Highlighted row indices
+  colorColumn?: string
+  sizeColumn?: string
+  onBrush?: (indices: number[]) => void
+}
+
+/**
+ * Render scatterplot matrix
+ */
+export function renderSPLOM(
+  svg: SVGSVGElement,
+  data: SPLOMDataPoint[],
+  config: SPLOMConfig
+): () => void {
+  const { dimensions } = config
+  const n = dimensions.length
+  const size = 150 // Size of each cell
+  const padding = 20
+  const width = size * n + padding * 2
+  const height = size * n + padding * 2
+
+  // Clear previous render
+  d3.select(svg).selectAll('*').remove()
+
+  if (data.length === 0 || dimensions.length === 0) {
+    return () => {}
+  }
+
+  const container = d3
+    .select(svg)
+    .attr('width', width)
+    .attr('height', height)
+    .append('g')
+    .attr('transform', `translate(${padding},${padding})`)
+
+  // Create scales for each dimension
+  const scales: Record<string, d3.ScaleLinear<number, number>> = {}
+  dimensions.forEach((dim) => {
+    const values = data.map((d) => d.values[dim])
+    const extent = d3.extent(values) as [number, number]
+    scales[dim] = d3.scaleLinear().domain(extent).range([size, 0]).nice()
+  })
+
+  // Create brushed set for fast lookup
+  const brushedSet = new Set(config.brushedIndices)
+
+  // Create color scale for categorical encoding
+  let colorScale: d3.ScaleOrdinal<string, string> | undefined
+  if (config.colorColumn) {
+    const colorValues = Array.from(new Set(data.map((d) => String(d.color))))
+    colorScale = d3.scaleOrdinal(d3.schemeCategory10).domain(colorValues)
+  }
+
+  // Create size scale for numeric encoding
+  let sizeScale: d3.ScaleLinear<number, number> | undefined
+  if (config.sizeColumn) {
+    const sizeExtent = d3.extent(data, (d) => d.size || 0) as [number, number]
+    sizeScale = d3.scaleLinear().domain(sizeExtent).range([2, 6])
+  }
+
+  // Create grid of scatterplots
+  dimensions.forEach((yDim, i) => {
+    dimensions.forEach((xDim, j) => {
+      const cell = container
+        .append('g')
+        .attr('transform', `translate(${j * size},${i * size})`)
+
+      // Draw cell background
+      cell
+        .append('rect')
+        .attr('width', size)
+        .attr('height', size)
+        .attr('fill', 'white')
+        .attr('stroke', '#e5e7eb')
+
+      // Diagonal: show variable name
+      if (i === j) {
+        cell
+          .append('text')
+          .attr('x', size / 2)
+          .attr('y', size / 2)
+          .attr('text-anchor', 'middle')
+          .attr('dominant-baseline', 'middle')
+          .attr('fill', '#374151')
+          .style('font-size', '12px')
+          .style('font-weight', '500')
+          .text(dimensions[i])
+        return
+      }
+
+      // Off-diagonal: draw scatterplot
+      const xScale = scales[xDim]
+      const yScale = scales[yDim]
+
+      // Draw points
+      cell
+        .selectAll('.point')
+        .data(data)
+        .join('circle')
+        .attr('class', 'point')
+        .attr('cx', (d) => xScale(d.values[xDim]))
+        .attr('cy', (d) => yScale(d.values[yDim]))
+        .attr('r', (d) => {
+          if (sizeScale && d.size !== undefined) {
+            return sizeScale(d.size)
+          }
+          return 2
+        })
+        .attr('fill', (d) => {
+          // Brush highlighting takes precedence
+          if (brushedSet.has(d.index)) return '#f59e0b'
+          // Use color scale if available
+          if (colorScale && d.color !== undefined) {
+            return colorScale(String(d.color))
+          }
+          // Default blue
+          return '#3b82f6'
+        })
+        .attr('stroke', (d) => (brushedSet.has(d.index) ? '#d97706' : 'none'))
+        .attr('stroke-width', 1)
+        .attr('opacity', (d) => (brushedSet.has(d.index) ? 0.9 : 0.6))
+
+      // Add brush to this cell
+      const brush = d3
+        .brush()
+        .extent([
+          [0, 0],
+          [size, size],
+        ])
+        .on('end', (event) => {
+          if (!config.onBrush) return
+          if (!event.selection) {
+            // No selection - clear brush
+            return
+          }
+
+          const [[x0, y0], [x1, y1]] = event.selection as [[number, number], [number, number]]
+
+          // Find points within brush
+          const selected = data.filter((d) => {
+            const x = xScale(d.values[xDim])
+            const y = yScale(d.values[yDim])
+            return x >= x0 && x <= x1 && y >= y0 && y <= y1
+          })
+
+          config.onBrush(selected.map((d) => d.index))
+        })
+
+      cell.append('g').attr('class', 'brush').call(brush)
+    })
+  })
+
+  // Cleanup function
+  return () => {
+    d3.select(svg).selectAll('*').remove()
+  }
+}
