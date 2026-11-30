@@ -13,6 +13,7 @@ import { useDatasetStore } from '../../stores/datasetStore'
 import { useVisualizationStore } from '../../stores/visualizationStore'
 import { useActivityStore } from '../../stores/activityStore'
 import { useD3Scatterplot } from '../../hooks/useD3Scatterplot'
+import { useFullRows } from '../../hooks/useFullRows'
 import type { DataPoint, ScatterplotConfig } from '../../types/visualization'
 import type { TooltipState } from '../../lib/d3/tooltip'
 import { Tooltip } from './Tooltip'
@@ -28,6 +29,7 @@ export function Scatterplot({
 }: ScatterplotProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const preview = useDatasetStore((state) => state.preview)
+  const fullRows = useFullRows()
   const {
     xAxis,
     yAxis,
@@ -65,7 +67,7 @@ export function Scatterplot({
     if (!preview || !xAxis || !yAxis) return []
 
     // Combine head and tail for visualization
-    const allRows = [...preview.head, ...preview.tail]
+    const allRows = fullRows ?? [...preview.head, ...preview.tail]
 
     return allRows.map((row, index) => {
       const point: DataPoint = {
@@ -89,7 +91,7 @@ export function Scatterplot({
 
       return point
     })
-  }, [preview, xAxis, yAxis, colorEncoding, sizeEncoding])
+  }, [preview, fullRows, xAxis, yAxis, colorEncoding, sizeEncoding])
 
   // Create scatterplot configuration
   const config: ScatterplotConfig = useMemo(
@@ -166,7 +168,7 @@ export function Scatterplot({
       )}
       <div className="mt-2 text-sm text-gray-600">
         <p>
-          Showing {data.length} points (preview data: first 10 + last 10 rows)
+          Showing {data.length} points ({fullRows ? 'all rows' : 'preview: first 10 + last 10 rows'})
         </p>
         <p>
           X: {xAxis} | Y: {yAxis}

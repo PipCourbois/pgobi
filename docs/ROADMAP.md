@@ -72,14 +72,14 @@ When new requirements come in:
 **Core Features**:
 1. ✅ **Brush Persistence**: Save brush state to localStorage and restore on reload (Zustand `persist` in `visualizationStore`)
 2. ✅ **Tooltips on Hover**: done for all three plots (hover is hit-tested from the brush overlay). Real-mouse check pending
-3. **Full Dataset Fetching**: Backend endpoint to fetch complete dataset (not just preview) — not started
+3. ✅ **Full Dataset Fetching**: `GET /api/datasets/{id}/full` returns every row; plots use it when loaded (preview until then)
 4. **Export Visualizations**: PNG/SVG export for each plot — not started
 5. **Activity Log UI**: Visual display of logged events (not just JSON download) — not started
 
 **Success Criteria**:
 - [x] Brush selections persist across page reloads
 - [x] Hovering over a point shows tooltip with all column values (all three plots; real-mouse check pending)
-- [ ] Can load full dataset (tested with 10k+ rows)
+- [x] Can load full dataset (tested with 10k+ rows)
 - [ ] Can export each visualization as PNG or SVG
 - [ ] Activity log displays in UI with timestamps and event types
 - [ ] Smooth performance with 10,000 data points

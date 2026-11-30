@@ -4,8 +4,12 @@ from pathlib import Path
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
-from app.core.models import UploadResponse
-from app.services.data_parser import parse_csv_file, save_uploaded_file
+from app.core.models import FullDataset, UploadResponse
+from app.services.data_parser import (
+    load_full_dataset,
+    parse_csv_file,
+    save_uploaded_file,
+)
 
 router = APIRouter(prefix="/api/datasets", tags=["datasets"])
 
@@ -45,7 +49,9 @@ async def upload_dataset(file: UploadFile = File(...)) -> UploadResponse:
 
         dataset = parse_csv_file(file_stream, file.filename)
 
-        save_uploaded_file(BytesIO(file_content), file.filename, DATA_DIR)
+        save_uploaded_file(
+            BytesIO(file_content), file.filename, DATA_DIR, dataset.id
+        )
 
         return UploadResponse(dataset=dataset)
 
@@ -55,3 +61,23 @@ async def upload_dataset(file: UploadFile = File(...)) -> UploadResponse:
         raise HTTPException(
             status_code=500, detail=f"Failed to process file: {e}"
         ) from e
+
+
+@router.get("/{dataset_id}/full", response_model=FullDataset)
+async def get_full_dataset(dataset_id: str) -> FullDataset:
+    """
+    Return every row of an uploaded dataset.
+
+    Args:
+        dataset_id: ID returned by the upload endpoint
+
+    Returns:
+        FullDataset with columns and all rows
+
+    Raises:
+        HTTPException: 404 if the ID is malformed or unknown
+    """
+    try:
+        return load_full_dataset(dataset_id, DATA_DIR)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail="Dataset not found") from e

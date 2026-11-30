@@ -35,6 +35,16 @@ class Dataset(BaseModel):
     preview: DatasetPreview
 
 
+class FullDataset(BaseModel):
+    """Every row of an uploaded dataset."""
+
+    id: str = Field(..., description="Unique dataset identifier")
+    columns: list[str] = Field(..., description="Column names")
+    rows: list[dict[str, Any]] = Field(
+        default_factory=list, description="All rows as dict records"
+    )
+
+
 class UploadResponse(BaseModel):
     """Response after successful file upload."""
 

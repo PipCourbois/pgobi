@@ -6,7 +6,7 @@
  */
 
 import { apiClient } from './client'
-import type { UploadResponse } from '../../types/dataset'
+import type { FullDataset, UploadResponse } from '../../types/dataset'
 
 /**
  * Upload a CSV file to the backend
@@ -37,9 +37,21 @@ export async function uploadDataset(file: File): Promise<UploadResponse> {
 }
 
 /**
+ * Fetch every row of an uploaded dataset
+ *
+ * @param datasetId - ID returned by the upload endpoint
+ * @returns Promise resolving to the columns and all rows
+ *
+ * Backend endpoint: GET /api/datasets/{id}/full
+ */
+export async function fetchFullDataset(datasetId: string): Promise<FullDataset> {
+  const response = await apiClient.get<FullDataset>(`/api/datasets/${datasetId}/full`)
+  return response.data
+}
+
+/**
  * Future endpoints to add:
  *
- * - GET /api/datasets/{id} - Fetch full dataset (beyond preview)
  * - GET /api/datasets - List all uploaded datasets
  * - DELETE /api/datasets/{id} - Remove a dataset
  */

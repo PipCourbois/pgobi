@@ -2,11 +2,29 @@
 
 import uuid
 from pathlib import Path
-from typing import BinaryIO
+from typing import Any, BinaryIO
 
 import pandas as pd
 
-from app.core.models import Dataset, DatasetMetadata, DatasetPreview
+from app.core.models import Dataset, DatasetMetadata, DatasetPreview, FullDataset
+
+
+def _to_records(df: pd.DataFrame) -> list[dict[str, Any]]:
+    """
+    Convert a DataFrame to JSON-safe dict records.
+
+    Missing values (NaN) become None, because NaN is not valid JSON.
+
+    Args:
+        df: DataFrame to convert
+
+    Returns:
+        One dict per row, with None for missing values
+    """
+    return [
+        {column: (None if pd.isna(value) else value) for column, value in row.items()}
+        for row in df.to_dict(orient="records")
+    ]
 
 
 def parse_csv_file(file: BinaryIO, filename: str) -> Dataset:
@@ -41,8 +59,8 @@ def parse_csv_file(file: BinaryIO, filename: str) -> Dataset:
     columns = df.columns.tolist()
     dtypes = {col: str(dtype) for col, dtype in df.dtypes.items()}
 
-    head_rows = df.head(10).to_dict(orient="records")
-    tail_rows = df.tail(10).to_dict(orient="records")
+    head_rows = _to_records(df.head(10))
+    tail_rows = _to_records(df.tail(10))
 
     metadata = DatasetMetadata(
         filename=filename,
@@ -57,24 +75,55 @@ def parse_csv_file(file: BinaryIO, filename: str) -> Dataset:
     return Dataset(id=dataset_id, metadata=metadata, preview=preview)
 
 
-def save_uploaded_file(file: BinaryIO, filename: str, data_dir: Path) -> Path:
+def save_uploaded_file(
+    file: BinaryIO, filename: str, data_dir: Path, dataset_id: str
+) -> Path:
     """
-    Save uploaded file to data directory.
+    Save uploaded file to data directory, named by its dataset ID.
 
     Args:
         file: Binary file object
         filename: Original filename
         data_dir: Directory to save file
+        dataset_id: ID the dataset was given at parse time
 
     Returns:
         Path to saved file
     """
     data_dir.mkdir(parents=True, exist_ok=True)
-    unique_filename = f"{uuid.uuid4()}_{filename}"
-    file_path = data_dir / unique_filename
+    file_path = data_dir / f"{dataset_id}_{filename}"
 
     with open(file_path, "wb") as f:
         f.write(file.read())
 
     file.seek(0)
     return file_path
+
+
+def load_full_dataset(dataset_id: str, data_dir: Path) -> FullDataset:
+    """
+    Load every row of a previously uploaded dataset.
+
+    Args:
+        dataset_id: ID returned by the upload endpoint
+        data_dir: Directory where uploads are saved
+
+    Returns:
+        FullDataset with all rows; missing values are None
+
+    Raises:
+        FileNotFoundError: If the ID is malformed or no file matches it
+    """
+    try:
+        normalized_id = str(uuid.UUID(dataset_id))
+    except ValueError as e:
+        raise FileNotFoundError(f"Dataset {dataset_id} not found") from e
+
+    matches = sorted(data_dir.glob(f"{normalized_id}_*"))
+    if not matches:
+        raise FileNotFoundError(f"Dataset {dataset_id} not found")
+
+    df = pd.read_csv(matches[0])
+    rows = _to_records(df)
+
+    return FullDataset(id=normalized_id, columns=df.columns.tolist(), rows=rows)

@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useMemo, useState } from 'react'
 import { useDatasetStore } from '../../stores/datasetStore'
+import { useFullRows } from '../../hooks/useFullRows'
 import { useVisualizationStore } from '../../stores/visualizationStore'
 import {
   renderParallelCoordinates,
@@ -30,6 +31,7 @@ export function ParallelCoordinates({
 
   // Get data from stores
   const { preview } = useDatasetStore()
+  const fullRows = useFullRows()
   const {
     brushedPointIds,
     setBrushedPoints,
@@ -48,7 +50,7 @@ export function ParallelCoordinates({
   const data: ParallelCoordinatesDataPoint[] = useMemo(() => {
     if (!preview || dimensions.length === 0) return []
 
-    const allRows = [...preview.head, ...preview.tail]
+    const allRows = fullRows ?? [...preview.head, ...preview.tail]
 
     return allRows.map((row, index) => {
       const values: Record<string, number> = {}
@@ -77,7 +79,7 @@ export function ParallelCoordinates({
 
       return point
     })
-  }, [preview, dimensions, colorEncoding, sizeEncoding])
+  }, [preview, fullRows, dimensions, colorEncoding, sizeEncoding])
 
   // Handle brush callback
   const handleBrush = (indices: number[]) => {

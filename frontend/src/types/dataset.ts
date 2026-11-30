@@ -38,6 +38,15 @@ export interface Dataset {
 }
 
 /**
+ * Every row of an uploaded dataset, from GET /api/datasets/{id}/full
+ */
+export interface FullDataset {
+  id: string
+  columns: string[]
+  rows: RowData[]
+}
+
+/**
  * API response wrapper for dataset upload
  */
 export interface UploadResponse {

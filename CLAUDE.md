@@ -282,7 +282,7 @@ Before stopping work:
 
 **Immediate (Complete Phase 3 - see `docs/ROADMAP.md`)**:
 1. Wire SPLOM tooltips (`onTooltipChange` in `splom.ts` / `SPLOM.tsx`)
-2. Add `GET /api/datasets/{id}/full` endpoint, tested with 10k+ rows
+2. ✅ `GET /api/datasets/{id}/full` endpoint, tested with 10k+ rows (plots use all rows)
 3. Add PNG/SVG export for each plot
 4. Build the activity log UI (`ActivityLog.tsx`)
 5. Performance optimization for large datasets (>10k points)
