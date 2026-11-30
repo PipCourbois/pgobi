@@ -18,7 +18,8 @@ export function TourBasisTable({ frame, names }: TourBasisTableProps) {
   const rows = frameLoadings(frame, names)
 
   return (
-    <table className="text-xs border-collapse" aria-label="Projection basis">
+    <div className="max-h-[500px] overflow-y-auto">
+      <table className="text-xs border-collapse" aria-label="Projection basis">
       <caption className="text-left font-semibold mb-1">Projection basis</caption>
       <thead>
         <tr className="text-left text-gray-600">
@@ -36,6 +37,7 @@ export function TourBasisTable({ frame, names }: TourBasisTableProps) {
           </tr>
         ))}
       </tbody>
-    </table>
+      </table>
+    </div>
   )
 }

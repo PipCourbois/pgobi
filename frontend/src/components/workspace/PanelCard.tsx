@@ -10,6 +10,7 @@ import { useMemo, useRef } from 'react'
 import type { Panel, PlotKind } from '../../lib/workspace'
 import { PLOT_LABELS } from '../../lib/plotKinds'
 import { panelAxes, panelDimensions } from '../../lib/panelSettings'
+import { MAX_MATRIX_DIMENSIONS, limitDimensions } from '../../lib/dimensionSuggestion'
 import {
   PROJECTION_METHODS,
   PROJECTION_METHOD_LABELS,
@@ -30,9 +31,19 @@ import { TourPlot } from '../visualizations/TourPlot'
 
 const SPLOM_DEFAULT_DIMENSIONS = 4
 
-/** The columns a new panel starts with: the first few for SPLOM, every numeric column otherwise */
+/**
+ * The columns a new panel starts with: the first few for SPLOM, the first ten for parallel
+ * coordinates, and every numeric column otherwise
+ */
 function defaultDimensionsFor(kind: PlotKind, numericColumns: string[]): string[] {
-  return kind === 'splom' ? numericColumns.slice(0, SPLOM_DEFAULT_DIMENSIONS) : numericColumns
+  if (kind === 'splom') return numericColumns.slice(0, SPLOM_DEFAULT_DIMENSIONS)
+  if (kind === 'parallel') return limitDimensions(numericColumns)
+  return numericColumns
+}
+
+/** SPLOM and parallel coordinates show at most MAX_MATRIX_DIMENSIONS columns */
+function isMatrixKind(kind: PlotKind): boolean {
+  return kind === 'splom' || kind === 'parallel'
 }
 
 type SettingsChange = (settings: Record<string, unknown>) => void
@@ -60,13 +71,25 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
 
   const axes = panelAxes(panel.settings, { xAxis: globalXAxis, yAxis: globalYAxis }, numericColumns)
   // Memoized: the tour and the embedding plots restart or redraw when this array's identity changes
-  const dimensions = useMemo(
+  const storedDimensions = useMemo(
     () => panelDimensions(panel.settings, defaultDimensionsFor(panel.kind, numericColumns), numericColumns),
     [panel.settings, panel.kind, numericColumns]
   )
+  const isMatrix = isMatrixKind(panel.kind)
+  // Matrix plots show at most the limit; any extra saved columns stay in settings but are not drawn
+  const dimensions = useMemo(
+    () => (isMatrix ? limitDimensions(storedDimensions) : storedDimensions),
+    [isMatrix, storedDimensions]
+  )
+  const hiddenCount = storedDimensions.length - dimensions.length
   const handleDimensionsChange = (next: string[]) => onSettingsChange({ dimensions: next })
   const dimensionControls = (
-    <ParallelCoordinatesControls selectedDimensions={dimensions} onDimensionsChange={handleDimensionsChange} />
+    <ParallelCoordinatesControls
+      selectedDimensions={dimensions}
+      onDimensionsChange={handleDimensionsChange}
+      maxSelected={isMatrix ? MAX_MATRIX_DIMENSIONS : undefined}
+      hiddenCount={hiddenCount}
+    />
   )
 
   switch (panel.kind) {
