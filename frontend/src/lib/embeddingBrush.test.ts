@@ -99,6 +99,17 @@ describe('highlightPoints with brush styles', () => {
     expect(brushed.getAttribute('stroke')).toBe('#00ff00')
     expect(brushed.getAttribute('d')).toBe(markerPath('square', 3))
   })
+
+  it('outlines a filled brushed row in its own brush colour', () => {
+    const { markers } = makeSvgWithMarkers([[0, 0], [1, 1]])
+    const styles = new Map([[1, { colour: '#00ff00', shape: 'circle' as const, filled: true }]])
+
+    highlightPoints(markers, [1], { brushStyles: styles, colors: ['#ff0000', '#ff0000'] })
+
+    const [, brushed] = markers.nodes()
+    expect(brushed.getAttribute('fill')).toBe('#00ff00')
+    expect(brushed.getAttribute('stroke')).toBe('#00ff00')
+  })
 })
 
 describe('attachEmbeddingBrush', () => {

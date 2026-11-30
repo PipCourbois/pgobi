@@ -12,7 +12,6 @@ import { DEFAULT_BRUSH_STYLE, type BrushStyle } from './brushes'
 
 export const DEFAULT_FILL = '#3b82f6'
 export const BRUSHED_FILL = '#f59e0b'
-const BRUSHED_STROKE = '#d97706'
 const DEFAULT_RADIUS = 3
 const OUTLINE_WIDTH = 1.5
 
@@ -60,7 +59,7 @@ export function highlightPoints(
     })
     .attr('stroke', (_, index) => {
       const brush = brushStyleOf(index)
-      if (brush) return brush.filled ? BRUSHED_STROKE : brush.colour
+      if (brush) return brush.colour
       return isFilled(index) ? 'none' : colorOf(index)
     })
     .attr('stroke-width', OUTLINE_WIDTH)
