@@ -158,7 +158,7 @@ export function renderParallelCoordinates(
     })
     .attr('stroke', (d) => {
       const brush = brushStyleOf(d)
-      if (brush) return brush.filled ? '#d97706' : brush.colour
+      if (brush) return brush.colour
       return colorOfRow(d)
     })
     .attr('opacity', (d) => (brushedSet.has(d.index) ? 0.9 : 0.6))

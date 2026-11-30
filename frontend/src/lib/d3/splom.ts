@@ -153,7 +153,7 @@ export function renderSPLOM(
         })
         .attr('stroke', (d) => {
           const brush = brushStyleOf(d)
-          if (brush) return brush.filled ? '#d97706' : brush.colour
+          if (brush) return brush.colour
           return isFilled(d) ? 'none' : colorOf(d)
         })
         .attr('stroke-width', 1)
