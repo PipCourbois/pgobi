@@ -13,7 +13,7 @@
  * - Brush selection (future)
  */
 
-import { useMemo, useEffect, useState } from 'react'
+import { useMemo, useEffect, useRef, useState } from 'react'
 import { useDatasetStore } from './stores/datasetStore'
 import { useVisualizationStore } from './stores/visualizationStore'
 import { useActivityStore } from './stores/activityStore'
@@ -24,6 +24,7 @@ import { ScatterplotControls } from './components/visualizations/ScatterplotCont
 import { ParallelCoordinates } from './components/visualizations/ParallelCoordinates'
 import { ParallelCoordinatesControls } from './components/visualizations/ParallelCoordinatesControls'
 import { SPLOM } from './components/visualizations/SPLOM'
+import { ExportButtons } from './components/common/ExportButtons'
 
 function App() {
   const { currentDatasetId, metadata, preview, clearDataset } = useDatasetStore()
@@ -35,6 +36,11 @@ function App() {
 
   // State for SPLOM dimensions
   const [splomDimensions, setSplomDimensions] = useState<string[]>([])
+
+  // Containers around each plot, used by the export buttons to find the SVG
+  const scatterplotRef = useRef<HTMLDivElement>(null)
+  const parallelRef = useRef<HTMLDivElement>(null)
+  const splomRef = useRef<HTMLDivElement>(null)
 
   // Find first 2 numeric columns for default scatterplot axes
   const numericColumns = useMemo(() => {
@@ -127,7 +133,10 @@ function App() {
                   Scatterplot Preview
                 </h2>
                 <ScatterplotControls />
-                <Scatterplot />
+                <ExportButtons containerRef={scatterplotRef} plotName="scatterplot" />
+                <div ref={scatterplotRef}>
+                  <Scatterplot />
+                </div>
               </div>
             )}
 
@@ -147,7 +156,10 @@ function App() {
                   </div>
                   {/* Visualization area */}
                   <div className="lg:col-span-3 bg-white rounded-lg shadow p-4">
-                    <ParallelCoordinates dimensions={selectedDimensions} />
+                    <ExportButtons containerRef={parallelRef} plotName="parallel-coordinates" />
+                    <div ref={parallelRef}>
+                      <ParallelCoordinates dimensions={selectedDimensions} />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -169,7 +181,10 @@ function App() {
                   </div>
                   {/* Visualization area */}
                   <div className="lg:col-span-3 bg-white rounded-lg shadow p-4">
-                    <SPLOM dimensions={splomDimensions} />
+                    <ExportButtons containerRef={splomRef} plotName="splom" />
+                    <div ref={splomRef}>
+                      <SPLOM dimensions={splomDimensions} />
+                    </div>
                   </div>
                 </div>
               </div>

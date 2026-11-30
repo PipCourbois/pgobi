@@ -172,7 +172,7 @@ pgobi/
 - ✅ **Responsive UI** - Tailwind CSS styling
 - ✅ **Activity logging** - Track user interactions, export as JSON
 - ⏳ Dark/light themes - _Planned Phase 5_
-- ⏳ Export visualizations - _Planned Phase 3 completion_
+- ✅ Export visualizations (SVG and PNG)
 - ⏳ Session save/load - _Planned Phase 5_
 - ⏳ WebGL rendering for large datasets - _Planned Phase 5_
 
@@ -283,7 +283,7 @@ Before stopping work:
 **Immediate (Complete Phase 3 - see `docs/ROADMAP.md`)**:
 1. Wire SPLOM tooltips (`onTooltipChange` in `splom.ts` / `SPLOM.tsx`)
 2. ✅ `GET /api/datasets/{id}/full` endpoint, tested with 10k+ rows (plots use all rows)
-3. Add PNG/SVG export for each plot
+3. ✅ PNG/SVG export for each plot
 4. Build the activity log UI (`ActivityLog.tsx`)
 5. Performance optimization for large datasets (>10k points)
 6. Write tests for visualization components

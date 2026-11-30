@@ -13,6 +13,7 @@ export type ActivityEventType =
   | 'encoding_change'
   | 'brush_selection'
   | 'brush_clear'
+  | 'plot_export'
 
 /**
  * Activity event payload structures
@@ -43,6 +44,11 @@ export interface BrushClearPayload {
   // No additional data needed
 }
 
+export interface PlotExportPayload {
+  plot: string
+  format: 'svg' | 'png'
+}
+
 /**
  * Union type for all possible payloads
  */
@@ -52,6 +58,7 @@ export type ActivityEventPayload =
   | EncodingChangePayload
   | BrushSelectionPayload
   | BrushClearPayload
+  | PlotExportPayload
 
 /**
  * Complete activity event structure
