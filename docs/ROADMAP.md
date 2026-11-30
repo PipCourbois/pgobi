@@ -1,0 +1,641 @@
+# pgobi - Comprehensive Development Roadmap
+
+**Project**: pgobi - Modern GGobi Clone
+**Type**: Multi-dimensional data visualization tool
+**Goal**: Full-featured web-based GGobi with modern UX and cloud capabilities
+
+---
+
+## Status Overview
+
+### Current State (as of 2026-11-29)
+
+**Progress**: Phase 1-2 ✅ Complete | Phase 3 🏗️ In Progress (2 of 5 items done) | Phases 4-6 ⏳ Planned
+
+| Phase | Description | Status | Progress |
+|-------|-------------|--------|----------|
+| **Phase 1** | Foundation & Data Pipeline | ✅ Complete | 100% |
+| **Phase 2** | Basic Scatterplot with Brushing | ✅ Complete | 100% |
+| **Phase 3** | Linked Visualizations | 🏗️ In Progress | 2 of 5 items done |
+| **Phase 4** | Projection & Tour Tools | ⏳ Planned | 0% |
+| **Phase 5** | Advanced Features | ⏳ Planned | 0% |
+| **Phase 6** | Production & Polish | ⏳ Planned | 0% |
+
+### What's Working Now
+
+**Frontend Visualizations** (React + D3.js):
+- ✅ Scatterplot with rectangular brush selection
+- ✅ Parallel Coordinates with per-axis brushing
+- ✅ SPLOM (Scatterplot Matrix) with pairwise views
+- ✅ Linked brushing across all three visualizations
+- ✅ Color and size encoding from column data
+- ✅ Responsive axis controls and dimension selection
+
+**State Management** (Zustand):
+- ✅ Dataset store (metadata, preview data)
+- ✅ Visualization store (axes, encodings, brush state)
+- ✅ Activity store (localStorage-persisted event log)
+
+**Backend** (FastAPI + Pandas):
+- ✅ CSV upload endpoint with validation
+- ✅ Data parsing (20-row preview: head + tail)
+- ✅ Metadata extraction (dtypes, column names)
+
+---
+
+## Architecture Principles
+
+### Rigid Structure (What's Next)
+Each phase has:
+1. **Clear deliverables** - Specific features that must work
+2. **Success criteria** - Checklist before moving on
+3. **Critical files** - Exactly what needs to be built/modified
+4. **Testing requirements** - Minimum viable testing before done
+
+### Flexible Adaptation (How to Grow)
+When new requirements come in:
+1. **Categorize** - Which phase does this belong to?
+2. **Prioritize** - Does it block current work or can it wait?
+3. **Document** - Add to "Future Enhancements" section of that phase
+4. **Re-estimate** - Adjust phase timelines if needed
+
+**Rule**: Complete current phase core features before adding nice-to-haves
+
+---
+
+## Phase 3: Linked Visualizations (80% Complete)
+
+### Remaining Tasks
+
+**Goal**: Complete multi-view linking and polish the three-plot system
+
+**Core Features**:
+1. ✅ **Brush Persistence**: Save brush state to localStorage and restore on reload (Zustand `persist` in `visualizationStore`)
+2. ✅ **Tooltips on Hover**: Done for Scatterplot and Parallel Coordinates; SPLOM accepts `onTooltipChange` but is not wired yet
+3. **Full Dataset Fetching**: Backend endpoint to fetch complete dataset (not just preview) — not started
+4. **Export Visualizations**: PNG/SVG export for each plot — not started
+5. **Activity Log UI**: Visual display of logged events (not just JSON download) — not started
+
+**Success Criteria**:
+- [x] Brush selections persist across page reloads
+- [ ] Hovering over a point shows tooltip with all column values (scatterplot and parallel coordinates done; SPLOM pending)
+- [ ] Can load full dataset (tested with 10k+ rows)
+- [ ] Can export each visualization as PNG or SVG
+- [ ] Activity log displays in UI with timestamps and event types
+- [ ] Smooth performance with 10,000 data points
+
+**Critical Files**:
+```
+backend/app/api/routes/datasets.py      # Add GET /datasets/{id}/full endpoint
+frontend/src/stores/visualizationStore.ts  # Add persist middleware
+frontend/src/components/visualizations/Tooltip.tsx  # New tooltip component
+frontend/src/lib/d3/tooltip.ts          # D3 tooltip logic
+frontend/src/lib/export.ts              # SVG/PNG export utilities
+frontend/src/components/activity/ActivityLog.tsx  # Activity log UI
+```
+
+---
+
+## Phase 4: Projection & Tour Tools (THE Signature Feature)
+
+### Core: Grand Tour
+
+**Goal**: Implement GGobi's signature feature - automated exploration of high-dimensional data through continuous projections
+
+**What is a Grand Tour?**
+A grand tour is a smooth animation that shows all possible 2D projections of high-dimensional data. The projection plane rotates continuously through the data space, revealing structure invisible in static views.
+
+**Implementation**:
+1. **Tour Engine** (`backend/app/services/tour.py`):
+   - Generate smooth interpolation paths between random projection bases
+   - Support multiple tour types: grand tour, guided tour, manual tour
+   - Control speed, pause, step forward/back
+
+2. **Projection Mathematics** (`backend/app/services/projection.py`):
+   - Implement Geodesic Interpolation on the Grassmannian manifold
+   - Generate orthonormal projection bases
+   - Smooth transitions between bases using Givens rotations
+
+3. **Frontend Animation** (`frontend/src/components/visualizations/TourPlot.tsx`):
+   - Render animated scatterplot with current 2D projection
+   - Display projection vectors/loadings
+   - Tour controls: play/pause, speed, step, reset
+
+**Success Criteria**:
+- [ ] Grand tour animates smoothly at 30+ FPS
+- [ ] Can pause/resume tour at any point
+- [ ] Can manually control tour direction
+- [ ] Display shows current projection basis
+- [ ] Works with 100+ dimensions
+- [ ] Can brush during tour (points follow in projection space)
+
+**Critical Files**:
+```
+backend/app/services/tour.py            # Tour path generation
+backend/app/services/projection.py       # Projection math (Grassmannian)
+backend/app/api/routes/projections.py    # Tour data endpoints
+frontend/src/components/visualizations/TourPlot.tsx  # Tour visualization
+frontend/src/lib/d3/tour.ts             # D3 tour rendering
+frontend/src/stores/tourStore.ts        # Tour state (playing, speed, basis)
+```
+
+### Guided Tour
+
+**Goal**: Optimize projection to reveal specific structure (clusters, outliers, correlations)
+
+**Types**:
+- **Holes Tour**: Find projections with central hole (separated clusters)
+- **Central Mass Tour**: Find projections with concentrated center
+- **LDA Tour**: Maximize class separation
+- **PCA-guided**: Follow principal component directions
+
+**Implementation**:
+- Optimization algorithm chooses next projection based on projection pursuit index
+- User selects target structure to reveal
+- Tour path follows gradient of pursuit index
+
+**Success Criteria**:
+- [ ] Can select pursuit index (holes, central mass, LDA)
+- [ ] Tour converges to interesting projections
+- [ ] Can save interesting views and return to them
+- [ ] Display shows pursuit index value over time
+
+---
+
+### PCA & Dimensionality Reduction
+
+**Goal**: Project high-dimensional data to lower dimensions for visualization
+
+**Methods to Implement**:
+1. **PCA** (Principal Component Analysis)
+   - Standard linear method
+   - Show scree plot (variance explained)
+   - Select number of components
+
+2. **t-SNE** (t-Distributed Stochastic Neighbor Embedding)
+   - Nonlinear, preserves local structure
+   - Adjustable perplexity parameter
+   - 2D and 3D projections
+
+3. **UMAP** (Uniform Manifold Approximation and Projection)
+   - Faster than t-SNE, preserves global structure
+   - Adjustable n_neighbors, min_dist
+   - 2D and 3D projections
+
+**Implementation**:
+```
+backend/app/services/dimensionality_reduction.py  # PCA, t-SNE, UMAP
+backend/app/api/routes/projections.py             # Projection endpoints
+frontend/src/components/projections/ProjectionControls.tsx  # Method selector, params
+frontend/src/components/projections/ProjectionPlot.tsx      # Rendered projection
+frontend/src/stores/projectionStore.ts            # Projection state
+```
+
+**Success Criteria**:
+- [ ] PCA shows scree plot and loadings
+- [ ] t-SNE runs in <30 seconds for 10k points
+- [ ] UMAP runs in <15 seconds for 10k points
+- [ ] Can switch between projection methods
+- [ ] Can adjust algorithm parameters (perplexity, n_neighbors, etc.)
+- [ ] Projected points inherit brush state from original dimensions
+
+---
+
+## Phase 5: Advanced Features
+
+### 1D Plots
+
+**Goal**: Visualize univariate distributions and marginals
+
+**Plot Types**:
+1. **Histogram**: Binned distribution with adjustable bin count
+2. **Density Plot**: Kernel density estimation (KDE)
+3. **Box Plot**: Five-number summary (min, Q1, median, Q3, max)
+4. **Violin Plot**: Combined box plot + density
+
+**Implementation**:
+```
+frontend/src/components/visualizations/Histogram.tsx
+frontend/src/components/visualizations/DensityPlot.tsx
+frontend/src/components/visualizations/BoxPlot.tsx
+frontend/src/lib/d3/distributions.ts              # 1D plot rendering logic
+```
+
+**Success Criteria**:
+- [ ] All 1D plot types render correctly
+- [ ] Linked brushing: brushing in 1D highlights in 2D and vice versa
+- [ ] Can display multiple 1D plots in a grid (small multiples)
+- [ ] Adjustable bin count for histograms
+- [ ] KDE bandwidth selection for density plots
+
+---
+
+### Variable Transformations
+
+**Goal**: Apply mathematical transformations to variables for normalization or exploration
+
+**Transformations**:
+- Log transform (handle zeros)
+- Square root
+- Inverse
+- Box-Cox
+- Standardization (z-score)
+- Min-max normalization
+- Rank transformation
+
+**Implementation**:
+```
+backend/app/services/transformations.py          # Transformation functions
+backend/app/api/routes/transformations.py         # Apply transformation endpoint
+frontend/src/components/transforms/TransformPanel.tsx  # Transform UI
+frontend/src/stores/datasetStore.ts              # Store transformed data
+```
+
+**Success Criteria**:
+- [ ] Can apply transformations to individual columns
+- [ ] Can undo transformations
+- [ ] Transformations persist in activity log
+- [ ] Transformed columns appear in axis selectors
+- [ ] Original data always available
+
+---
+
+### Advanced Brush Modes
+
+**Goal**: Extend beyond rectangular brushing to complex selections
+
+**Brush Types**:
+1. **Polygon Brush**: Click to define vertices, close to select
+2. **Lasso Brush**: Freehand drawing
+3. **Angle Brush**: Select wedge-shaped region from origin
+4. **Additive/Subtractive**: Add to existing selection, remove from selection
+
+**Implementation**:
+```
+frontend/src/lib/d3/brushModes.ts                # Polygon, lasso, angle brush logic
+frontend/src/components/visualizations/BrushModeSelector.tsx  # Mode selector UI
+frontend/src/stores/visualizationStore.ts        # Brush mode state
+```
+
+**Success Criteria**:
+- [ ] All brush modes work in scatterplot
+- [ ] Can switch brush modes via UI
+- [ ] Polygon brush closes on double-click
+- [ ] Lasso brush captures freehand path
+- [ ] Additive/subtractive modify existing brush
+
+---
+
+### Point Identification
+
+**Goal**: Inspect individual data points and label them
+
+**Features**:
+- Click point to show full row data
+- Label points with text annotations
+- Persistent labels across plots
+- Export labeled data
+
+**Implementation**:
+```
+frontend/src/components/visualizations/PointInspector.tsx  # Point details modal
+frontend/src/components/visualizations/LabelEditor.tsx     # Label annotation UI
+frontend/src/stores/labelsStore.ts                        # Label state
+```
+
+**Success Criteria**:
+- [ ] Click point to open inspector with all column values
+- [ ] Can add text label to any point
+- [ ] Labels display on hover
+- [ ] Labels persist across page reloads
+- [ ] Can export data with labels as new column
+
+---
+
+### Categorical Variable Support
+
+**Goal**: Handle categorical (non-numeric) variables properly
+
+**Features**:
+- Automatic color encoding for categorical variables
+- Jittering for categorical axes (prevent overplotting)
+- Mosaic plots for categorical × categorical
+- Bar charts for category counts
+
+**Implementation**:
+```
+frontend/src/lib/d3/categorical.ts               # Jittering, color scales
+frontend/src/components/visualizations/MosaicPlot.tsx  # Mosaic plot
+frontend/src/components/visualizations/BarChart.tsx    # Bar chart
+```
+
+**Success Criteria**:
+- [ ] Categorical variables auto-detect from metadata
+- [ ] Categorical axes jitter points to avoid overlap
+- [ ] Color scale automatically assigned to categories
+- [ ] Mosaic plot shows categorical relationships
+- [ ] Bar chart shows category distributions
+
+---
+
+### Correlation Matrix
+
+**Goal**: Display pairwise correlations between all numeric variables
+
+**Features**:
+- Heatmap of correlation coefficients
+- Click cell to open scatterplot of that pair
+- Sort by correlation strength
+- Export correlation table
+
+**Implementation**:
+```
+backend/app/services/correlations.py             # Compute correlation matrix
+backend/app/api/routes/correlations.py            # Correlation endpoint
+frontend/src/components/visualizations/CorrelationMatrix.tsx  # Heatmap
+```
+
+**Success Criteria**:
+- [ ] Correlation matrix displays for all numeric columns
+- [ ] Clicking cell opens scatterplot of that pair
+- [ ] Can sort by correlation strength
+- [ ] Can filter by correlation threshold (e.g., |r| > 0.5)
+- [ ] Export correlation table as CSV
+
+## Phase 6: Production & Polish
+
+### Performance Optimization
+
+**Goal**: Handle large datasets efficiently
+
+**Optimizations**:
+1. **WebGL Rendering**: Replace SVG with WebGL for 100k+ points
+   - Use `regl` or `deck.gl` for GPU-accelerated rendering
+   - Maintain SVG for smaller datasets (<10k points)
+   - Automatic switch based on data size
+
+2. **Data Sampling**: Intelligent sampling for preview
+   - Stratified sampling to preserve distribution
+   - Progressive refinement as user zooms
+   - Full data only when needed
+
+3. **Backend Optimization**:
+   - Caching computed projections (PCA, t-SNE, UMAP)
+   - Incremental tour path computation
+   - Streaming large datasets in chunks
+
+**Implementation**:
+```
+frontend/src/lib/webgl/scatterplot.ts         # WebGL scatterplot renderer
+frontend/src/lib/webgl/tour.ts                # WebGL tour renderer
+backend/app/services/cache.py                 # Redis caching for projections
+backend/app/services/sampling.py              # Stratified sampling
+```
+
+**Success Criteria**:
+- [ ] 100k points render at 60 FPS with WebGL
+- [ ] Can brush 100k points with <100ms lag
+- [ ] PCA/t-SNE/UMAP results cached and reused
+- [ ] Smooth degradation when switching between SVG/WebGL
+
+---
+
+### Data Persistence & Sessions
+
+**Goal**: Save and restore complete analysis sessions
+
+**Features**:
+1. **Session Save**: Export entire application state
+   - All visualizations and their settings
+   - Brush selections and labels
+   - Activity log
+   - Transformation history
+
+2. **Session Restore**: Load saved session
+   - Restore data, plots, brush state
+   - Continue where left off
+
+3. **Shareable Links**: Generate URL with session state
+   - Encode minimal state in URL hash
+   - Others can view (read-only) or fork session
+
+**Implementation**:
+```
+frontend/src/lib/session.ts                   # Session serialization/deserialization
+backend/app/api/routes/sessions.py            # Session storage endpoints
+frontend/src/stores/sessionStore.ts           # Session state management
+```
+
+**Success Criteria**:
+- [ ] Can save session to file (JSON)
+- [ ] Can load session from file
+- [ ] Shareable URL generates correctly
+- [ ] Session includes all application state
+- [ ] Loading session restores exact UI state
+
+---
+
+### Testing & Quality Assurance
+
+**Goal**: Ensure reliability and correctness
+
+**Testing Strategy**:
+1. **Unit Tests**:
+   - All backend services (transformations, projections, tours)
+   - All frontend stores (Zustand state logic)
+   - D3 rendering functions (pure functions)
+
+2. **Integration Tests**:
+   - API endpoints (upload, fetch, projections)
+   - Frontend-backend communication
+   - Data flow through application
+
+3. **E2E Tests**:
+   - Critical user flows (upload → visualize → brush → export)
+   - Tour animations and controls
+   - Multi-plot linking
+
+4. **Performance Tests**:
+   - Render speed with varying dataset sizes
+   - Memory usage monitoring
+   - Animation frame rate (should be 30+ FPS)
+
+**Tools**:
+- Backend: `pytest` + `pytest-cov`
+- Frontend: `vitest` + `@testing-library/react`
+- E2E: `playwright`
+
+**Success Criteria**:
+- [ ] 80%+ backend code coverage
+- [ ] 70%+ frontend component coverage
+- [ ] All E2E critical paths pass
+- [ ] No memory leaks in long-running sessions
+- [ ] Performance benchmarks meet targets
+
+---
+
+### Documentation
+
+**Goal**: Make pgobi usable and maintainable
+
+**Documentation Needed**:
+1. **User Guide**: How to use pgobi
+   - Upload data
+   - Create visualizations
+   - Use brush tools
+   - Apply transformations
+   - Run tours
+   - Export results
+
+2. **Developer Guide**: How to extend pgobi
+   - Architecture overview
+   - Adding new visualizations
+   - Adding new transformations
+   - Backend API reference
+   - State management patterns
+
+3. **API Reference**: Backend endpoint documentation
+   - OpenAPI/Swagger spec
+   - Request/response schemas
+   - Error codes
+
+**Implementation**:
+```
+docs/user-guide.md                            # User documentation
+docs/developer-guide.md                       # Developer documentation
+docs/api-reference.md                         # API reference
+backend/app/main.py                           # OpenAPI docs at /docs
+```
+
+**Success Criteria**:
+- [ ] User guide covers all features
+- [ ] Developer guide explains architecture
+- [ ] API reference auto-generated from code
+- [ ] README updated with quick start
+
+---
+
+### Deployment
+
+**Goal**: Make pgobi accessible to users
+
+**Deployment Options**:
+1. **Static Site + Serverless Functions**:
+   - Frontend on Vercel/Netlify
+   - Backend on AWS Lambda/Google Cloud Functions
+   - SQLite for session storage
+
+2. **Docker Container**:
+   - Single container with frontend + backend
+   - Easy local deployment
+   - Deploy to any cloud provider
+
+3. **Desktop App** (Future):
+   - Electron wrapper
+   - Offline-first
+   - No backend needed for local files
+
+**Success Criteria**:
+- [ ] One-click deploy to Vercel/Netlify
+- [ ] Docker image builds and runs
+- [ ] Environment variables documented
+- [ ] CI/CD pipeline set up (GitHub Actions)
+
+---
+
+## Next Immediate Steps (Post-Planning)
+
+Begin with the remaining **Phase 3 completion** items. Brush persistence and tooltips are done (see above); the SPLOM tooltip wiring is the one loose end from them.
+
+1. ✅ **Brush Persistence** — done
+2. ✅ **Tooltips** — done for Scatterplot and Parallel Coordinates; wire SPLOM next
+
+3. **Full Dataset Endpoint** (1-2 hours)
+   - Add `GET /api/datasets/{id}/full` endpoint
+   - Return all rows, not just preview
+   - Test with 10k+ row dataset
+
+4. **Export Visualizations** (2-3 hours)
+   - Create `export.ts` utility for PNG/SVG export
+   - Add export buttons to each visualization
+   - Test exports work correctly
+
+5. **Activity Log UI** (3-4 hours)
+   - Create `ActivityLog.tsx` component
+   - Display events with timestamps
+   - Test log updates in real-time
+
+**Total Estimated Time**: 10-14 hours to complete Phase 3
+
+---
+
+## Key Architectural Decisions
+
+1. **Custom hook + pure functions** for D3 (not single component)
+   - Keeps D3 logic testable
+   - React controls lifecycle
+
+2. **Brush state in Zustand** (not React state)
+   - Enables multi-plot linking
+   - Easier to log events
+
+3. **Activity log in localStorage** (not just memory)
+   - Survives page reloads
+   - Easy JSON export
+
+4. **Separation of concerns**: Three visualization types as separate components
+   - Scatterplot, Parallel Coordinates, SPLOM
+   - Each with own D3 rendering logic
+   - Shared brush state via Zustand
+
+5. **Backend stays minimal until Phase 4**
+   - Only CSV parsing and metadata for Phases 1-3
+   - Heavy computation (PCA, tours) added in Phase 4
+   - Keeps development focused
+
+---
+
+## Record-Keeping for Long Gaps
+
+After each phase, update:
+
+### 1. `CLAUDE.md`
+```markdown
+**Phase**: Phase 3 - 🏗️ **IN PROGRESS**
+- Remaining Tasks: Brush persistence, tooltips, full dataset, export, activity log UI
+- Progress: 80% → 100%
+```
+
+### 2. `docs/session-notes.md`
+```markdown
+## Session N - 2024-11-29
+
+**Completed**: Comprehensive roadmap created (Phases 3-6)
+**Next**: Complete Phase 3 (brush persistence, tooltips, full dataset)
+**Blockers**: None
+**Notes**: Full GGobi feature set now planned and tracked
+```
+
+### 3. Git Commits
+```bash
+git commit -m "docs: Create comprehensive development roadmap
+
+- Detailed Phase 3-6 plans covering full GGobi feature set
+- Rigid structure (clear deliverables) + flexible adaptation
+- Phase 4: Grand Tour (signature feature)
+- Phase 5: 1D plots, transformations, advanced brushing
+- Phase 6: Production optimization, testing, deployment
+
+Next session: Complete Phase 3 remaining 20%"
+```
+
+---
+
+**Plan Created**: 2024-11-29
+**Estimated Remaining Time**:
+- Phase 3 completion: 10-14 hours
+- Phase 4 (Tours): 40-60 hours
+- Phase 5 (Advanced): 30-40 hours
+- Phase 6 (Polish): 20-30 hours
+**Total Remaining**: ~100-150 hours
+**Status**: Ready to execute Phase 3 completion 🚀
