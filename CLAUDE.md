@@ -283,10 +283,10 @@ Before stopping work:
 
 ## Next Steps
 
-**Immediate (Workspace - see `docs/ROADMAP.md`, "Workspace" section)**:
-1. Per-panel settings: each scatterplot gets its own X/Y axes; parallel coordinates and SPLOM save their column choices per panel (`frontend/src/components/workspace/PanelCard.tsx`, `lib/workspace.ts`)
-2. Browser-check brushing sync across tabs (not yet checked)
-3. Commit the workspace work
+**Immediate (see `docs/ROADMAP.md`, "Current Next Steps")**:
+1. Browser-check brush styles: overlapping brushes, Reset brushes, and brushing across tabs (`docs/ROADMAP.md`, Brush Styles step 4)
+2. Per-panel settings: each scatterplot gets its own X/Y axes; parallel coordinates and SPLOM save their column choices per panel (`frontend/src/components/workspace/PanelCard.tsx`, `lib/workspace.ts`)
+3. Commit the brush-style and outline changes (not yet committed)
 
 **Phase 4: Projection & Tour Tools**:
 - Grand tour: smooth the motion (frame timing, lighter drawing), direction control, show the current basis, 100+ dimension check

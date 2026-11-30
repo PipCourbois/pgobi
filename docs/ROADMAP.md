@@ -275,7 +275,7 @@ frontend/src/stores/projectionStore.ts            # Projection state
 **Steps:**
 1. ✅ Brush list in the brush store: each brush holds its rows and its style; the most recent brush wins for overlapping rows. Built as `lib/brushes.ts` (8 tests) and `stores/brushStore.ts` (3 tests), saved as `pgobi-brushes` and synced across tabs. Not yet connected to the plots.
 2. ✅ Control bar above the panels (`components/workspace/EncodingBar.tsx`): Colour By, Size By, Shape By, Fill By, the new-brush style group (colour, shape, fill) and Reset brushes. The scatterplot panel keeps only the X and Y axes and a brushed-count line with Reset brushes.
-3. ✅ Brush styling on every point plot (scatterplot, PCA, t-SNE, UMAP, tour, SPLOM, parallel coordinates), with Reset brushes. Type-check clean; 99 frontend tests pass.
+3. ✅ Brush styling on every point plot (scatterplot, PCA, t-SNE, UMAP, tour, SPLOM, parallel coordinates), with Reset brushes. Filled brushes now outline in their own colour (was a fixed amber). Type-check clean; 99 frontend tests pass.
 4. ⏳ Browser check, not yet run: two brushes with different colours and shapes, overlapping rows (most recent wins), reset, and brushing across tabs.
 
 ## Phase 5: Advanced Features
@@ -620,7 +620,16 @@ backend/app/main.py                           # OpenAPI docs at /docs
 
 ---
 
-## Next Immediate Steps (Post-Planning)
+## Current Next Steps (as of 2026-11-30)
+
+Brush styles are built. Work in this order:
+
+1. **Brush styles browser check** (roadmap item Brush Styles step 4): two brushes with different colours and shapes, overlapping rows (most recent wins), Reset brushes, and brushing across tabs.
+2. **Workspace per-panel settings** (Workspace step 3): each scatterplot takes its own X/Y axes; parallel coordinates and SPLOM save their column choices per panel.
+3. **Phase 4 remaining**: smooth the grand tour's motion, then tour direction control and the basis display, then the projection method switcher.
+4. Commit each change yourself (one-line message suggested after each change).
+
+## Next Immediate Steps (Post-Planning, historical)
 
 Begin with the remaining **Phase 3 completion** items. Brush persistence and tooltips are done (see above); the SPLOM tooltip wiring is the one loose end from them.
 
