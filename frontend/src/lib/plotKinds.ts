@@ -12,6 +12,7 @@ export const PLOT_LABELS: Record<PlotKind, string> = {
   tsne: 't-SNE',
   umap: 'UMAP',
   tour: 'Grand tour',
+  projection: 'Projection (PCA, t-SNE or UMAP)',
 }
 
 export const PLOT_KINDS: PlotKind[] = [
@@ -21,6 +22,7 @@ export const PLOT_KINDS: PlotKind[] = [
   'pca',
   'tsne',
   'umap',
+  'projection',
   'tour',
 ]
 

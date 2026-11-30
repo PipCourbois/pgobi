@@ -10,6 +10,12 @@ import { useMemo, useRef } from 'react'
 import type { Panel, PlotKind } from '../../lib/workspace'
 import { PLOT_LABELS } from '../../lib/plotKinds'
 import { panelAxes, panelDimensions } from '../../lib/panelSettings'
+import {
+  PROJECTION_METHODS,
+  PROJECTION_METHOD_LABELS,
+  projectionMethodOf,
+  type ProjectionMethod,
+} from '../../lib/projectionMethod'
 import { useVisualizationStore } from '../../stores/visualizationStore'
 import { ExportButtons } from '../common/ExportButtons'
 import { Scatterplot } from '../visualizations/Scatterplot'
@@ -111,6 +117,29 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
           <UmapView dimensions={dimensions} />
         </>
       )
+    case 'projection': {
+      const method = projectionMethodOf(panel.settings)
+      return (
+        <>
+          {dimensionControls}
+          <label className="flex items-center gap-2 text-sm mb-3">
+            Method
+            <select
+              value={method}
+              onChange={(event) => onSettingsChange({ method: event.target.value })}
+              className="border border-gray-300 rounded px-2 py-1"
+            >
+              {PROJECTION_METHODS.map((option) => (
+                <option key={option} value={option}>
+                  {PROJECTION_METHOD_LABELS[option]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <ProjectionView method={method} dimensions={dimensions} />
+        </>
+      )
+    }
     case 'tour':
       return (
         <>
@@ -118,6 +147,18 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
           <TourPlot dimensions={dimensions} />
         </>
       )
+  }
+}
+
+/** The projection view for the chosen method, all taking the same dimensions */
+function ProjectionView({ method, dimensions }: { method: ProjectionMethod; dimensions: string[] }) {
+  switch (method) {
+    case 'pca':
+      return <PcaPlot dimensions={dimensions} />
+    case 'tsne':
+      return <TsneView dimensions={dimensions} />
+    case 'umap':
+      return <UmapView dimensions={dimensions} />
   }
 }
 

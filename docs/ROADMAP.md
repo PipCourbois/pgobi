@@ -108,7 +108,7 @@ frontend/src/components/activity/ActivityLog.tsx  # Activity log UI
 - ✅ **Brushing in projections:** PCA, t-SNE, UMAP and the grand tour all brush and highlight the same rows as the other views.
 - ⏳ **Tour extras:** direction control, showing the current basis, a 100+ dimension check, and smoothing the motion.
 - ⏳ **Guided tours** (holes, central mass, LDA).
-- ⏳ **Projection method switcher** (one panel, pick PCA, t-SNE or UMAP).
+- ✅ **Projection method switcher**: a "Projection" panel type picks PCA, t-SNE or UMAP (switching browser-checked).
 - ✅ **Workspace (pages and free-form panels):** tabs, drag-and-resize panels, saved layout, one browser tab per page, and cross-tab sync. Per-panel settings are still to do (see the Workspace section below).
 - **Known gaps:** projection results are not cached on the server (Phase 6); the grand tour's motion is still a little jumpy.
 - **Tests at this point:** backend 31 passing, frontend 64 passing.
@@ -628,7 +628,7 @@ Work in this order:
 
 1. **Phase 4: tour direction control and basis display** for the grand tour.
 2. ✅ **Per-panel settings for the projection plots**: PCA, t-SNE, UMAP and the grand tour each keep their own dimensions (checkbox list). Browser-checked on PCA only; t-SNE, UMAP and the grand tour use the same mechanism but are not yet checked in the browser.
-3. **Phase 4: projection method switcher** (one panel, pick PCA, t-SNE or UMAP).
+3. ✅ **Phase 4: projection method switcher**: a "Projection" panel type picks PCA, t-SNE or UMAP (`lib/projectionMethod.ts`, 4 tests). Browser-checked switching; not yet checked by eye in a projection panel on its own.
 4. **Backlog: Reset All** (see the Backlog section).
 5. Commit each change yourself (one-line message suggested after each change).
 
