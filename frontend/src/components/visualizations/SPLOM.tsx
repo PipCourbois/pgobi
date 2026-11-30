@@ -9,7 +9,7 @@ import { useEffect, useRef, useMemo, useState } from 'react'
 import { useDatasetStore } from '../../stores/datasetStore'
 import { useFullRows } from '../../hooks/useFullRows'
 import { useEncodedPoints } from '../../hooks/useEncodedPoints'
-import { useVisualizationStore } from '../../stores/visualizationStore'
+import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
 import { useEncodingStore } from '../../stores/encodingStore'
 import {
   renderSPLOM,
@@ -40,10 +40,7 @@ export function SPLOM({
   const { preview } = useDatasetStore()
   const fullRows = useFullRows()
   const encoded = useEncodedPoints()
-  const {
-    brushedPointIds,
-    setBrushedPoints,
-  } = useVisualizationStore()
+  const { brushedPointIds, brushStyles, handleBrushEnd: handleBrush } = useEmbeddingBrush()
   const colorEncoding = useEncodingStore((state) => state.encodings.colorBy)
   const sizeEncoding = useEncodingStore((state) => state.encodings.sizeBy)
 
@@ -86,11 +83,6 @@ export function SPLOM({
     })
   }, [preview, fullRows, dimensions, colorEncoding, sizeEncoding, encoded])
 
-  // Handle brush callback
-  const handleBrush = (indices: number[]) => {
-    setBrushedPoints(indices)
-  }
-
   // Render D3 visualization
   useEffect(() => {
     if (!svgRef.current || data.length === 0) return
@@ -98,6 +90,7 @@ export function SPLOM({
     const cleanup = renderSPLOM(svgRef.current, data, {
       dimensions,
       brushedIndices: brushedPointIds,
+      brushStyles,
       colorColumn: colorEncoding ?? undefined,
       sizeColumn: sizeEncoding ?? undefined,
       onBrush: handleBrush,
@@ -105,7 +98,7 @@ export function SPLOM({
     })
 
     return cleanup
-  }, [data, dimensions, brushedPointIds, colorEncoding, sizeEncoding])
+  }, [data, dimensions, brushedPointIds, brushStyles, handleBrush, colorEncoding, sizeEncoding])
 
   // Show message if no dimensions selected
   if (dimensions.length === 0) {

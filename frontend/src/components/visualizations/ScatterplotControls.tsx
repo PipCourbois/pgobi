@@ -1,37 +1,24 @@
 /**
  * ScatterplotControls Component
  *
- * Control panel for scatterplot configuration:
- * - X/Y axis selection
- * - Future: Color/size encoding selection
- * - Future: Brush controls (clear selection)
+ * Control panel for the scatterplot panel: X and Y axis selection, and the
+ * count of brushed rows with a reset. The colour, size, shape and fill settings
+ * are shared by every plot, so they live in the workspace encoding bar.
  */
 
 import { useMemo } from 'react'
 import { useDatasetStore } from '../../stores/datasetStore'
 import { useVisualizationStore } from '../../stores/visualizationStore'
 import { useActivityStore } from '../../stores/activityStore'
-import { useEncodingStore } from '../../stores/encodingStore'
-import { GLYPHS, type Glyph } from '../../lib/encodings'
+import { useBrushStore } from '../../stores/brushStore'
+import { brushedRows } from '../../lib/brushes'
 import { Select } from '../common/Select'
 
 export function ScatterplotControls() {
   const metadata = useDatasetStore((state) => state.metadata)
-  const {
-    xAxis,
-    yAxis,
-    setXAxis,
-    setYAxis,
-    brushedPointIds,
-    clearBrush,
-  } = useVisualizationStore()
-  const colorEncoding = useEncodingStore((state) => state.encodings.colorBy)
-  const sizeEncoding = useEncodingStore((state) => state.encodings.sizeBy)
-  const glyph = useEncodingStore((state) => state.encodings.glyph)
-  const glyphBy = useEncodingStore((state) => state.encodings.glyphBy)
-  const filled = useEncodingStore((state) => state.encodings.filled)
-  const filledBy = useEncodingStore((state) => state.encodings.filledBy)
-  const setEncodings = useEncodingStore((state) => state.setEncodings)
+  const { xAxis, yAxis, setXAxis, setYAxis } = useVisualizationStore()
+  const brushes = useBrushStore((state) => state.brushes)
+  const resetBrushes = useBrushStore((state) => state.resetBrushes)
   const logEvent = useActivityStore((state) => state.logEvent)
 
   // Get numeric columns for axis selection
@@ -44,36 +31,6 @@ export function ScatterplotControls() {
         value: col,
         label: col,
       }))
-  }, [metadata])
-
-  // Get categorical columns for color encoding
-  const categoricalColumns = useMemo(() => {
-    if (!metadata) return []
-
-    const columns = Object.entries(metadata.dtypes)
-      .filter(([_, dtype]) => dtype === 'object')
-      .map(([col, _]) => ({
-        value: col,
-        label: col,
-      }))
-
-    // Add "None" option
-    return [{ value: '', label: 'None' }, ...columns]
-  }, [metadata])
-
-  // Get numeric columns for size encoding (with "None" option)
-  const sizeColumns = useMemo(() => {
-    if (!metadata) return []
-
-    const columns = Object.entries(metadata.dtypes)
-      .filter(([_, dtype]) => ['float64', 'int64'].includes(dtype))
-      .map(([col, _]) => ({
-        value: col,
-        label: col,
-      }))
-
-    // Add "None" option
-    return [{ value: '', label: 'None' }, ...columns]
   }, [metadata])
 
   // Handle X axis change
@@ -94,41 +51,11 @@ export function ScatterplotControls() {
     })
   }
 
-  // Handle color encoding change
-  const handleColorEncodingChange = (column: string) => {
-    setEncodings({ colorBy: column || null })
-    logEvent({
-      type: 'encoding_change',
-      payload: { encoding: 'color', column: column || null },
-    })
-  }
+  const brushedCount = brushedRows(brushes).length
 
-  // Handle size encoding change
-  const handleSizeEncodingChange = (column: string) => {
-    setEncodings({ sizeBy: column || null })
-    logEvent({
-      type: 'encoding_change',
-      payload: { encoding: 'size', column: column || null },
-    })
-  }
-
-  // Glyph (shape) and fill encodings are shared by every point plot
-  const handleGlyphChange = (value: string) => {
-    setEncodings({ glyph: value as Glyph })
-  }
-  const handleGlyphByChange = (column: string) => {
-    setEncodings({ glyphBy: column || null })
-  }
-  const handleFilledChange = (value: string) => {
-    setEncodings({ filled: value === 'filled' })
-  }
-  const handleFilledByChange = (column: string) => {
-    setEncodings({ filledBy: column || null })
-  }
-
-  // Handle clear brush
-  const handleClearBrush = () => {
-    clearBrush()
+  // Reset every brush; the column settings stay
+  const handleResetBrushes = () => {
+    resetBrushes()
     logEvent({
       type: 'brush_clear',
       payload: {},
@@ -145,7 +72,7 @@ export function ScatterplotControls() {
         Scatterplot Controls
       </h3>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* X Axis Selector */}
         <Select
           value={xAxis}
@@ -163,77 +90,19 @@ export function ScatterplotControls() {
           label="Y Axis"
           placeholder="Select Y axis..."
         />
-
-        {/* Color Encoding Selector */}
-        <Select
-          value={colorEncoding || ''}
-          options={categoricalColumns}
-          onChange={handleColorEncodingChange}
-          label="Color By"
-          placeholder="Select color encoding..."
-        />
-
-        {/* Size Encoding Selector */}
-        <Select
-          value={sizeEncoding || ''}
-          options={sizeColumns}
-          onChange={handleSizeEncodingChange}
-          label="Size By"
-          placeholder="Select size encoding..."
-        />
-
-        {/* Shape (glyph) */}
-        <Select
-          value={glyph}
-          options={GLYPHS.map((shape) => ({ value: shape, label: shape }))}
-          onChange={handleGlyphChange}
-          label="Shape"
-        />
-
-        {/* Shape by a category */}
-        <Select
-          value={glyphBy || ''}
-          options={categoricalColumns}
-          onChange={handleGlyphByChange}
-          label="Shape By"
-          placeholder="Select shape column..."
-        />
-
-        {/* Filled or hollow */}
-        <Select
-          value={filled ? 'filled' : 'hollow'}
-          options={[
-            { value: 'filled', label: 'Filled' },
-            { value: 'hollow', label: 'Hollow' },
-          ]}
-          onChange={handleFilledChange}
-          label="Fill"
-        />
-
-        {/* Fill by a column */}
-        <Select
-          value={filledBy || ''}
-          options={[
-            { value: '', label: 'None' },
-            ...(metadata?.columns ?? []).map((column) => ({ value: column, label: column })),
-          ]}
-          onChange={handleFilledByChange}
-          label="Fill By"
-          placeholder="Select fill column..."
-        />
       </div>
 
-      {/* Brush Info and Clear Button */}
-      {brushedPointIds.length > 0 && (
+      {/* Brushed rows and reset */}
+      {brushedCount > 0 && (
         <div className="mt-4 flex items-center justify-between p-3 bg-blue-50 border border-blue-200 rounded-md">
           <span className="text-sm text-blue-800">
-            {brushedPointIds.length} point(s) selected
+            {brushedCount} point(s) brushed
           </span>
           <button
-            onClick={handleClearBrush}
+            onClick={handleResetBrushes}
             className="px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
           >
-            Clear Selection
+            Reset brushes
           </button>
         </div>
       )}

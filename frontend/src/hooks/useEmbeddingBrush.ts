@@ -1,23 +1,32 @@
 /**
  * useEmbeddingBrush Hook
  *
- * Shares brush selection between embedding plots (PCA, t-SNE, UMAP, grand tour)
- * and the other views. Selections are stored in the visualization store, so a
- * brush in one plot highlights the same rows everywhere, and each one is logged.
+ * The brushing hook every plot uses. Each brush adds a brush to the brush list,
+ * with the style chosen in the brush style bar. Rows keep the style of the most
+ * recent brush that holds them. Each brush is logged.
+ *
+ * (The name is kept from the embedding plots, which were the first to use it.)
  */
 
-import { useCallback } from 'react'
-import { useVisualizationStore } from '../stores/visualizationStore'
+import { useCallback, useMemo } from 'react'
+import { useBrushStore } from '../stores/brushStore'
 import { useActivityStore } from '../stores/activityStore'
+import { brushedRows, brushStylesByRow } from '../lib/brushes'
 
 export function useEmbeddingBrush() {
-  const brushedPointIds = useVisualizationStore((state) => state.brushedPointIds)
-  const setBrushedPoints = useVisualizationStore((state) => state.setBrushedPoints)
+  const brushes = useBrushStore((state) => state.brushes)
+  const brushStyle = useBrushStore((state) => state.brushStyle)
+  const addBrush = useBrushStore((state) => state.addBrush)
   const logEvent = useActivityStore((state) => state.logEvent)
 
+  const brushedPointIds = useMemo(() => brushedRows(brushes), [brushes])
+  const brushStyles = useMemo(() => brushStylesByRow(brushes), [brushes])
+
+  // An empty brush (a click without a drag) selects nothing, so it adds no brush
   const handleBrushEnd = useCallback(
     (selectedIndices: number[]) => {
-      setBrushedPoints(selectedIndices)
+      if (selectedIndices.length === 0) return
+      addBrush(selectedIndices, brushStyle)
       logEvent({
         type: 'brush_selection',
         payload: {
@@ -26,8 +35,8 @@ export function useEmbeddingBrush() {
         },
       })
     },
-    [setBrushedPoints, logEvent]
+    [addBrush, brushStyle, logEvent]
   )
 
-  return { brushedPointIds, handleBrushEnd }
+  return { brushedPointIds, brushStyles, handleBrushEnd }
 }

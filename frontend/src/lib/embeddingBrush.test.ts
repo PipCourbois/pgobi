@@ -86,6 +86,21 @@ describe('highlightPoints', () => {
   })
 })
 
+describe('highlightPoints with brush styles', () => {
+  it('draws each brushed row in its own brush style', () => {
+    const { markers } = makeSvgWithMarkers([[0, 0], [1, 1]])
+    const styles = new Map([[1, { colour: '#00ff00', shape: 'square' as const, filled: false }]])
+
+    highlightPoints(markers, [1], { brushStyles: styles, colors: ['#ff0000', '#ff0000'] })
+
+    const [unbrushed, brushed] = markers.nodes()
+    expect(unbrushed.getAttribute('fill')).toBe('#ff0000')
+    expect(brushed.getAttribute('fill')).toBe('none')
+    expect(brushed.getAttribute('stroke')).toBe('#00ff00')
+    expect(brushed.getAttribute('d')).toBe(markerPath('square', 3))
+  })
+})
+
 describe('attachEmbeddingBrush', () => {
   it('adds a brush layer to the plot', () => {
     const { svg, markers } = makeSvgWithMarkers([[10, 10]])

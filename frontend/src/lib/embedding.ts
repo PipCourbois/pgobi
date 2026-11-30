@@ -6,6 +6,7 @@ import * as d3 from 'd3'
 import { attachEmbeddingBrush, highlightPoints } from './embeddingBrush'
 import { placeMarker } from './glyph'
 import type { Glyph } from './encodings'
+import type { BrushStyle } from './brushes'
 
 const DEFAULT_SIZE = 480
 const MARGIN = 20
@@ -17,6 +18,7 @@ export interface EmbeddingOptions {
   radii?: number[] // each point's radius, in row order
   glyphs?: Glyph[] // each point's shape, in row order
   filled?: boolean[] // each point filled or hollow, in row order
+  brushStyles?: Map<number, BrushStyle> // the brush style of each brushed row
 }
 
 /**
@@ -54,6 +56,7 @@ export function drawEmbedding(
     radii: options.radii,
     glyphs: options.glyphs,
     filled: options.filled,
+    brushStyles: options.brushStyles,
   })
 
   if (options.onBrushEnd) {

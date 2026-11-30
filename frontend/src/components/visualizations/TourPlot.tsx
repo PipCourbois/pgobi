@@ -62,7 +62,7 @@ export function TourPlot({ dimensions }: TourPlotProps) {
 
   const [playing, setPlaying] = useState(true)
   const [speed, setSpeed] = useState(DEFAULT_SPEED)
-  const { brushedPointIds, handleBrushEnd } = useEmbeddingBrush()
+  const { brushedPointIds, brushStyles, handleBrushEnd } = useEmbeddingBrush()
   const encoded = useEncodedPoints()
 
   // The animation loop reads these without restarting when they change
@@ -70,12 +70,14 @@ export function TourPlot({ dimensions }: TourPlotProps) {
   const speedRef = useRef(speed)
   const brushedRef = useRef(brushedPointIds)
   const encodedRef = useRef(encoded)
+  const stylesRef = useRef(brushStyles)
   useEffect(() => {
     playingRef.current = playing
     speedRef.current = speed
     brushedRef.current = brushedPointIds
     encodedRef.current = encoded
-  }, [playing, speed, brushedPointIds, encoded])
+    stylesRef.current = brushStyles
+  }, [playing, speed, brushedPointIds, encoded, brushStyles])
 
   // Brush or encoding changes recolour the points without restarting the tour
   useEffect(() => {
@@ -83,9 +85,9 @@ export function TourPlot({ dimensions }: TourPlotProps) {
     highlightPoints(
       d3.select(svgRef.current).selectAll<SVGPathElement, number[]>('path'),
       brushedPointIds,
-      encoded
+      { ...encoded, brushStyles }
     )
-  }, [brushedPointIds, encoded])
+  }, [brushedPointIds, encoded, brushStyles])
 
   const points = useMemo(() => {
     const rows = fullRows ?? (preview ? [...preview.head, ...preview.tail] : [])
@@ -106,7 +108,7 @@ export function TourPlot({ dimensions }: TourPlotProps) {
       .data(points)
       .join('path')
 
-    highlightPoints(circles, brushedRef.current, encodedRef.current)
+    highlightPoints(circles, brushedRef.current, { ...encodedRef.current, brushStyles: stylesRef.current })
     // The brush reads each point's current position, so it works while the tour moves
     attachEmbeddingBrush(svgElement, circles, [SIZE, SIZE], handleBrushEnd)
 

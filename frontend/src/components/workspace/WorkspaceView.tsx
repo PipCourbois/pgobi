@@ -17,6 +17,7 @@ import { pageIdFromSearch, pageSearch } from '../../lib/pageLink'
 import type { Page, Panel, PlotKind } from '../../lib/workspace'
 import { DEFAULT_PANEL_SIZE, PLOT_KINDS, PLOT_LABELS, STANDARD_LAYOUT } from '../../lib/plotKinds'
 import { PanelCard } from './PanelCard'
+import { EncodingBar } from './EncodingBar'
 
 const ResponsiveGrid = WidthProvider(GridLayout)
 const GRID_COLUMNS = 12
@@ -139,6 +140,9 @@ export function WorkspaceView({ numericColumns }: WorkspaceViewProps) {
           Open in new tab
         </button>
       </div>
+
+      {/* Shared encodings and brush style for every plot on the workspace */}
+      <EncodingBar />
 
       {/* Add plots */}
       <div className="flex flex-wrap items-center gap-2 text-sm">

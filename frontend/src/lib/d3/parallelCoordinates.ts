@@ -8,6 +8,7 @@
 import * as d3 from 'd3'
 import { attachNearestLineTooltip, createTooltipUpdater, type TooltipState } from './tooltip'
 import { markerPath, placeMarker } from '../glyph'
+import { DEFAULT_BRUSH_STYLE, type BrushStyle } from '../brushes'
 
 const GLYPH_RADIUS = 3
 
@@ -23,6 +24,7 @@ export interface ParallelCoordinatesDataPoint {
 export interface ParallelCoordinatesConfig {
   dimensions: string[] // Column names to display as axes
   brushedIndices: number[] // Highlighted row indices
+  brushStyles?: Map<number, BrushStyle> // The brush style of each brushed row
   colorColumn?: string
   sizeColumn?: string
   onBrush?: (indices: number[]) => void
@@ -76,6 +78,9 @@ export function renderParallelCoordinates(
 
   // Create brushed set for fast lookup
   const brushedSet = new Set(config.brushedIndices)
+  // A brushed row takes its brush's style; an unbrushed row keeps its column styling
+  const brushStyleOf = (d: ParallelCoordinatesDataPoint) =>
+    brushedSet.has(d.index) ? (config.brushStyles?.get(d.index) ?? DEFAULT_BRUSH_STYLE) : null
 
   // Create color scale for categorical encoding
   let colorScale: d3.ScaleOrdinal<string, string> | undefined
@@ -107,8 +112,9 @@ export function renderParallelCoordinates(
     })
     .attr('fill', 'none')
     .attr('stroke', (d) => {
-      // Brush highlighting takes precedence
-      if (brushedSet.has(d.index)) return '#f59e0b'
+      // A brushed row takes its brush's colour
+      const brush = brushStyleOf(d)
+      if (brush) return brush.colour
       // Use color scale if available
       if (colorScale && d.color !== undefined) {
         return colorScale(String(d.color))
@@ -144,12 +150,17 @@ export function renderParallelCoordinates(
     .each(function (d) {
       placeMarker(this, xScale(firstDimension) ?? 0, yScales[firstDimension](d.values[firstDimension]))
     })
-    .attr('d', (d) => markerPath(d.glyph ?? 'circle', GLYPH_RADIUS))
+    .attr('d', (d) => markerPath(brushStyleOf(d)?.shape ?? d.glyph ?? 'circle', GLYPH_RADIUS))
     .attr('fill', (d) => {
-      if (d.filled === false) return 'none'
-      return brushedSet.has(d.index) ? '#f59e0b' : colorOfRow(d)
+      const brush = brushStyleOf(d)
+      if (brush) return brush.filled ? brush.colour : 'none'
+      return d.filled === false ? 'none' : colorOfRow(d)
     })
-    .attr('stroke', (d) => (brushedSet.has(d.index) ? '#d97706' : colorOfRow(d)))
+    .attr('stroke', (d) => {
+      const brush = brushStyleOf(d)
+      if (brush) return brush.filled ? '#d97706' : brush.colour
+      return colorOfRow(d)
+    })
     .attr('opacity', (d) => (brushedSet.has(d.index) ? 0.9 : 0.6))
 
   // Draw axes

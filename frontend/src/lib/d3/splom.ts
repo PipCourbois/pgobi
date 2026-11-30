@@ -13,6 +13,7 @@
 import * as d3 from 'd3'
 import { attachNearestPointTooltip, createTooltipUpdater, type TooltipState } from './tooltip'
 import { markerPath, placeMarker } from '../glyph'
+import { DEFAULT_BRUSH_STYLE, type BrushStyle } from '../brushes'
 
 export interface SPLOMDataPoint {
   index: number
@@ -26,6 +27,7 @@ export interface SPLOMDataPoint {
 export interface SPLOMConfig {
   dimensions: string[] // Column names to display
   brushedIndices: number[] // Highlighted row indices
+  brushStyles?: Map<number, BrushStyle> // The brush style of each brushed row
   colorColumn?: string
   sizeColumn?: string
   onBrush?: (indices: number[]) => void
@@ -130,7 +132,11 @@ export function renderSPLOM(
       const radiusOf = (d: SPLOMDataPoint) => (sizeScale && d.size !== undefined ? sizeScale(d.size) : 2)
       const colorOf = (d: SPLOMDataPoint) =>
         colorScale && d.color !== undefined ? colorScale(String(d.color)) : '#3b82f6'
-      const isFilled = (d: SPLOMDataPoint) => d.filled !== false
+      // A brushed point takes its brush's style; an unbrushed point keeps its column styling
+      const brushStyleOf = (d: SPLOMDataPoint) =>
+        brushedSet.has(d.index) ? (config.brushStyles?.get(d.index) ?? DEFAULT_BRUSH_STYLE) : null
+      const shapeOf = (d: SPLOMDataPoint) => brushStyleOf(d)?.shape ?? d.glyph ?? 'circle'
+      const isFilled = (d: SPLOMDataPoint) => brushStyleOf(d)?.filled ?? d.filled !== false
       const points = cell
         .selectAll<SVGPathElement, SPLOMDataPoint>('.point')
         .data(data)
@@ -139,13 +145,15 @@ export function renderSPLOM(
         .each(function (d) {
           placeMarker(this, xScale(d.values[xDim]), yScale(d.values[yDim]))
         })
-        .attr('d', (d) => markerPath(d.glyph ?? 'circle', radiusOf(d)))
+        .attr('d', (d) => markerPath(shapeOf(d), radiusOf(d)))
         .attr('fill', (d) => {
-          if (brushedSet.has(d.index)) return isFilled(d) ? '#f59e0b' : 'none'
+          const brush = brushStyleOf(d)
+          if (brush) return brush.filled ? brush.colour : 'none'
           return isFilled(d) ? colorOf(d) : 'none'
         })
         .attr('stroke', (d) => {
-          if (brushedSet.has(d.index)) return '#d97706'
+          const brush = brushStyleOf(d)
+          if (brush) return brush.filled ? '#d97706' : brush.colour
           return isFilled(d) ? 'none' : colorOf(d)
         })
         .attr('stroke-width', 1)

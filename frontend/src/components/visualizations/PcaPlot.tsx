@@ -34,7 +34,7 @@ export function PcaPlot({ dimensions }: PcaPlotProps) {
   const scatterRef = useRef<SVGSVGElement>(null)
   const components = Math.min(COMPONENTS, dimensions.length)
   const { data, isPending, error } = usePca(dimensions, components)
-  const { brushedPointIds, handleBrushEnd } = useEmbeddingBrush()
+  const { brushedPointIds, brushStyles, handleBrushEnd } = useEmbeddingBrush()
   const encoded = useEncodedPoints()
 
   useEffect(() => {
@@ -88,7 +88,7 @@ export function PcaPlot({ dimensions }: PcaPlotProps) {
         placeMarker(this, x(point[0]), y(point[1]))
       })
 
-    highlightPoints(markers, brushedPointIds, encoded)
+    highlightPoints(markers, brushedPointIds, { ...encoded, brushStyles })
 
     group.append('g').attr('transform', `translate(0,${innerHeight})`).call(d3.axisBottom(x).ticks(5))
     group.append('g').call(d3.axisLeft(y).ticks(5))
@@ -109,7 +109,7 @@ export function PcaPlot({ dimensions }: PcaPlotProps) {
       .text('PC2')
 
     attachEmbeddingBrush(group.node() as Element, markers, [innerWidth, innerHeight], handleBrushEnd)
-  }, [data, brushedPointIds, handleBrushEnd, encoded])
+  }, [data, brushedPointIds, brushStyles, handleBrushEnd, encoded])
 
   if (dimensions.length < MIN_COLUMNS) {
     return <p className="text-gray-600">Select at least two numeric columns for PCA.</p>

@@ -10,6 +10,7 @@ import type { ScatterplotConfig, DataPoint } from '../../types/visualization'
 import { setupBrush } from './brushing'
 import { attachNearestPointTooltip, createTooltipUpdater } from './tooltip'
 import { markerPath, placeMarker } from '../glyph'
+import { DEFAULT_BRUSH_STYLE } from '../brushes'
 
 /**
  * Render a scatterplot using D3
@@ -130,10 +131,13 @@ export function renderScatterplot(
   // and its position is stored so brushing and tooltips can find it.
   const radiusOf = (d: DataPoint) =>
     sizeScale && d.size !== undefined ? sizeScale(d.size) : pointRadius
-  const shapeOf = (d: DataPoint) => d.glyph ?? 'circle'
+  // A brushed point takes its brush's style; an unbrushed point keeps its column styling
+  const brushStyleOf = (d: DataPoint) =>
+    brushedSet.has(d.index) ? (config.brushStyles?.get(d.index) ?? DEFAULT_BRUSH_STYLE) : null
+  const shapeOf = (d: DataPoint) => brushStyleOf(d)?.shape ?? d.glyph ?? 'circle'
   const colorOf = (d: DataPoint) =>
     colorScale && d.color !== undefined ? colorScale(String(d.color)) : '#3b82f6'
-  const isFilled = (d: DataPoint) => d.filled !== false
+  const isFilled = (d: DataPoint) => brushStyleOf(d)?.filled ?? d.filled !== false
 
   const points = g.selectAll<SVGPathElement, DataPoint>('.point')
     .data(data)
@@ -144,11 +148,13 @@ export function renderScatterplot(
     })
     .attr('d', (d) => markerPath(shapeOf(d), radiusOf(d)))
     .attr('fill', (d) => {
-      if (brushedSet.has(d.index)) return isFilled(d) ? '#f59e0b' : 'none'
+      const brush = brushStyleOf(d)
+      if (brush) return brush.filled ? brush.colour : 'none'
       return isFilled(d) ? colorOf(d) : 'none'
     })
     .attr('stroke', (d) => {
-      if (brushedSet.has(d.index)) return '#d97706'
+      const brush = brushStyleOf(d)
+      if (brush) return brush.filled ? '#d97706' : brush.colour
       return isFilled(d) ? '#1e40af' : colorOf(d)
     })
     .attr('stroke-width', (d) => brushedSet.has(d.index) ? 2 : 1)

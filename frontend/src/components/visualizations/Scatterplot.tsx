@@ -8,11 +8,11 @@
  * allowing dynamic axis changes via ScatterplotControls.
  */
 
-import { useRef, useMemo, useCallback, useState } from 'react'
+import { useRef, useMemo, useState } from 'react'
 import { useDatasetStore } from '../../stores/datasetStore'
 import { useVisualizationStore } from '../../stores/visualizationStore'
 import { useEncodingStore } from '../../stores/encodingStore'
-import { useActivityStore } from '../../stores/activityStore'
+import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
 import { useD3Scatterplot } from '../../hooks/useD3Scatterplot'
 import { useFullRows } from '../../hooks/useFullRows'
 import { useEncodedPoints } from '../../hooks/useEncodedPoints'
@@ -33,15 +33,10 @@ export function Scatterplot({
   const preview = useDatasetStore((state) => state.preview)
   const fullRows = useFullRows()
   const encoded = useEncodedPoints()
-  const {
-    xAxis,
-    yAxis,
-    brushedPointIds,
-    setBrushedPoints,
-  } = useVisualizationStore()
+  const { xAxis, yAxis } = useVisualizationStore()
   const colorEncoding = useEncodingStore((state) => state.encodings.colorBy)
   const sizeEncoding = useEncodingStore((state) => state.encodings.sizeBy)
-  const logEvent = useActivityStore((state) => state.logEvent)
+  const { brushedPointIds, brushStyles, handleBrushEnd } = useEmbeddingBrush()
 
   // Tooltip state
   const [tooltip, setTooltip] = useState<TooltipState>({
@@ -49,21 +44,6 @@ export function Scatterplot({
     data: null,
     position: { x: 0, y: 0 },
   })
-
-  // Handle brush selection changes
-  const handleBrushEnd = useCallback(
-    (selectedIndices: number[]) => {
-      setBrushedPoints(selectedIndices)
-      logEvent({
-        type: 'brush_selection',
-        payload: {
-          pointIds: selectedIndices,
-          count: selectedIndices.length,
-        },
-      })
-    },
-    [setBrushedPoints, logEvent]
-  )
 
   // Transform preview data into DataPoint[] format
   const data: DataPoint[] = useMemo(() => {
@@ -137,10 +117,11 @@ export function Scatterplot({
       pointRadius: 4,
       pointOpacity: 0.7,
       brushedPointIds,
+      brushStyles,
       onBrushEnd: handleBrushEnd,
       onTooltipChange: setTooltip,
     }),
-    [width, height, xAxis, yAxis, colorEncoding, sizeEncoding, brushedPointIds, handleBrushEnd]
+    [width, height, xAxis, yAxis, colorEncoding, sizeEncoding, brushedPointIds, brushStyles, handleBrushEnd]
   )
 
   // Use the D3 hook to render

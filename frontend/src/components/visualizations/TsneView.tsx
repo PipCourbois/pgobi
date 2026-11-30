@@ -38,7 +38,7 @@ export function TsneView({ dimensions }: TsneViewProps) {
   const perplexityOptions = presetsUpTo(PERPLEXITY_PRESETS, perplexityCap)
   const perplexity = clampToPresets(requestedPerplexity, perplexityOptions)
   const { data, isPending, error } = useTsne(dimensions, perplexity)
-  const { brushedPointIds, handleBrushEnd } = useEmbeddingBrush()
+  const { brushedPointIds, brushStyles, handleBrushEnd } = useEmbeddingBrush()
   const encoded = useEncodedPoints()
 
   useEffect(() => {
@@ -50,8 +50,9 @@ export function TsneView({ dimensions }: TsneViewProps) {
       radii: encoded.radii,
       glyphs: encoded.glyphs,
       filled: encoded.filled,
+      brushStyles,
     })
-  }, [data, brushedPointIds, handleBrushEnd, encoded])
+  }, [data, brushedPointIds, brushStyles, handleBrushEnd, encoded])
 
   if (dimensions.length < MIN_COLUMNS) {
     return <p className="text-gray-600">Select at least two numeric columns for t-SNE.</p>

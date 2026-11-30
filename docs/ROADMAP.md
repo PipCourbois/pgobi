@@ -259,6 +259,25 @@ frontend/src/stores/projectionStore.ts            # Projection state
 - Stored in the workspace store, so they survive a refresh and sync across tabs like the layout.
 4. Verify linking across pages and panels; update docs.
 
+## Brush Styles (decided)
+
+**Goal:** brushing with colour, shape and fill, so one view can show interactions such as country × age group.
+
+**Decisions (from the user):**
+- **Controls:** one control bar above the panels holds Colour By, Size By, Shape By and Fill By, plus a brush style group (colour, shape, fill). Axes stay per panel.
+- **Brush style is chosen before brushing.** The style in the bar applies to the rows the next brush selects.
+- **Each brush keeps its own style.** Several brushes can be on screen at once, each with its own colour, shape and fill.
+- **Unbrushed rows keep their column styling** (Colour By, Shape By, Fill By, Size By). With no column styling, they use the default: blue, filled, circle.
+- **Overlap:** if a row is in more than one brush, the most recent brush sets its style.
+- **Default brush style:** orange, filled, circle (the current brush colour).
+- **Reset brushes** clears every brush. Rows return to their column styling (default blue, filled, circle when none is set). *Confirmed: reset clears the brushes only. The column settings stay. This can be changed later.*
+
+**Steps:**
+1. ✅ Brush list in the brush store: each brush holds its rows and its style; the most recent brush wins for overlapping rows. Built as `lib/brushes.ts` (8 tests) and `stores/brushStore.ts` (3 tests), saved as `pgobi-brushes` and synced across tabs. Not yet connected to the plots.
+2. ✅ Control bar above the panels (`components/workspace/EncodingBar.tsx`): Colour By, Size By, Shape By, Fill By, the new-brush style group (colour, shape, fill) and Reset brushes. The scatterplot panel keeps only the X and Y axes and a brushed-count line with Reset brushes.
+3. ✅ Brush styling on every point plot (scatterplot, PCA, t-SNE, UMAP, tour, SPLOM, parallel coordinates), with Reset brushes. Type-check clean; 99 frontend tests pass.
+4. ⏳ Browser check, not yet run: two brushes with different colours and shapes, overlapping rows (most recent wins), reset, and brushing across tabs.
+
 ## Phase 5: Advanced Features
 
 ### 1D Plots

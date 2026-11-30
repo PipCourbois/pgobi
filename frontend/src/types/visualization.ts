@@ -5,6 +5,7 @@
  */
 
 import type { TooltipState } from '../lib/d3/tooltip'
+import type { BrushStyle } from '../lib/brushes'
 
 /**
  * Axis configuration
@@ -62,6 +63,7 @@ export interface ScatterplotConfig {
   pointRadius: number
   pointOpacity: number
   brushedPointIds?: number[] // Indices of brushed points for highlighting
+  brushStyles?: Map<number, BrushStyle> // The brush style of each brushed row
   onBrushEnd?: (selectedIndices: number[]) => void // Callback when brush selection changes
   onTooltipChange?: (state: TooltipState) => void // Callback when tooltip state changes
 }

@@ -8,6 +8,7 @@
 import * as d3 from 'd3'
 import { markerPath, markerPosition } from './glyph'
 import type { Glyph } from './encodings'
+import { DEFAULT_BRUSH_STYLE, type BrushStyle } from './brushes'
 
 export const DEFAULT_FILL = '#3b82f6'
 export const BRUSHED_FILL = '#f59e0b'
@@ -28,6 +29,7 @@ export interface PointStyle {
   radii?: number[] // each point's radius, in row order
   glyphs?: Glyph[] // each point's shape, in row order
   filled?: boolean[] // each point filled (true) or hollow (false), in row order
+  brushStyles?: Map<number, BrushStyle> // the brush style of each brushed row
 }
 
 /**
@@ -42,17 +44,23 @@ export function highlightPoints(
   const brushed = new Set(brushedIds)
   const colorOf = (index: number) => style.colors?.[index] ?? DEFAULT_FILL
   const isFilled = (index: number) => style.filled?.[index] ?? true
+  // A brushed row takes its brush's style; a brushed row with no style gets the default brush look
+  const brushStyleOf = (index: number): BrushStyle | null =>
+    brushed.has(index) ? (style.brushStyles?.get(index) ?? DEFAULT_BRUSH_STYLE) : null
+  const shapeOf = (index: number): Glyph => brushStyleOf(index)?.shape ?? style.glyphs?.[index] ?? 'circle'
 
   markers
     .attr('d', (_, index) =>
-      markerPath(style.glyphs?.[index] ?? 'circle', style.radii?.[index] ?? DEFAULT_RADIUS)
+      markerPath(shapeOf(index), style.radii?.[index] ?? DEFAULT_RADIUS)
     )
     .attr('fill', (_, index) => {
-      if (brushed.has(index)) return isFilled(index) ? BRUSHED_FILL : 'none'
+      const brush = brushStyleOf(index)
+      if (brush) return brush.filled ? brush.colour : 'none'
       return isFilled(index) ? colorOf(index) : 'none'
     })
     .attr('stroke', (_, index) => {
-      if (brushed.has(index)) return BRUSHED_STROKE
+      const brush = brushStyleOf(index)
+      if (brush) return brush.filled ? BRUSHED_STROKE : brush.colour
       return isFilled(index) ? 'none' : colorOf(index)
     })
     .attr('stroke-width', OUTLINE_WIDTH)

@@ -41,7 +41,7 @@ export function UmapView({ dimensions }: UmapViewProps) {
   const neighbourOptions = presetsUpTo(NEIGHBOR_PRESETS, neighborsCap)
   const nNeighbors = clampToPresets(requestedNeighbors, neighbourOptions)
   const { data, isPending, error } = useUmap(dimensions, nNeighbors, minDist)
-  const { brushedPointIds, handleBrushEnd } = useEmbeddingBrush()
+  const { brushedPointIds, brushStyles, handleBrushEnd } = useEmbeddingBrush()
   const encoded = useEncodedPoints()
 
   useEffect(() => {
@@ -53,8 +53,9 @@ export function UmapView({ dimensions }: UmapViewProps) {
       radii: encoded.radii,
       glyphs: encoded.glyphs,
       filled: encoded.filled,
+      brushStyles,
     })
-  }, [data, brushedPointIds, handleBrushEnd, encoded])
+  }, [data, brushedPointIds, brushStyles, handleBrushEnd, encoded])
 
   if (dimensions.length < MIN_COLUMNS) {
     return <p className="text-gray-600">Select at least two numeric columns for UMAP.</p>
