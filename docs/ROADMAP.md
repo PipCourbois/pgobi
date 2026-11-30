@@ -683,6 +683,29 @@ Begin with the remaining **Phase 3 completion** items. Brush persistence and too
 
 ---
 
+## Backlog
+
+Items the user has asked for that are not yet scheduled in a phase.
+
+### Reset All (fresh start)
+
+**Goal:** a way to clear everything the app remembers, so the user can start from a blank state. Today the app keeps the loaded dataset, the page layout, plots, brushes, encodings and the activity log across refreshes. That is useful, but there is no single way to start again.
+
+**Stored in the browser today:** `pgobi-visualization-state`, `pgobi-brushes`, `pgobi-encodings`, `pgobi-dataset`, `pgobi-workspace`, `pgobi_activity_log`.
+
+**Ideas:**
+- A "Reset all" button (with a confirmation) that clears all of the above and returns to the upload screen.
+- Offer to export the activity log first, since reset removes it.
+- Decide whether reset should also delete the uploaded dataset on the backend, or only forget it in the browser.
+- Optional narrower resets: clear brushes only, or reset the layout only (brushes already have Reset brushes).
+
+**Success criteria**
+- [ ] One action clears every key listed above and the page shows the upload screen after a refresh
+- [ ] Asks for confirmation before clearing, and offers the activity log export first
+- [ ] Works the same in every open tab of the page
+
+**Critical files (likely):** `frontend/src/components/common/` (new reset control), the stores in `frontend/src/stores/`, `frontend/src/App.tsx`.
+
 ## Record-Keeping for Long Gaps
 
 After each phase, update:
