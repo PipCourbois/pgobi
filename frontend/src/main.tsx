@@ -14,6 +14,7 @@ import { useDatasetStore } from './stores/datasetStore'
 import { useVisualizationStore } from './stores/visualizationStore'
 import { useWorkspaceStore } from './stores/workspaceStore'
 import { useActivityStore } from './stores/activityStore'
+import { useEncodingStore } from './stores/encodingStore'
 
 /**
  * Keep the saved stores in step with other browser tabs, so brushing and
@@ -24,6 +25,7 @@ const SAVED_STORES = [
   { key: 'pgobi-visualization-state', persist: useVisualizationStore.persist },
   { key: 'pgobi-workspace', persist: useWorkspaceStore.persist },
   { key: 'pgobi_activity_log', persist: useActivityStore.persist },
+  { key: 'pgobi-encodings', persist: useEncodingStore.persist },
 ]
 SAVED_STORES.forEach(({ key, persist }) => syncWithOtherTabs(key, persist))
 

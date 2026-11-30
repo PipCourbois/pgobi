@@ -4,14 +4,19 @@
 
 import * as d3 from 'd3'
 import { attachEmbeddingBrush, highlightPoints } from './embeddingBrush'
+import { placeMarker } from './glyph'
+import type { Glyph } from './encodings'
 
 const DEFAULT_SIZE = 480
 const MARGIN = 20
-const POINT_RADIUS = 3
 
 export interface EmbeddingOptions {
   brushedIds?: number[] // row indices to highlight
   onBrushEnd?: (indices: number[]) => void // called with the rows a brush selects
+  colors?: string[] // each point's colour, in row order
+  radii?: number[] // each point's radius, in row order
+  glyphs?: Glyph[] // each point's shape, in row order
+  filled?: boolean[] // each point filled or hollow, in row order
 }
 
 /**
@@ -36,17 +41,22 @@ export function drawEmbedding(
   const x = d3.scaleLinear().domain(xExtent).nice().range([MARGIN, MARGIN + innerSize])
   const y = d3.scaleLinear().domain(yExtent).nice().range([MARGIN + innerSize, MARGIN])
 
-  const circles = selection
-    .selectAll<SVGCircleElement, number[]>('circle')
+  const markers = selection
+    .selectAll<SVGPathElement, number[]>('path')
     .data(points)
-    .join('circle')
-    .attr('cx', (point) => x(point[0]))
-    .attr('cy', (point) => y(point[1]))
-    .attr('r', POINT_RADIUS)
+    .join('path')
+    .each(function (point) {
+      placeMarker(this, x(point[0]), y(point[1]))
+    })
 
-  highlightPoints(circles, options.brushedIds ?? [])
+  highlightPoints(markers, options.brushedIds ?? [], {
+    colors: options.colors,
+    radii: options.radii,
+    glyphs: options.glyphs,
+    filled: options.filled,
+  })
 
   if (options.onBrushEnd) {
-    attachEmbeddingBrush(svg, circles, [size, size], options.onBrushEnd)
+    attachEmbeddingBrush(svg, markers, [size, size], options.onBrushEnd)
   }
 }

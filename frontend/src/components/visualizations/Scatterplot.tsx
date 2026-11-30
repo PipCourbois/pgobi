@@ -11,9 +11,11 @@
 import { useRef, useMemo, useCallback, useState } from 'react'
 import { useDatasetStore } from '../../stores/datasetStore'
 import { useVisualizationStore } from '../../stores/visualizationStore'
+import { useEncodingStore } from '../../stores/encodingStore'
 import { useActivityStore } from '../../stores/activityStore'
 import { useD3Scatterplot } from '../../hooks/useD3Scatterplot'
 import { useFullRows } from '../../hooks/useFullRows'
+import { useEncodedPoints } from '../../hooks/useEncodedPoints'
 import type { DataPoint, ScatterplotConfig } from '../../types/visualization'
 import type { TooltipState } from '../../lib/d3/tooltip'
 import { Tooltip } from './Tooltip'
@@ -30,14 +32,15 @@ export function Scatterplot({
   const svgRef = useRef<SVGSVGElement>(null)
   const preview = useDatasetStore((state) => state.preview)
   const fullRows = useFullRows()
+  const encoded = useEncodedPoints()
   const {
     xAxis,
     yAxis,
-    colorEncoding,
-    sizeEncoding,
     brushedPointIds,
     setBrushedPoints,
   } = useVisualizationStore()
+  const colorEncoding = useEncodingStore((state) => state.encodings.colorBy)
+  const sizeEncoding = useEncodingStore((state) => state.encodings.sizeBy)
   const logEvent = useActivityStore((state) => state.logEvent)
 
   // Tooltip state
@@ -89,9 +92,13 @@ export function Scatterplot({
         point.size = Number(row[sizeEncoding]) || 0
       }
 
+      // Shape and fill come from the shared encodings
+      point.glyph = encoded.glyphs?.[index]
+      point.filled = encoded.filled?.[index]
+
       return point
     })
-  }, [preview, fullRows, xAxis, yAxis, colorEncoding, sizeEncoding])
+  }, [preview, fullRows, xAxis, yAxis, colorEncoding, sizeEncoding, encoded])
 
   // Create scatterplot configuration
   const config: ScatterplotConfig = useMemo(

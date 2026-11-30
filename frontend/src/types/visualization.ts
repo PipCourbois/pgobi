@@ -76,6 +76,8 @@ export interface DataPoint {
   y: number
   color?: string | number
   size?: number
+  glyph?: 'circle' | 'square' | 'triangle' | 'diamond' // shape of the marker
+  filled?: boolean // filled (true) or hollow (false)
   [key: string]: any // Allow additional properties
 }
 

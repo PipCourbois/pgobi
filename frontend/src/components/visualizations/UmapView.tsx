@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useUmap } from '../../hooks/useUmap'
 import { useDatasetStore } from '../../stores/datasetStore'
 import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
+import { useEncodedPoints } from '../../hooks/useEncodedPoints'
 import { drawEmbedding } from '../../lib/embedding'
 import { clampToPresets, presetsUpTo } from '../../lib/presets'
 
@@ -41,14 +42,19 @@ export function UmapView({ dimensions }: UmapViewProps) {
   const nNeighbors = clampToPresets(requestedNeighbors, neighbourOptions)
   const { data, isPending, error } = useUmap(dimensions, nNeighbors, minDist)
   const { brushedPointIds, handleBrushEnd } = useEmbeddingBrush()
+  const encoded = useEncodedPoints()
 
   useEffect(() => {
     if (!data || !svgRef.current) return
     drawEmbedding(svgRef.current, data.embedding, CHART_SIZE, {
       brushedIds: brushedPointIds,
       onBrushEnd: handleBrushEnd,
+      colors: encoded.colors,
+      radii: encoded.radii,
+      glyphs: encoded.glyphs,
+      filled: encoded.filled,
     })
-  }, [data, brushedPointIds, handleBrushEnd])
+  }, [data, brushedPointIds, handleBrushEnd, encoded])
 
   if (dimensions.length < MIN_COLUMNS) {
     return <p className="text-gray-600">Select at least two numeric columns for UMAP.</p>

@@ -245,12 +245,17 @@ frontend/src/stores/projectionStore.ts            # Projection state
 3. ⏳ Move each plot off the shared axis state, so it takes its settings from its panel. Not done yet: the scatterplot still uses the shared X/Y axes, and parallel/SPLOM column choices are not saved per panel.
    - **Shared encodings (decided):** colour by, size by, glyph and fill are set once for the whole workspace, not per panel. Every point plot uses the same encodings, so a colour means the same group everywhere. Axes and column choices stay per panel. Today colour and size exist only in the scatterplot panel's controls.
 
+**Shared encodings:** step 1 done: the encoding store (`encodingStore`, `lib/encodings.ts`, saved as `pgobi-encodings`, synced across tabs), with the scatterplot's Colour by and Size by controls and readers using it. Browser-checked: Size by rainfall gives the scatterplot 20 different dot sizes. Step 2 done: colour by and size by now apply to every point plot (scatterplot, parallel coordinates, SPLOM, PCA, t-SNE, UMAP, grand tour). Brushed points stay amber so brushing still stands out. Browser-checked on a species dataset: 3 colours and 30 sizes in the scatterplot, UMAP and t-SNE. Step 4 done: shape (glyph), shape by a category, fill (filled or hollow) and fill by a column are shared by every point plot. Parallel coordinates draws hollow rows as dashed lines and puts each row's shape where its line starts. Browser-checked: 30 scatterplot markers, 15 filled and 15 hollow when filled by a numeric column, and 15 dashed lines in parallel coordinates. Brushing still uses each marker's stored position; re-check brushing in a browser.
+
 **Shared encodings (planned):**
 - **Colour by** (categorical column) and **Size by** (numeric column), applied to every point plot on every page.
 - **Glyph** (dot, square, triangle, diamond, …), chosen by the user, optionally by a categorical column.
 - **Fill**: filled or hollow glyphs, optionally driven by a column.
 - Together these let brushing use three dimensions at once: colour, glyph and filled/hollow. Brushing still selects rows the same way and stays linked across every panel.
 - Scope: glyph shapes need drawing in every point plot. Projection plots, the grand tour and the scatterplot matrix are the places this affects most.
+- **Glyph by / fill by:** a column can pick the shape (categories cycle through the shapes) or the fill (a categorical column alternates filled and hollow; a numeric column fills the rows above its median).
+- **Parallel coordinates (decided):** a line has no fill to show, so hollow rows are drawn with dashed lines, and the glyph is drawn as a marker where each line starts (on the first axis). Colour and size already work on lines.
+- **Implementation:** markers are SVG paths placed by a shared helper that stores each marker's position, so brushing and the hover tooltips still find the points.
 - Stored in the workspace store, so they survive a refresh and sync across tabs like the layout.
 4. Verify linking across pages and panels; update docs.
 

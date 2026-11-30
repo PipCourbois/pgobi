@@ -9,6 +9,7 @@ import * as d3 from 'd3'
 import type { ScatterplotConfig, DataPoint } from '../../types/visualization'
 import { setupBrush } from './brushing'
 import { attachNearestPointTooltip, createTooltipUpdater } from './tooltip'
+import { markerPath, placeMarker } from '../glyph'
 
 /**
  * Render a scatterplot using D3
@@ -125,41 +126,40 @@ export function renderScatterplot(
     )
 
   // Add points with brush highlighting
-  const points = g.selectAll('.point')
+  // Each point is a marker: its shape and fill come from the shared encodings,
+  // and its position is stored so brushing and tooltips can find it.
+  const radiusOf = (d: DataPoint) =>
+    sizeScale && d.size !== undefined ? sizeScale(d.size) : pointRadius
+  const shapeOf = (d: DataPoint) => d.glyph ?? 'circle'
+  const colorOf = (d: DataPoint) =>
+    colorScale && d.color !== undefined ? colorScale(String(d.color)) : '#3b82f6'
+  const isFilled = (d: DataPoint) => d.filled !== false
+
+  const points = g.selectAll<SVGPathElement, DataPoint>('.point')
     .data(data)
-    .join('circle')
+    .join('path')
     .attr('class', 'point')
-    .attr('cx', (d) => xScale(d.x))
-    .attr('cy', (d) => yScale(d.y))
-    .attr('r', (d) => {
-      // Use size scale if available, otherwise use default point radius
-      if (sizeScale && d.size !== undefined) {
-        return sizeScale(d.size)
-      }
-      return pointRadius
+    .each(function (d) {
+      placeMarker(this, xScale(d.x), yScale(d.y))
     })
+    .attr('d', (d) => markerPath(shapeOf(d), radiusOf(d)))
     .attr('fill', (d) => {
-      // Brush highlighting takes precedence
-      if (brushedSet.has(d.index)) return '#f59e0b'
-      // Use color scale if available
-      if (colorScale && d.color !== undefined) {
-        return colorScale(String(d.color))
-      }
-      // Default blue
-      return '#3b82f6'
+      if (brushedSet.has(d.index)) return isFilled(d) ? '#f59e0b' : 'none'
+      return isFilled(d) ? colorOf(d) : 'none'
     })
-    .attr('stroke', (d) => brushedSet.has(d.index) ? '#d97706' : '#1e40af')
+    .attr('stroke', (d) => {
+      if (brushedSet.has(d.index)) return '#d97706'
+      return isFilled(d) ? '#1e40af' : colorOf(d)
+    })
     .attr('stroke-width', (d) => brushedSet.has(d.index) ? 2 : 1)
     .attr('opacity', (d) => brushedSet.has(d.index) ? 1 : pointOpacity)
     .style('cursor', 'pointer')
     .on('mouseenter', function (_, d) {
-      const baseRadius = sizeScale && d.size !== undefined ? sizeScale(d.size) : pointRadius
-      d3.select(this).attr('r', baseRadius * 1.5).attr('opacity', 1)
+      d3.select(this).attr('d', markerPath(shapeOf(d), radiusOf(d) * 1.5)).attr('opacity', 1)
     })
     .on('mouseleave', function (_, d) {
-      const baseRadius = sizeScale && d.size !== undefined ? sizeScale(d.size) : pointRadius
       d3.select(this)
-        .attr('r', baseRadius)
+        .attr('d', markerPath(shapeOf(d), radiusOf(d)))
         .attr('opacity', brushedSet.has(d.index) ? 1 : pointOpacity)
     })
 
@@ -190,7 +190,7 @@ export function renderScatterplot(
       {
         getData: (d: DataPoint) => {
           // Return all properties except internal ones
-          const { index, x, y, color, size, ...rest } = d
+          const { index, x, y, color, size, glyph, filled, ...rest } = d
           return {
             [xAxis.label]: x,
             [yAxis.label]: y,

@@ -8,7 +8,9 @@
 import { useEffect, useRef, useMemo, useState } from 'react'
 import { useDatasetStore } from '../../stores/datasetStore'
 import { useFullRows } from '../../hooks/useFullRows'
+import { useEncodedPoints } from '../../hooks/useEncodedPoints'
 import { useVisualizationStore } from '../../stores/visualizationStore'
+import { useEncodingStore } from '../../stores/encodingStore'
 import {
   renderSPLOM,
   type SPLOMDataPoint,
@@ -37,12 +39,13 @@ export function SPLOM({
   // Get data from stores
   const { preview } = useDatasetStore()
   const fullRows = useFullRows()
+  const encoded = useEncodedPoints()
   const {
     brushedPointIds,
     setBrushedPoints,
-    colorEncoding,
-    sizeEncoding,
   } = useVisualizationStore()
+  const colorEncoding = useEncodingStore((state) => state.encodings.colorBy)
+  const sizeEncoding = useEncodingStore((state) => state.encodings.sizeBy)
 
   // Transform preview data into SPLOM format
   const data: SPLOMDataPoint[] = useMemo(() => {
@@ -75,9 +78,13 @@ export function SPLOM({
         point.size = Number(row[sizeEncoding]) || 0
       }
 
+      // Shape and fill come from the shared encodings
+      point.glyph = encoded.glyphs?.[index]
+      point.filled = encoded.filled?.[index]
+
       return point
     })
-  }, [preview, fullRows, dimensions, colorEncoding, sizeEncoding])
+  }, [preview, fullRows, dimensions, colorEncoding, sizeEncoding, encoded])
 
   // Handle brush callback
   const handleBrush = (indices: number[]) => {

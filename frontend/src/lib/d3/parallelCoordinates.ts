@@ -7,12 +7,17 @@
 
 import * as d3 from 'd3'
 import { attachNearestLineTooltip, createTooltipUpdater, type TooltipState } from './tooltip'
+import { markerPath, placeMarker } from '../glyph'
+
+const GLYPH_RADIUS = 3
 
 export interface ParallelCoordinatesDataPoint {
   index: number
   values: Record<string, number>
   color?: string | number
   size?: number
+  glyph?: 'circle' | 'square' | 'triangle' | 'diamond' // marker drawn where the line starts
+  filled?: boolean // hollow rows are drawn as dashed lines
 }
 
 export interface ParallelCoordinatesConfig {
@@ -121,6 +126,31 @@ export function renderParallelCoordinates(
     })
     .attr('opacity', (d) => (brushedSet.has(d.index) ? 0.9 : 0.3))
     .style('cursor', 'pointer')
+
+  // Hollow rows are dashed. Each row's glyph is drawn where its line starts, on the first axis.
+  container
+    .selectAll<SVGPathElement, ParallelCoordinatesDataPoint>('.lines path')
+    .attr('stroke-dasharray', (d) => (d.filled === false ? '4 3' : null))
+
+  const firstDimension = config.dimensions[0]
+  const colorOfRow = (d: ParallelCoordinatesDataPoint) =>
+    colorScale && d.color !== undefined ? colorScale(String(d.color)) : '#3b82f6'
+  container
+    .append('g')
+    .attr('class', 'line-glyphs')
+    .selectAll<SVGPathElement, ParallelCoordinatesDataPoint>('path')
+    .data(data)
+    .join('path')
+    .each(function (d) {
+      placeMarker(this, xScale(firstDimension) ?? 0, yScales[firstDimension](d.values[firstDimension]))
+    })
+    .attr('d', (d) => markerPath(d.glyph ?? 'circle', GLYPH_RADIUS))
+    .attr('fill', (d) => {
+      if (d.filled === false) return 'none'
+      return brushedSet.has(d.index) ? '#f59e0b' : colorOfRow(d)
+    })
+    .attr('stroke', (d) => (brushedSet.has(d.index) ? '#d97706' : colorOfRow(d)))
+    .attr('opacity', (d) => (brushedSet.has(d.index) ? 0.9 : 0.6))
 
   // Draw axes
   const axes = container

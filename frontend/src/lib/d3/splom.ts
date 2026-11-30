@@ -12,12 +12,15 @@
 
 import * as d3 from 'd3'
 import { attachNearestPointTooltip, createTooltipUpdater, type TooltipState } from './tooltip'
+import { markerPath, placeMarker } from '../glyph'
 
 export interface SPLOMDataPoint {
   index: number
   values: Record<string, number>
   color?: string | number
   size?: number
+  glyph?: 'circle' | 'square' | 'triangle' | 'diamond' // shape of the marker
+  filled?: boolean // filled (true) or hollow (false)
 }
 
 export interface SPLOMConfig {
@@ -123,30 +126,28 @@ export function renderSPLOM(
       const yScale = scales[yDim]
 
       // Draw points
+      // Each point is a marker: shape and fill come from the shared encodings
+      const radiusOf = (d: SPLOMDataPoint) => (sizeScale && d.size !== undefined ? sizeScale(d.size) : 2)
+      const colorOf = (d: SPLOMDataPoint) =>
+        colorScale && d.color !== undefined ? colorScale(String(d.color)) : '#3b82f6'
+      const isFilled = (d: SPLOMDataPoint) => d.filled !== false
       const points = cell
-        .selectAll('.point')
+        .selectAll<SVGPathElement, SPLOMDataPoint>('.point')
         .data(data)
-        .join('circle')
+        .join('path')
         .attr('class', 'point')
-        .attr('cx', (d) => xScale(d.values[xDim]))
-        .attr('cy', (d) => yScale(d.values[yDim]))
-        .attr('r', (d) => {
-          if (sizeScale && d.size !== undefined) {
-            return sizeScale(d.size)
-          }
-          return 2
+        .each(function (d) {
+          placeMarker(this, xScale(d.values[xDim]), yScale(d.values[yDim]))
         })
+        .attr('d', (d) => markerPath(d.glyph ?? 'circle', radiusOf(d)))
         .attr('fill', (d) => {
-          // Brush highlighting takes precedence
-          if (brushedSet.has(d.index)) return '#f59e0b'
-          // Use color scale if available
-          if (colorScale && d.color !== undefined) {
-            return colorScale(String(d.color))
-          }
-          // Default blue
-          return '#3b82f6'
+          if (brushedSet.has(d.index)) return isFilled(d) ? '#f59e0b' : 'none'
+          return isFilled(d) ? colorOf(d) : 'none'
         })
-        .attr('stroke', (d) => (brushedSet.has(d.index) ? '#d97706' : 'none'))
+        .attr('stroke', (d) => {
+          if (brushedSet.has(d.index)) return '#d97706'
+          return isFilled(d) ? 'none' : colorOf(d)
+        })
         .attr('stroke-width', 1)
         .attr('opacity', (d) => (brushedSet.has(d.index) ? 0.9 : 0.6))
 

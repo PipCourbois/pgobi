@@ -15,7 +15,9 @@ import * as d3 from 'd3'
 import { usePca } from '../../hooks/usePca'
 import { cumulativeVariance } from '../../lib/pca'
 import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
+import { useEncodedPoints } from '../../hooks/useEncodedPoints'
 import { attachEmbeddingBrush, highlightPoints } from '../../lib/embeddingBrush'
+import { placeMarker } from '../../lib/glyph'
 
 const COMPONENTS = 3
 const CHART_WIDTH = 320
@@ -33,6 +35,7 @@ export function PcaPlot({ dimensions }: PcaPlotProps) {
   const components = Math.min(COMPONENTS, dimensions.length)
   const { data, isPending, error } = usePca(dimensions, components)
   const { brushedPointIds, handleBrushEnd } = useEmbeddingBrush()
+  const encoded = useEncodedPoints()
 
   useEffect(() => {
     if (!data || !screeRef.current) return
@@ -77,15 +80,15 @@ export function PcaPlot({ dimensions }: PcaPlotProps) {
     const x = d3.scaleLinear().domain(xExtent).nice().range([0, innerWidth])
     const y = d3.scaleLinear().domain(yExtent).nice().range([innerHeight, 0])
 
-    const circles = group
-      .selectAll<SVGCircleElement, number[]>('circle')
+    const markers = group
+      .selectAll<SVGPathElement, number[]>('path')
       .data(data.scores)
-      .join('circle')
-      .attr('cx', (point) => x(point[0]))
-      .attr('cy', (point) => y(point[1]))
-      .attr('r', 2.5)
+      .join('path')
+      .each(function (point) {
+        placeMarker(this, x(point[0]), y(point[1]))
+      })
 
-    highlightPoints(circles, brushedPointIds)
+    highlightPoints(markers, brushedPointIds, encoded)
 
     group.append('g').attr('transform', `translate(0,${innerHeight})`).call(d3.axisBottom(x).ticks(5))
     group.append('g').call(d3.axisLeft(y).ticks(5))
@@ -105,8 +108,8 @@ export function PcaPlot({ dimensions }: PcaPlotProps) {
       .attr('font-size', 12)
       .text('PC2')
 
-    attachEmbeddingBrush(group.node() as Element, circles, [innerWidth, innerHeight], handleBrushEnd)
-  }, [data, brushedPointIds, handleBrushEnd])
+    attachEmbeddingBrush(group.node() as Element, markers, [innerWidth, innerHeight], handleBrushEnd)
+  }, [data, brushedPointIds, handleBrushEnd, encoded])
 
   if (dimensions.length < MIN_COLUMNS) {
     return <p className="text-gray-600">Select at least two numeric columns for PCA.</p>

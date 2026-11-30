@@ -7,6 +7,7 @@
  */
 
 import * as d3 from 'd3'
+import { markerPosition } from '../glyph'
 
 export interface TooltipState {
   visible: boolean
@@ -139,8 +140,8 @@ export function attachNearestPointTooltip<T>(
 
     for (const node of points.nodes()) {
       const distance = Math.hypot(
-        Number(node.getAttribute('cx')) - mouseX,
-        Number(node.getAttribute('cy')) - mouseY
+        markerPosition(node)[0] - mouseX,
+        markerPosition(node)[1] - mouseY
       )
       if (distance <= nearestDistance) {
         nearestDistance = distance

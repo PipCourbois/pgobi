@@ -15,7 +15,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as d3 from 'd3'
 import { useFullRows } from '../../hooks/useFullRows'
 import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
+import { useEncodedPoints } from '../../hooks/useEncodedPoints'
 import { attachEmbeddingBrush, highlightPoints } from '../../lib/embeddingBrush'
+import { placeMarker } from '../../lib/glyph'
 import { useDatasetStore } from '../../stores/datasetStore'
 import {
   advanceTour,
@@ -61,22 +63,29 @@ export function TourPlot({ dimensions }: TourPlotProps) {
   const [playing, setPlaying] = useState(true)
   const [speed, setSpeed] = useState(DEFAULT_SPEED)
   const { brushedPointIds, handleBrushEnd } = useEmbeddingBrush()
+  const encoded = useEncodedPoints()
 
   // The animation loop reads these without restarting when they change
   const playingRef = useRef(playing)
   const speedRef = useRef(speed)
   const brushedRef = useRef(brushedPointIds)
+  const encodedRef = useRef(encoded)
   useEffect(() => {
     playingRef.current = playing
     speedRef.current = speed
     brushedRef.current = brushedPointIds
-  }, [playing, speed, brushedPointIds])
+    encodedRef.current = encoded
+  }, [playing, speed, brushedPointIds, encoded])
 
-  // Brush changes recolour the points without restarting the tour
+  // Brush or encoding changes recolour the points without restarting the tour
   useEffect(() => {
     if (!svgRef.current) return
-    highlightPoints(d3.select(svgRef.current).selectAll<SVGCircleElement, number[]>('circle'), brushedPointIds)
-  }, [brushedPointIds])
+    highlightPoints(
+      d3.select(svgRef.current).selectAll<SVGPathElement, number[]>('path'),
+      brushedPointIds,
+      encoded
+    )
+  }, [brushedPointIds, encoded])
 
   const points = useMemo(() => {
     const rows = fullRows ?? (preview ? [...preview.head, ...preview.tail] : [])
@@ -93,12 +102,11 @@ export function TourPlot({ dimensions }: TourPlotProps) {
 
     const svg = d3.select(svgElement)
     const circles = svg
-      .selectAll<SVGCircleElement, number[]>('circle')
+      .selectAll<SVGPathElement, number[]>('path')
       .data(points)
-      .join('circle')
-      .attr('r', 3)
+      .join('path')
 
-    highlightPoints(circles, brushedRef.current)
+    highlightPoints(circles, brushedRef.current, encodedRef.current)
     // The brush reads each point's current position, so it works while the tour moves
     attachEmbeddingBrush(svgElement, circles, [SIZE, SIZE], handleBrushEnd)
 
@@ -110,9 +118,9 @@ export function TourPlot({ dimensions }: TourPlotProps) {
       if (playingRef.current) {
         tour = advanceTour(tour, speedRef.current, random)
         const projected = projectPoints(points, tour.current)
-        circles
-          .attr('cx', (_, i) => scale(projected[i][0]))
-          .attr('cy', (_, i) => scale(projected[i][1]))
+        circles.each(function (_, i) {
+          placeMarker(this, scale(projected[i][0]), scale(projected[i][1]))
+        })
       }
       frameId = requestAnimationFrame(draw)
     }

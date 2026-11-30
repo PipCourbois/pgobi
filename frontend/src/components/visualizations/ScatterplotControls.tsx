@@ -11,6 +11,8 @@ import { useMemo } from 'react'
 import { useDatasetStore } from '../../stores/datasetStore'
 import { useVisualizationStore } from '../../stores/visualizationStore'
 import { useActivityStore } from '../../stores/activityStore'
+import { useEncodingStore } from '../../stores/encodingStore'
+import { GLYPHS, type Glyph } from '../../lib/encodings'
 import { Select } from '../common/Select'
 
 export function ScatterplotControls() {
@@ -18,15 +20,18 @@ export function ScatterplotControls() {
   const {
     xAxis,
     yAxis,
-    colorEncoding,
-    sizeEncoding,
     setXAxis,
     setYAxis,
-    setColorEncoding,
-    setSizeEncoding,
     brushedPointIds,
     clearBrush,
   } = useVisualizationStore()
+  const colorEncoding = useEncodingStore((state) => state.encodings.colorBy)
+  const sizeEncoding = useEncodingStore((state) => state.encodings.sizeBy)
+  const glyph = useEncodingStore((state) => state.encodings.glyph)
+  const glyphBy = useEncodingStore((state) => state.encodings.glyphBy)
+  const filled = useEncodingStore((state) => state.encodings.filled)
+  const filledBy = useEncodingStore((state) => state.encodings.filledBy)
+  const setEncodings = useEncodingStore((state) => state.setEncodings)
   const logEvent = useActivityStore((state) => state.logEvent)
 
   // Get numeric columns for axis selection
@@ -91,7 +96,7 @@ export function ScatterplotControls() {
 
   // Handle color encoding change
   const handleColorEncodingChange = (column: string) => {
-    setColorEncoding(column || null)
+    setEncodings({ colorBy: column || null })
     logEvent({
       type: 'encoding_change',
       payload: { encoding: 'color', column: column || null },
@@ -100,11 +105,25 @@ export function ScatterplotControls() {
 
   // Handle size encoding change
   const handleSizeEncodingChange = (column: string) => {
-    setSizeEncoding(column || null)
+    setEncodings({ sizeBy: column || null })
     logEvent({
       type: 'encoding_change',
       payload: { encoding: 'size', column: column || null },
     })
+  }
+
+  // Glyph (shape) and fill encodings are shared by every point plot
+  const handleGlyphChange = (value: string) => {
+    setEncodings({ glyph: value as Glyph })
+  }
+  const handleGlyphByChange = (column: string) => {
+    setEncodings({ glyphBy: column || null })
+  }
+  const handleFilledChange = (value: string) => {
+    setEncodings({ filled: value === 'filled' })
+  }
+  const handleFilledByChange = (column: string) => {
+    setEncodings({ filledBy: column || null })
   }
 
   // Handle clear brush
@@ -161,6 +180,46 @@ export function ScatterplotControls() {
           onChange={handleSizeEncodingChange}
           label="Size By"
           placeholder="Select size encoding..."
+        />
+
+        {/* Shape (glyph) */}
+        <Select
+          value={glyph}
+          options={GLYPHS.map((shape) => ({ value: shape, label: shape }))}
+          onChange={handleGlyphChange}
+          label="Shape"
+        />
+
+        {/* Shape by a category */}
+        <Select
+          value={glyphBy || ''}
+          options={categoricalColumns}
+          onChange={handleGlyphByChange}
+          label="Shape By"
+          placeholder="Select shape column..."
+        />
+
+        {/* Filled or hollow */}
+        <Select
+          value={filled ? 'filled' : 'hollow'}
+          options={[
+            { value: 'filled', label: 'Filled' },
+            { value: 'hollow', label: 'Hollow' },
+          ]}
+          onChange={handleFilledChange}
+          label="Fill"
+        />
+
+        {/* Fill by a column */}
+        <Select
+          value={filledBy || ''}
+          options={[
+            { value: '', label: 'None' },
+            ...(metadata?.columns ?? []).map((column) => ({ value: column, label: column })),
+          ]}
+          onChange={handleFilledByChange}
+          label="Fill By"
+          placeholder="Select fill column..."
         />
       </div>
 
