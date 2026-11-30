@@ -5,13 +5,15 @@
  * between selected dimensions.
  */
 
-import { useEffect, useRef, useMemo } from 'react'
+import { useEffect, useRef, useMemo, useState } from 'react'
 import { useDatasetStore } from '../../stores/datasetStore'
 import { useVisualizationStore } from '../../stores/visualizationStore'
 import {
   renderSPLOM,
   type SPLOMDataPoint,
 } from '../../lib/d3/splom'
+import type { TooltipState } from '../../lib/d3/tooltip'
+import { Tooltip } from './Tooltip'
 
 interface SPLOMProps {
   dimensions: string[] // Which columns to display
@@ -25,6 +27,11 @@ export function SPLOM({
   height = 1000,
 }: SPLOMProps) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const [tooltip, setTooltip] = useState<TooltipState>({
+    visible: false,
+    data: null,
+    position: { x: 0, y: 0 },
+  })
 
   // Get data from stores
   const { preview } = useDatasetStore()
@@ -85,6 +92,7 @@ export function SPLOM({
       colorColumn: colorEncoding ?? undefined,
       sizeColumn: sizeEncoding ?? undefined,
       onBrush: handleBrush,
+      onTooltipChange: setTooltip,
     })
 
     return cleanup
@@ -130,6 +138,13 @@ export function SPLOM({
         className="splom"
         style={{ border: '1px solid #e5e7eb' }}
       />
+      {tooltip.visible && tooltip.data && (
+        <Tooltip
+          data={tooltip.data}
+          position={tooltip.position}
+          index={tooltip.index}
+        />
+      )}
     </div>
   )
 }

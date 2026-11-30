@@ -11,7 +11,7 @@
  */
 
 import * as d3 from 'd3'
-import type { TooltipState } from './tooltip'
+import { attachNearestPointTooltip, createTooltipUpdater, type TooltipState } from './tooltip'
 
 export interface SPLOMDataPoint {
   index: number
@@ -83,6 +83,11 @@ export function renderSPLOM(
     sizeScale = d3.scaleLinear().domain(sizeExtent).range([2, 6])
   }
 
+  // One shared tooltip updater for every cell
+  const emitTooltip = config.onTooltipChange
+    ? createTooltipUpdater(config.onTooltipChange)
+    : undefined
+
   // Create grid of scatterplots
   dimensions.forEach((yDim, i) => {
     dimensions.forEach((xDim, j) => {
@@ -118,7 +123,7 @@ export function renderSPLOM(
       const yScale = scales[yDim]
 
       // Draw points
-      cell
+      const points = cell
         .selectAll('.point')
         .data(data)
         .join('circle')
@@ -172,6 +177,25 @@ export function renderSPLOM(
         })
 
       cell.append('g').attr('class', 'brush').call(brush)
+
+      // Hover tooltips show every dimension plus encoded color/size.
+      // They listen on the brush overlay because it covers the points.
+      if (emitTooltip) {
+        attachNearestPointTooltip(
+          cell.select('.brush .overlay'),
+          points,
+          cell.node() as Element,
+          {
+            getData: (d: SPLOMDataPoint) => ({
+              ...d.values,
+              ...(d.color !== undefined && config.colorColumn ? { [config.colorColumn]: d.color } : {}),
+              ...(d.size !== undefined && config.sizeColumn ? { [config.sizeColumn]: d.size } : {}),
+            }),
+            getIndex: (d: SPLOMDataPoint) => d.index,
+          },
+          emitTooltip
+        )
+      }
     })
   })
 

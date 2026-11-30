@@ -104,6 +104,83 @@ export function attachTooltip<T>(
   }
 }
 
+/** Default distance in pixels within which the cursor counts as hovering a point */
+const DEFAULT_HIT_RADIUS = 8
+
+/**
+ * Attach hover tooltips to points that sit under a d3 brush.
+ *
+ * d3.brush layers a transparent overlay above the points, so the points never
+ * receive pointer events. This listens on the overlay instead and hit-tests the
+ * nearest point, so hovering and brushing both work in the same plot.
+ *
+ * @param overlay - Element that receives pointer events (the brush overlay)
+ * @param points - Data-bound circles drawn inside `origin`
+ * @param origin - Element whose coordinate system the circles' cx/cy use
+ * @param config - Tooltip configuration
+ * @param onStateChange - Callback when tooltip state changes
+ * @param hitRadius - Max distance in pixels to count as hovering a point
+ * @returns Cleanup function to remove event handlers
+ */
+export function attachNearestPointTooltip<T>(
+  overlay: d3.Selection<any, unknown, any, any>,
+  points: d3.Selection<any, T, any, any>,
+  origin: Element,
+  config: TooltipConfig<T>,
+  onStateChange: (update: TooltipUpdate) => void,
+  hitRadius = DEFAULT_HIT_RADIUS
+): () => void {
+  const offset = config.offset || { x: 10, y: 10 }
+
+  const findNearestPoint = (event: MouseEvent): T | null => {
+    const [mouseX, mouseY] = d3.pointer(event, origin)
+    let nearest: T | null = null
+    let nearestDistance = hitRadius
+
+    for (const node of points.nodes()) {
+      const distance = Math.hypot(
+        Number(node.getAttribute('cx')) - mouseX,
+        Number(node.getAttribute('cy')) - mouseY
+      )
+      if (distance <= nearestDistance) {
+        nearestDistance = distance
+        nearest = d3.select<Element, T>(node).datum()
+      }
+    }
+
+    return nearest
+  }
+
+  const handleMouseMove = (event: MouseEvent) => {
+    const hit = findNearestPoint(event)
+
+    if (hit === null) {
+      onStateChange({ visible: false, data: null, position: { x: 0, y: 0 } })
+      return
+    }
+
+    onStateChange({
+      visible: true,
+      data: config.getData(hit),
+      position: {
+        x: event.clientX + offset.x,
+        y: event.clientY + offset.y,
+      },
+      index: config.getIndex ? config.getIndex(hit) : undefined,
+    })
+  }
+
+  const handleMouseLeave = () => {
+    onStateChange({ visible: false, data: null, position: { x: 0, y: 0 } })
+  }
+
+  overlay.on('mousemove', handleMouseMove).on('mouseleave', handleMouseLeave)
+
+  return () => {
+    overlay.on('mousemove', null).on('mouseleave', null)
+  }
+}
+
 /**
  * Create a tooltip state updater that batches updates
  *

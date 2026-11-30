@@ -87,7 +87,7 @@ npm run dev
 - ✅ **Linked brushing** - Selection propagates across all visualizations
 - ✅ **Shared color/size encoding** - Consistent visual encoding
 - ✅ **Brush persistence** - Brush state survives page reload (Zustand persist)
-- ✅ **Tooltips** - Scatterplot and parallel coordinates (SPLOM pending)
+- 🏗️ **Tooltips** - SPLOM done; scatterplot and parallel coordinates blocked by brush overlay (fix pending)
 - ⏳ **Additional plot types** - Histograms, density plots (future)
 - ⏳ **Plot linking controls** - Toggle linking on/off (future)
 
