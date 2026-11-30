@@ -122,7 +122,16 @@ export function stepForElapsed(speedPerFrame: number, elapsedMs: number): number
  * Advance the tour by `step` (0 to 1 of the current move).
  * When a move finishes, the tour starts a new one toward a random frame.
  */
-export function advanceTour(state: TourState, step: number, random: Random): TourState {
+/**
+ * Advance the tour by `step`. When a move finishes, the next target is chosen by
+ * `chooseTarget` (given the frame the move ended on), or is a random frame by default.
+ */
+export function advanceTour(
+  state: TourState,
+  step: number,
+  random: Random,
+  chooseTarget?: (from: Frame) => Frame
+): TourState {
   const progress = state.progress + step
 
   if (progress >= 1) {
@@ -130,7 +139,7 @@ export function advanceTour(state: TourState, step: number, random: Random): Tou
       dimension: state.dimension,
       segmentStart: state.target,
       current: state.target,
-      target: randomFrame(state.dimension, random),
+      target: chooseTarget ? chooseTarget(state.target) : randomFrame(state.dimension, random),
       progress: 0,
       history: appendHistory(state.history, state.segmentStart),
     }
@@ -141,6 +150,46 @@ export function advanceTour(state: TourState, step: number, random: Random): Tou
     current: interpolateFrame(state.segmentStart, state.target, progress),
     progress,
   }
+}
+
+/** How far one search trial moves the frame; small steps keep the next move gentle */
+const SEARCH_STEP = 0.2
+/** Trial frames tried per guided move */
+const SEARCH_TRIALS = 30
+
+/** A frame near `frame`, nudged in every direction by at most about `size` */
+function perturbFrame(frame: Frame, size: number, random: Random): Frame {
+  const dimension = frame[0].length
+  const noiseA = randomUnitVector(dimension, random)
+  const noiseB = randomUnitVector(dimension, random)
+  return orthonormalize([
+    frame[0].map((value, i) => value + size * noiseA[i]),
+    frame[1].map((value, i) => value + size * noiseB[i]),
+  ])
+}
+
+/**
+ * Hill-climb from `start`: try small random changes to the frame and keep each one
+ * that raises the score of the projected rows. Returns the best frame found.
+ */
+export function climbFrame(
+  start: Frame,
+  rows: number[][],
+  score: (projected: [number, number][]) => number,
+  random: Random
+): Frame {
+  let best = start
+  let bestScore = score(projectPoints(rows, start))
+
+  for (let trial = 0; trial < SEARCH_TRIALS; trial++) {
+    const candidate = perturbFrame(best, SEARCH_STEP, random)
+    const candidateScore = score(projectPoints(rows, candidate))
+    if (candidateScore > bestScore) {
+      best = candidate
+      bestScore = candidateScore
+    }
+  }
+  return best
 }
 
 function appendHistory(history: Frame[], frame: Frame): Frame[] {

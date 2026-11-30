@@ -7,6 +7,7 @@ import {
   projectPoints,
   createTour,
   advanceTour,
+  climbFrame,
   rewindTour,
   frameLoadings,
   stepForElapsed,
@@ -241,5 +242,34 @@ describe('frameLoadings', () => {
       { name: 'b', x: 0, y: 0.6 },
       { name: 'c', x: 0, y: 0.8 },
     ])
+  })
+})
+
+describe('climbFrame', () => {
+  it('returns a frame that scores at least as well as the start, and stays orthonormal', () => {
+    const random = createSeededRandom(21)
+    const rows = Array.from({ length: 200 }, () => [random() - 0.5, random() - 0.5, random() - 0.5, random() - 0.5])
+    const score = (projected: [number, number][]) => projected.reduce((sum, [x, y]) => sum + x * x + y * y, 0)
+    const start = randomFrame(4, random)
+
+    const climbed = climbFrame(start, rows, score, random)
+
+    expect(score(projectPoints(rows, climbed))).toBeGreaterThanOrEqual(score(projectPoints(rows, start)))
+    expectOrthonormal(climbed)
+  })
+})
+
+describe('advanceTour with a chooser', () => {
+  it('uses the chooser for the next target when a move finishes', () => {
+    const random = createSeededRandom(23)
+    const tour = createTour(4, random)
+    const chosen: Frame = [
+      [1, 0, 0, 0],
+      [0, 1, 0, 0],
+    ]
+
+    const finished = advanceTour(tour, 1, random, () => chosen)
+
+    expect(finished.target).toEqual(chosen)
   })
 })

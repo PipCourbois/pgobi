@@ -22,6 +22,7 @@ import { useDatasetStore } from '../../stores/datasetStore'
 import {
   REFERENCE_FRAME_MS,
   advanceTour,
+  climbFrame,
   createSeededRandom,
   createTour,
   projectPoints,
@@ -30,6 +31,7 @@ import {
   type Frame,
   type TourState,
 } from '../../lib/tour/grandTour'
+import { scoreProjection, type TourIndex } from '../../lib/tour/indices'
 import { TourBasisTable } from './TourBasisTable'
 import type { RowData } from '../../types/dataset'
 
@@ -42,6 +44,10 @@ const MIN_DIMENSIONS = 3
 const BASIS_REFRESH_MS = 250
 
 type TourDirection = 'forward' | 'backward'
+/** Random tours pick random targets; guided tours climb toward views the index likes */
+type TourMode = 'random' | 'guided'
+
+const INDEX_LABELS: Record<TourIndex, string> = { holes: 'Holes', centralMass: 'Central mass' }
 
 interface TourPlotProps {
   dimensions: string[]
@@ -71,6 +77,8 @@ export function TourPlot({ dimensions }: TourPlotProps) {
   const [playing, setPlaying] = useState(true)
   const [speed, setSpeed] = useState(DEFAULT_SPEED)
   const [direction, setDirection] = useState<TourDirection>('forward')
+  const [mode, setMode] = useState<TourMode>('random')
+  const [index, setIndex] = useState<TourIndex>('holes')
   // Latest projection frame, written every animation frame and read by the table on a timer
   const [basis, setBasis] = useState<Frame | null>(null)
   const basisRef = useRef<Frame | null>(null)
@@ -81,6 +89,8 @@ export function TourPlot({ dimensions }: TourPlotProps) {
   const playingRef = useRef(playing)
   const speedRef = useRef(speed)
   const directionRef = useRef(direction)
+  const modeRef = useRef(mode)
+  const indexRef = useRef(index)
   const brushedRef = useRef(brushedPointIds)
   const encodedRef = useRef(encoded)
   const stylesRef = useRef(brushStyles)
@@ -95,7 +105,9 @@ export function TourPlot({ dimensions }: TourPlotProps) {
     stylesRef.current = brushStyles
     brushEndRef.current = handleBrushEnd
     directionRef.current = direction
-  }, [playing, speed, direction, brushedPointIds, encoded, brushStyles, handleBrushEnd])
+    modeRef.current = mode
+    indexRef.current = index
+  }, [playing, speed, direction, mode, index, brushedPointIds, encoded, brushStyles, handleBrushEnd])
 
   // Refresh the basis table a few times a second, not on every frame
   useEffect(() => {
@@ -137,6 +149,9 @@ export function TourPlot({ dimensions }: TourPlotProps) {
     attachEmbeddingBrush(svgElement, circles, [SIZE, SIZE], (indices) => brushEndRef.current(indices))
 
     const random = createSeededRandom(Date.now() % 100000)
+    // Guided moves end on the frame the index scores best near the current one
+    const chooseGuided = (from: Frame) =>
+      climbFrame(from, points, (projected) => scoreProjection(indexRef.current, projected), random)
     let tour: TourState = createTour(dimensions.length, random)
     let frameId = 0
     let lastTime: number | null = null
@@ -150,7 +165,7 @@ export function TourPlot({ dimensions }: TourPlotProps) {
         const step = stepForElapsed(speedRef.current, elapsed)
         tour =
           directionRef.current === 'forward'
-            ? advanceTour(tour, step, random)
+            ? advanceTour(tour, step, random, modeRef.current === 'guided' ? chooseGuided : undefined)
             : rewindTour(tour, step)
         basisRef.current = tour.current
         const projected = projectPoints(points, tour.current)
@@ -213,6 +228,37 @@ export function TourPlot({ dimensions }: TourPlotProps) {
             </button>
           ))}
         </div>
+        <div className="flex items-center gap-1" role="group" aria-label="Tour mode">
+          {(['random', 'guided'] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={mode === option}
+              onClick={() => setMode(option)}
+              className={`px-3 py-1 border border-gray-300 rounded ${
+                mode === option ? 'bg-gray-200' : 'hover:bg-gray-100'
+              }`}
+            >
+              {option === 'random' ? 'Random' : 'Guided'}
+            </button>
+          ))}
+        </div>
+        {mode === 'guided' && (
+          <label className="flex items-center gap-2">
+            Index
+            <select
+              value={index}
+              onChange={(event) => setIndex(event.target.value as TourIndex)}
+              className="border border-gray-300 rounded px-2 py-1"
+            >
+              {(Object.keys(INDEX_LABELS) as TourIndex[]).map((option) => (
+                <option key={option} value={option}>
+                  {INDEX_LABELS[option]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       <div className="flex items-start gap-4">
         <svg
