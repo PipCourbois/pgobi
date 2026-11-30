@@ -176,6 +176,26 @@ pgobi/
 
 ---
 
+## ECC Tooling
+
+This project uses the Everything Claude Code (ECC) rule set. The rules are installed globally at `~/.claude/rules/ecc/`, and `ecc-install.json` at the repo root records which sets apply: `common`, `typescript`, `react`, `python`, `web`.
+
+**Use these ECC agents for this project** (names as the session lists them):
+- `planner` - before any new phase or multi-file feature (e.g. Phase 4 projections)
+- `architect` - architectural decisions (state stores, D3/React boundaries, backend services)
+- `tdd-guide` - new features and bug fixes: write the test first
+- `code-reviewer` - after writing or modifying code, before committing
+- `typescript-reviewer` and `react-reviewer` - frontend changes in `frontend/src`
+- `python-reviewer` - backend changes in `backend/`
+- `security-reviewer` - file upload parsing and any API endpoint changes
+- `build-error-resolver` - when `npm run build` or `tsc` fails
+- `e2e-runner` - critical flows (upload CSV, scatterplot brushing, linked brushing)
+- `refactor-cleaner` and `doc-updater` - cleanup and doc upkeep
+
+**Standards that apply:** immutable updates (no in-place mutation of Zustand state), functions under 50 lines, files under 800 lines, explicit error handling, no `console.log` left in code, and 80% test coverage on new code.
+
+---
+
 ## Development Workflow
 
 ### Build Commands

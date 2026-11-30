@@ -11,15 +11,23 @@
  */
 
 import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
 import type { VisualizationState } from '../types/visualization'
 
 /**
- * Zustand store for visualization state
+ * Zustand store for visualization state with localStorage persistence
+ *
+ * Persists:
+ * - Axis selections (xAxis, yAxis)
+ * - Encoding selections (colorEncoding, sizeEncoding)
+ * - Brush selection (brushedPointIds)
  *
  * Usage:
  *   const { xAxis, setXAxis } = useVisualizationStore()
  */
-export const useVisualizationStore = create<VisualizationState>((set) => ({
+export const useVisualizationStore = create<VisualizationState>()(
+  persist(
+    (set) => ({
   // Current axis selections
   xAxis: null,
   yAxis: null,
@@ -48,4 +56,9 @@ export const useVisualizationStore = create<VisualizationState>((set) => ({
       sizeEncoding: null,
       brushedPointIds: [],
     }),
-}))
+    }),
+    {
+      name: 'pgobi-visualization-state', // localStorage key
+    }
+  )
+)

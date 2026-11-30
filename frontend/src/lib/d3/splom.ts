@@ -11,6 +11,7 @@
  */
 
 import * as d3 from 'd3'
+import type { TooltipState } from './tooltip'
 
 export interface SPLOMDataPoint {
   index: number
@@ -25,6 +26,7 @@ export interface SPLOMConfig {
   colorColumn?: string
   sizeColumn?: string
   onBrush?: (indices: number[]) => void
+  onTooltipChange?: (state: TooltipState) => void
 }
 
 /**

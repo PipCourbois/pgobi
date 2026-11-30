@@ -8,6 +8,7 @@
 import * as d3 from 'd3'
 import type { ScatterplotConfig, DataPoint } from '../../types/visualization'
 import { setupBrush } from './brushing'
+import { attachTooltip, createTooltipUpdater } from './tooltip'
 
 /**
  * Render a scatterplot using D3
@@ -22,7 +23,7 @@ export function renderScatterplot(
   data: DataPoint[],
   config: ScatterplotConfig
 ): () => void {
-  const { width, height, margin, xAxis, yAxis, pointRadius, pointOpacity, brushedPointIds, onBrushEnd } = config
+  const { width, height, margin, xAxis, yAxis, pointRadius, pointOpacity, brushedPointIds, onBrushEnd, onTooltipChange } = config
 
   // Calculate inner dimensions
   const innerWidth = width - margin.left - margin.right
@@ -124,7 +125,7 @@ export function renderScatterplot(
     )
 
   // Add points with brush highlighting
-  g.selectAll('.point')
+  const points = g.selectAll('.point')
     .data(data)
     .join('circle')
     .attr('class', 'point')
@@ -162,6 +163,29 @@ export function renderScatterplot(
         .attr('opacity', brushedSet.has(d.index) ? 1 : pointOpacity)
     })
 
+  // Setup tooltip if callback provided
+  let tooltipCleanup: (() => void) | undefined
+  if (onTooltipChange) {
+    tooltipCleanup = attachTooltip(
+      points as any,
+      {
+        getData: (d: DataPoint) => {
+          // Return all properties except internal ones
+          const { index, x, y, color, size, ...rest } = d
+          return {
+            [xAxis.label]: x,
+            [yAxis.label]: y,
+            ...(color !== undefined && config.colorEncoding ? { [config.colorEncoding.column || 'Color']: color } : {}),
+            ...(size !== undefined && config.sizeEncoding ? { [config.sizeEncoding.column || 'Size']: size } : {}),
+            ...rest
+          }
+        },
+        getIndex: (d: DataPoint) => d.index,
+      },
+      createTooltipUpdater(onTooltipChange)
+    )
+  }
+
   // Setup brush if callback provided
   let brushCleanup: (() => void) | undefined
   if (onBrushEnd) {
@@ -178,6 +202,9 @@ export function renderScatterplot(
 
   // Cleanup function
   return () => {
+    if (tooltipCleanup) {
+      tooltipCleanup()
+    }
     if (brushCleanup) {
       brushCleanup()
     }

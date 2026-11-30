@@ -6,6 +6,7 @@
  */
 
 import * as d3 from 'd3'
+import { attachTooltip, createTooltipUpdater, type TooltipState } from './tooltip'
 
 export interface ParallelCoordinatesDataPoint {
   index: number
@@ -20,6 +21,7 @@ export interface ParallelCoordinatesConfig {
   colorColumn?: string
   sizeColumn?: string
   onBrush?: (indices: number[]) => void
+  onTooltipChange?: (state: TooltipState) => void
 }
 
 /**
@@ -85,7 +87,7 @@ export function renderParallelCoordinates(
   }
 
   // Draw lines (polylines for each data row)
-  container
+  const paths = container
     .append('g')
     .attr('class', 'lines')
     .selectAll('path')
@@ -118,6 +120,30 @@ export function renderParallelCoordinates(
       return 1
     })
     .attr('opacity', (d) => (brushedSet.has(d.index) ? 0.9 : 0.3))
+    .style('cursor', 'pointer')
+
+  // Setup tooltip if callback provided
+  let tooltipCleanup: (() => void) | undefined
+  if (config.onTooltipChange) {
+    tooltipCleanup = attachTooltip(
+      paths as any,
+      {
+        getData: (d: ParallelCoordinatesDataPoint) => {
+          // Return all dimension values plus color/size if present
+          const result: Record<string, string | number> = { ...d.values }
+          if (d.color !== undefined && config.colorColumn) {
+            result[config.colorColumn] = d.color
+          }
+          if (d.size !== undefined && config.sizeColumn) {
+            result[config.sizeColumn] = d.size
+          }
+          return result
+        },
+        getIndex: (d: ParallelCoordinatesDataPoint) => d.index,
+      },
+      createTooltipUpdater(config.onTooltipChange)
+    )
+  }
 
   // Draw axes
   const axes = container
@@ -190,6 +216,9 @@ export function renderParallelCoordinates(
 
   // Cleanup function
   return () => {
+    if (tooltipCleanup) {
+      tooltipCleanup()
+    }
     d3.select(svg).selectAll('*').remove()
   }
 }

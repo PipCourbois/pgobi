@@ -8,12 +8,14 @@
  * allowing dynamic axis changes via ScatterplotControls.
  */
 
-import { useRef, useMemo, useCallback } from 'react'
+import { useRef, useMemo, useCallback, useState } from 'react'
 import { useDatasetStore } from '../../stores/datasetStore'
 import { useVisualizationStore } from '../../stores/visualizationStore'
 import { useActivityStore } from '../../stores/activityStore'
 import { useD3Scatterplot } from '../../hooks/useD3Scatterplot'
 import type { DataPoint, ScatterplotConfig } from '../../types/visualization'
+import type { TooltipState } from '../../lib/d3/tooltip'
+import { Tooltip } from './Tooltip'
 
 interface ScatterplotProps {
   width?: number
@@ -35,6 +37,13 @@ export function Scatterplot({
     setBrushedPoints,
   } = useVisualizationStore()
   const logEvent = useActivityStore((state) => state.logEvent)
+
+  // Tooltip state
+  const [tooltip, setTooltip] = useState<TooltipState>({
+    visible: false,
+    data: null,
+    position: { x: 0, y: 0 },
+  })
 
   // Handle brush selection changes
   const handleBrushEnd = useCallback(
@@ -120,6 +129,7 @@ export function Scatterplot({
       pointOpacity: 0.7,
       brushedPointIds,
       onBrushEnd: handleBrushEnd,
+      onTooltipChange: setTooltip,
     }),
     [width, height, xAxis, yAxis, colorEncoding, sizeEncoding, brushedPointIds, handleBrushEnd]
   )
@@ -147,6 +157,13 @@ export function Scatterplot({
         className="scatterplot"
         style={{ border: '1px solid #e5e7eb' }}
       />
+      {tooltip.visible && tooltip.data && (
+        <Tooltip
+          data={tooltip.data}
+          position={tooltip.position}
+          index={tooltip.index}
+        />
+      )}
       <div className="mt-2 text-sm text-gray-600">
         <p>
           Showing {data.length} points (preview data: first 10 + last 10 rows)

@@ -4,6 +4,8 @@
  * Types for scatterplot configuration, axes, encodings, and interactions.
  */
 
+import type { TooltipState } from '../lib/d3/tooltip'
+
 /**
  * Axis configuration
  */
@@ -61,6 +63,7 @@ export interface ScatterplotConfig {
   pointOpacity: number
   brushedPointIds?: number[] // Indices of brushed points for highlighting
   onBrushEnd?: (selectedIndices: number[]) => void // Callback when brush selection changes
+  onTooltipChange?: (state: TooltipState) => void // Callback when tooltip state changes
 }
 
 /**
