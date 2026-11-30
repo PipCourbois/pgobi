@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTsne } from '../../hooks/useTsne'
 import { useDatasetStore } from '../../stores/datasetStore'
+import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
 import { drawEmbedding } from '../../lib/embedding'
 import { clampToPresets, presetsUpTo } from '../../lib/presets'
 
@@ -36,11 +37,15 @@ export function TsneView({ dimensions }: TsneViewProps) {
   const perplexityOptions = presetsUpTo(PERPLEXITY_PRESETS, perplexityCap)
   const perplexity = clampToPresets(requestedPerplexity, perplexityOptions)
   const { data, isPending, error } = useTsne(dimensions, perplexity)
+  const { brushedPointIds, handleBrushEnd } = useEmbeddingBrush()
 
   useEffect(() => {
     if (!data || !svgRef.current) return
-    drawEmbedding(svgRef.current, data.embedding, CHART_SIZE)
-  }, [data])
+    drawEmbedding(svgRef.current, data.embedding, CHART_SIZE, {
+      brushedIds: brushedPointIds,
+      onBrushEnd: handleBrushEnd,
+    })
+  }, [data, brushedPointIds, handleBrushEnd])
 
   if (dimensions.length < MIN_COLUMNS) {
     return <p className="text-gray-600">Select at least two numeric columns for t-SNE.</p>

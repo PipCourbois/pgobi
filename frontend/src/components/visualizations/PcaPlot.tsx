@@ -14,6 +14,8 @@ import { useEffect, useRef } from 'react'
 import * as d3 from 'd3'
 import { usePca } from '../../hooks/usePca'
 import { cumulativeVariance } from '../../lib/pca'
+import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
+import { attachEmbeddingBrush, highlightPoints } from '../../lib/embeddingBrush'
 
 const COMPONENTS = 3
 const CHART_WIDTH = 320
@@ -30,6 +32,7 @@ export function PcaPlot({ dimensions }: PcaPlotProps) {
   const scatterRef = useRef<SVGSVGElement>(null)
   const components = Math.min(COMPONENTS, dimensions.length)
   const { data, isPending, error } = usePca(dimensions, components)
+  const { brushedPointIds, handleBrushEnd } = useEmbeddingBrush()
 
   useEffect(() => {
     if (!data || !screeRef.current) return
@@ -74,15 +77,15 @@ export function PcaPlot({ dimensions }: PcaPlotProps) {
     const x = d3.scaleLinear().domain(xExtent).nice().range([0, innerWidth])
     const y = d3.scaleLinear().domain(yExtent).nice().range([innerHeight, 0])
 
-    group
-      .selectAll('circle')
+    const circles = group
+      .selectAll<SVGCircleElement, number[]>('circle')
       .data(data.scores)
       .join('circle')
       .attr('cx', (point) => x(point[0]))
       .attr('cy', (point) => y(point[1]))
       .attr('r', 2.5)
-      .attr('fill', '#3b82f6')
-      .attr('opacity', 0.6)
+
+    highlightPoints(circles, brushedPointIds)
 
     group.append('g').attr('transform', `translate(0,${innerHeight})`).call(d3.axisBottom(x).ticks(5))
     group.append('g').call(d3.axisLeft(y).ticks(5))
@@ -101,7 +104,9 @@ export function PcaPlot({ dimensions }: PcaPlotProps) {
       .attr('text-anchor', 'middle')
       .attr('font-size', 12)
       .text('PC2')
-  }, [data])
+
+    attachEmbeddingBrush(group.node() as Element, circles, [innerWidth, innerHeight], handleBrushEnd)
+  }, [data, brushedPointIds, handleBrushEnd])
 
   if (dimensions.length < MIN_COLUMNS) {
     return <p className="text-gray-600">Select at least two numeric columns for PCA.</p>

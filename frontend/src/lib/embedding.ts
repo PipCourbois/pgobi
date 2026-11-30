@@ -3,19 +3,27 @@
  */
 
 import * as d3 from 'd3'
+import { attachEmbeddingBrush, highlightPoints } from './embeddingBrush'
 
 const DEFAULT_SIZE = 480
 const MARGIN = 20
 const POINT_RADIUS = 3
 
+export interface EmbeddingOptions {
+  brushedIds?: number[] // row indices to highlight
+  onBrushEnd?: (indices: number[]) => void // called with the rows a brush selects
+}
+
 /**
  * Draw embedded points as a scatterplot inside an SVG, replacing anything already drawn.
  * Each point is [x, y]; the axes are fitted to the points' extent.
+ * With onBrushEnd, the plot can be brushed to select rows.
  */
 export function drawEmbedding(
   svg: SVGSVGElement,
   points: number[][],
-  size: number = DEFAULT_SIZE
+  size: number = DEFAULT_SIZE,
+  options: EmbeddingOptions = {}
 ): void {
   const selection = d3.select(svg)
   selection.selectAll('*').remove()
@@ -28,13 +36,17 @@ export function drawEmbedding(
   const x = d3.scaleLinear().domain(xExtent).nice().range([MARGIN, MARGIN + innerSize])
   const y = d3.scaleLinear().domain(yExtent).nice().range([MARGIN + innerSize, MARGIN])
 
-  selection
-    .selectAll('circle')
+  const circles = selection
+    .selectAll<SVGCircleElement, number[]>('circle')
     .data(points)
     .join('circle')
     .attr('cx', (point) => x(point[0]))
     .attr('cy', (point) => y(point[1]))
     .attr('r', POINT_RADIUS)
-    .attr('fill', '#3b82f6')
-    .attr('opacity', 0.6)
+
+  highlightPoints(circles, options.brushedIds ?? [])
+
+  if (options.onBrushEnd) {
+    attachEmbeddingBrush(svg, circles, [size, size], options.onBrushEnd)
+  }
 }

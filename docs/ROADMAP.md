@@ -216,7 +216,8 @@ frontend/src/stores/projectionStore.ts            # Projection state
 - [x] UMAP runs in <15 seconds for 10k points (first request on a fresh server ~10 s after a startup warm-up; later requests ~9–14 s)
 - [ ] Can switch between projection methods
 - [x] Can adjust algorithm parameters (perplexity, n_neighbors, min distance)
-- [ ] Projected points inherit brush state from original dimensions
+- [x] Projected points inherit brush state from original dimensions
+- [x] Brushing works in every point plot (PCA, t-SNE, UMAP, grand tour) and selects the same rows as the other views (browser-checked on UMAP; brush box clears on release)
 
 ---
 

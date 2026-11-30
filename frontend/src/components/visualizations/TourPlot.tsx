@@ -14,6 +14,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as d3 from 'd3'
 import { useFullRows } from '../../hooks/useFullRows'
+import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
+import { attachEmbeddingBrush, highlightPoints } from '../../lib/embeddingBrush'
 import { useDatasetStore } from '../../stores/datasetStore'
 import {
   advanceTour,
@@ -58,14 +60,23 @@ export function TourPlot({ dimensions }: TourPlotProps) {
 
   const [playing, setPlaying] = useState(true)
   const [speed, setSpeed] = useState(DEFAULT_SPEED)
+  const { brushedPointIds, handleBrushEnd } = useEmbeddingBrush()
 
   // The animation loop reads these without restarting when they change
   const playingRef = useRef(playing)
   const speedRef = useRef(speed)
+  const brushedRef = useRef(brushedPointIds)
   useEffect(() => {
     playingRef.current = playing
     speedRef.current = speed
-  }, [playing, speed])
+    brushedRef.current = brushedPointIds
+  }, [playing, speed, brushedPointIds])
+
+  // Brush changes recolour the points without restarting the tour
+  useEffect(() => {
+    if (!svgRef.current) return
+    highlightPoints(d3.select(svgRef.current).selectAll<SVGCircleElement, number[]>('circle'), brushedPointIds)
+  }, [brushedPointIds])
 
   const points = useMemo(() => {
     const rows = fullRows ?? (preview ? [...preview.head, ...preview.tail] : [])
@@ -86,8 +97,10 @@ export function TourPlot({ dimensions }: TourPlotProps) {
       .data(points)
       .join('circle')
       .attr('r', 3)
-      .attr('fill', '#3b82f6')
-      .attr('opacity', 0.6)
+
+    highlightPoints(circles, brushedRef.current)
+    // The brush reads each point's current position, so it works while the tour moves
+    attachEmbeddingBrush(svgElement, circles, [SIZE, SIZE], handleBrushEnd)
 
     const random = createSeededRandom(Date.now() % 100000)
     let tour: TourState = createTour(dimensions.length, random)
@@ -110,7 +123,7 @@ export function TourPlot({ dimensions }: TourPlotProps) {
       cancelAnimationFrame(frameId)
       svg.selectAll('*').remove()
     }
-  }, [points, dimensions])
+  }, [points, dimensions, handleBrushEnd])
 
   if (dimensions.length < MIN_DIMENSIONS) {
     return (
