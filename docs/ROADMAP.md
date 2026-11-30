@@ -627,7 +627,7 @@ Done: brush styles (browser-checked), workspace per-panel axes and dimensions (s
 Work in this order:
 
 1. **Phase 4: grand tour motion**: smooth the animation (it is still a little jumpy), then tour direction control and the basis display.
-2. **Per-panel settings for the projection plots**: PCA, t-SNE, UMAP and the grand tour still use all numeric columns.
+2. ✅ **Per-panel settings for the projection plots**: PCA, t-SNE, UMAP and the grand tour each keep their own dimensions (checkbox list). Browser-checked on PCA only; t-SNE, UMAP and the grand tour use the same mechanism but are not yet checked in the browser.
 3. **Phase 4: projection method switcher** (one panel, pick PCA, t-SNE or UMAP).
 4. Commit each change yourself (one-line message suggested after each change).
 

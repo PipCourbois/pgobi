@@ -93,10 +93,13 @@ export function attachEmbeddingBrush(
       const selection = event.selection as Box | null
       if (!selection) {
         onBrushEnd([])
-        return
+      } else {
+        const positions = markers.nodes().map((node) => markerPosition(node))
+        onBrushEnd(indicesInBox(positions, selection))
       }
-      const positions = markers.nodes().map((node) => markerPosition(node))
-      onBrushEnd(indicesInBox(positions, selection))
+      // Remove the box once the user lets go. The brushed rows stay brushed.
+      // Only user input sets sourceEvent, so clearing the box here does not trigger this again.
+      if (event.sourceEvent) layer.call(brush.move, null)
     })
 
   const layer = d3.select(container).append('g').attr('class', 'brush').call(brush)

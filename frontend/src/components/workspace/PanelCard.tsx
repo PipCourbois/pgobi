@@ -6,8 +6,8 @@
  * (axes, dimensions) are read from the panel and written back through onSettingsChange.
  */
 
-import { useRef } from 'react'
-import type { Panel } from '../../lib/workspace'
+import { useMemo, useRef } from 'react'
+import type { Panel, PlotKind } from '../../lib/workspace'
 import { PLOT_LABELS } from '../../lib/plotKinds'
 import { panelAxes, panelDimensions } from '../../lib/panelSettings'
 import { useVisualizationStore } from '../../stores/visualizationStore'
@@ -23,6 +23,11 @@ import { UmapView } from '../visualizations/UmapView'
 import { TourPlot } from '../visualizations/TourPlot'
 
 const SPLOM_DEFAULT_DIMENSIONS = 4
+
+/** The columns a new panel starts with: the first few for SPLOM, every numeric column otherwise */
+function defaultDimensionsFor(kind: PlotKind, numericColumns: string[]): string[] {
+  return kind === 'splom' ? numericColumns.slice(0, SPLOM_DEFAULT_DIMENSIONS) : numericColumns
+}
 
 type SettingsChange = (settings: Record<string, unknown>) => void
 
@@ -48,10 +53,15 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
   const globalYAxis = useVisualizationStore((state) => state.yAxis)
 
   const axes = panelAxes(panel.settings, { xAxis: globalXAxis, yAxis: globalYAxis }, numericColumns)
-  const defaultDimensions =
-    panel.kind === 'splom' ? numericColumns.slice(0, SPLOM_DEFAULT_DIMENSIONS) : numericColumns
-  const dimensions = panelDimensions(panel.settings, defaultDimensions, numericColumns)
+  // Memoized: the tour and the embedding plots restart or redraw when this array's identity changes
+  const dimensions = useMemo(
+    () => panelDimensions(panel.settings, defaultDimensionsFor(panel.kind, numericColumns), numericColumns),
+    [panel.settings, panel.kind, numericColumns]
+  )
   const handleDimensionsChange = (next: string[]) => onSettingsChange({ dimensions: next })
+  const dimensionControls = (
+    <ParallelCoordinatesControls selectedDimensions={dimensions} onDimensionsChange={handleDimensionsChange} />
+  )
 
   switch (panel.kind) {
     case 'scatterplot':
@@ -69,25 +79,45 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
     case 'parallel':
       return (
         <>
-          <ParallelCoordinatesControls selectedDimensions={dimensions} onDimensionsChange={handleDimensionsChange} />
+          {dimensionControls}
           <ParallelCoordinates dimensions={dimensions} />
         </>
       )
     case 'splom':
       return (
         <>
-          <ParallelCoordinatesControls selectedDimensions={dimensions} onDimensionsChange={handleDimensionsChange} />
+          {dimensionControls}
           <SPLOM dimensions={dimensions} />
         </>
       )
     case 'pca':
-      return <PcaPlot dimensions={numericColumns} />
+      return (
+        <>
+          {dimensionControls}
+          <PcaPlot dimensions={dimensions} />
+        </>
+      )
     case 'tsne':
-      return <TsneView dimensions={numericColumns} />
+      return (
+        <>
+          {dimensionControls}
+          <TsneView dimensions={dimensions} />
+        </>
+      )
     case 'umap':
-      return <UmapView dimensions={numericColumns} />
+      return (
+        <>
+          {dimensionControls}
+          <UmapView dimensions={dimensions} />
+        </>
+      )
     case 'tour':
-      return <TourPlot dimensions={numericColumns} />
+      return (
+        <>
+          {dimensionControls}
+          <TourPlot dimensions={dimensions} />
+        </>
+      )
   }
 }
 
