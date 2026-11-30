@@ -631,7 +631,7 @@ Work in this order:
 1. ✅ **Phase 4: tour direction control and basis display** for the grand tour (done; browser-checked 2026-11-30).
 2. ✅ **Per-panel settings for the projection plots**: PCA, t-SNE, UMAP and the grand tour each keep their own dimensions (checkbox list). Browser-checked on PCA only; t-SNE, UMAP and the grand tour use the same mechanism but are not yet checked in the browser.
 3. ✅ **Phase 4: projection method switcher**: a "Projection" panel type picks PCA, t-SNE or UMAP (`lib/projectionMethod.ts`, 4 tests). Browser-checked switching; not yet checked by eye in a projection panel on its own.
-4. **Backlog: Reset All** (see the Backlog section).
+4. ✅ **Backlog: Reset All.** A "Reset all" button in the header offers the activity log export, then asks for confirmation. It resets all six saved stores and removes their keys. The uploaded file stays on the server, so reset only forgets it in this browser. Browser-checked (2026-11-30): all six keys cleared, upload screen shown, and a second open tab returned to the upload screen too. 139 frontend tests pass (2 new).
 5. Commit each change yourself (one-line message suggested after each change).
 
 ## Next Immediate Steps (Post-Planning, historical)

@@ -13,6 +13,7 @@ import { useActivityStore } from './stores/activityStore'
 import FileUpload from './components/upload/FileUpload'
 import DatasetPreview from './components/upload/DatasetPreview'
 import { ActivityLog } from './components/common/ActivityLog'
+import { ResetAllButton } from './components/common/ResetAllButton'
 import { WorkspaceView } from './components/workspace/WorkspaceView'
 
 function App() {
@@ -75,6 +76,7 @@ function App() {
             >
               Export Log ({events.length})
             </button>
+            <ResetAllButton onExportLog={handleExportLog} />
             {/* New Dataset button - only visible when dataset loaded */}
             {currentDatasetId && (
               <button

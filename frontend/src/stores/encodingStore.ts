@@ -10,6 +10,7 @@ import { defaultEncodings, updateEncodings, type Encodings } from '../lib/encodi
 interface EncodingState {
   encodings: Encodings
   setEncodings: (changes: Partial<Encodings>) => void
+  resetEncodings: () => void
 }
 
 export const useEncodingStore = create<EncodingState>()(
@@ -18,6 +19,7 @@ export const useEncodingStore = create<EncodingState>()(
       encodings: defaultEncodings(),
       setEncodings: (changes) =>
         set((state) => ({ encodings: updateEncodings(state.encodings, changes) })),
+      resetEncodings: () => set({ encodings: defaultEncodings() }),
     }),
     { name: 'pgobi-encodings' }
   )

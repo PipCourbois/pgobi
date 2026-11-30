@@ -32,6 +32,7 @@ interface WorkspaceState {
   removePanel: (pageId: string, panelId: string) => void
   movePanel: (pageId: string, panelId: string, layout: PanelLayout) => void
   updatePanelSettings: (pageId: string, panelId: string, settings: Record<string, unknown>) => void
+  resetWorkspace: () => void // a single empty page, as on a first visit
 }
 
 export const useWorkspaceStore = create<WorkspaceState>()(
@@ -54,6 +55,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         set((state) => ({
           workspace: updatePanelSettings(state.workspace, pageId, panelId, settings),
         })),
+      resetWorkspace: () => set({ workspace: createWorkspace() }),
     }),
     { name: 'pgobi-workspace' }
   )

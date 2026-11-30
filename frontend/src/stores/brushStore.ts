@@ -15,6 +15,7 @@ interface BrushState {
   setBrushStyle: (style: BrushStyle) => void
   addBrush: (rows: number[], style: BrushStyle) => void
   resetBrushes: () => void
+  reset: () => void // brushes and the next-brush style, back to the starting state
 }
 
 export const useBrushStore = create<BrushState>()(
@@ -25,6 +26,7 @@ export const useBrushStore = create<BrushState>()(
       setBrushStyle: (style) => set({ brushStyle: style }),
       addBrush: (rows, style) => set((state) => ({ brushes: addBrush(state.brushes, rows, style) })),
       resetBrushes: () => set({ brushes: resetBrushes() }),
+      reset: () => set({ brushes: resetBrushes(), brushStyle: DEFAULT_BRUSH_STYLE }),
     }),
     { name: 'pgobi-brushes' }
   )
