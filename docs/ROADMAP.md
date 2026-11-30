@@ -237,8 +237,8 @@ frontend/src/stores/projectionStore.ts            # Projection state
 
 **Steps:**
 1. ✅ Workspace data model (pages, panels, layout, per-panel settings), tested without any UI (`frontend/src/lib/workspace.ts`, 9 tests).
-2. Page tabs and free-form panel layout (drag and resize).
-3. Move each plot off the shared axis state, so it takes its settings from its panel.
+2. ✅ Page tabs and free-form panel layout (drag and resize), saved in the browser (`WorkspaceView`, `PanelCard`, `workspaceStore`). Built with `react-grid-layout` 1.4.4. Browser-checked: tabs, seven standard panels, headers.
+3. ⏳ Move each plot off the shared axis state, so it takes its settings from its panel. Not done yet: the scatterplot still uses the shared X/Y axes, and parallel/SPLOM column choices are not saved per panel.
 4. Verify linking across pages and panels; update docs.
 
 ## Phase 5: Advanced Features
