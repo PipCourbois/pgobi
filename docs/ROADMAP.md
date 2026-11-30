@@ -181,7 +181,7 @@ frontend/src/stores/tourStore.ts        # Tour state (playing, speed, basis)
 **Success Criteria**:
 - [ ] Can select pursuit index (holes, central mass, LDA)
 - [ ] Tour converges to interesting projections
-- [ ] Can save interesting views and return to them
+- [x] Can save interesting views and return to them (Save view, Show, Delete in the grand tour panel; views are kept in the panel's settings. Browser-checked 2026-11-30: save, show matches the saved frame and pauses the tour, delete. A view can be shown only while the panel keeps the same columns in the same order.)
 - [x] Display shows pursuit index value over time (live readout, and a chart of the last ~75 s that restarts when the index or class column changes; browser-checked 2026-11-30)
 
 ---

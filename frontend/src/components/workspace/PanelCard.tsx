@@ -11,6 +11,7 @@ import type { Panel, PlotKind } from '../../lib/workspace'
 import { PLOT_LABELS } from '../../lib/plotKinds'
 import { panelAxes, panelDimensions } from '../../lib/panelSettings'
 import { MAX_MATRIX_DIMENSIONS, limitDimensions } from '../../lib/dimensionSuggestion'
+import { parseSavedViews } from '../../lib/tour/savedViews'
 import {
   PROJECTION_METHODS,
   PROJECTION_METHOD_LABELS,
@@ -75,6 +76,7 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
     () => panelDimensions(panel.settings, defaultDimensionsFor(panel.kind, numericColumns), numericColumns),
     [panel.settings, panel.kind, numericColumns]
   )
+  const savedViews = useMemo(() => parseSavedViews(panel.settings.views), [panel.settings.views])
   const isMatrix = isMatrixKind(panel.kind)
   // Matrix plots show at most the limit; any extra saved columns stay in settings but are not drawn
   const dimensions = useMemo(
@@ -167,7 +169,11 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
       return (
         <>
           {dimensionControls}
-          <TourPlot dimensions={dimensions} />
+          <TourPlot
+            dimensions={dimensions}
+            views={savedViews}
+            onViewsChange={(next) => onSettingsChange({ views: next })}
+          />
         </>
       )
   }

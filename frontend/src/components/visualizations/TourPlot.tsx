@@ -24,6 +24,7 @@ import {
   advanceTour,
   climbFrame,
   createSeededRandom,
+  jumpTour,
   createTour,
   projectPoints,
   rewindTour,
@@ -34,6 +35,8 @@ import {
 import { scoreProjection, type TourIndex } from '../../lib/tour/indices'
 import { TourBasisTable } from './TourBasisTable'
 import { IndexHistory } from './IndexHistory'
+import { SavedViews } from './SavedViews'
+import { nextViewName, viewMatches, type SavedView } from '../../lib/tour/savedViews'
 import type { RowData } from '../../types/dataset'
 
 const SIZE = 500
@@ -58,6 +61,9 @@ const INDEX_LABELS: Record<TourIndex, string> = {
 
 interface TourPlotProps {
   dimensions: string[]
+  /** Views the user saved for this panel, and a way to save, show or delete them */
+  views?: SavedView[]
+  onViewsChange?: (views: SavedView[]) => void
 }
 
 /** Scale each column to mean 0 and standard deviation 1, so no column dominates */
@@ -76,7 +82,7 @@ export function standardizeRows(rows: RowData[], dimensions: string[]): number[]
   )
 }
 
-export function TourPlot({ dimensions }: TourPlotProps) {
+export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const preview = useDatasetStore((state) => state.preview)
   const metadata = useDatasetStore((state) => state.metadata)
@@ -94,6 +100,8 @@ export function TourPlot({ dimensions }: TourPlotProps) {
   const [score, setScore] = useState<number | null>(null)
   const scoreRef = useRef<number | null>(null)
   const [history, setHistory] = useState<number[]>([])
+  // A view to place on the next animation frame, set by "Show"
+  const restoreRef = useRef<Frame | null>(null)
   const { brushedPointIds, brushStyles, handleBrushEnd } = useEmbeddingBrush()
   const encoded = useEncodedPoints()
 
@@ -205,12 +213,21 @@ export function TourPlot({ dimensions }: TourPlotProps) {
     const draw = (time: number) => {
       const elapsed = lastTime === null ? REFERENCE_FRAME_MS : time - lastTime
       lastTime = time
-      if (playingRef.current) {
+      // A restored view is placed even when paused; otherwise the tour moves only while playing
+      let moved = false
+      if (restoreRef.current !== null) {
+        tour = jumpTour(tour, restoreRef.current)
+        restoreRef.current = null
+        moved = true
+      } else if (playingRef.current) {
         const step = stepForElapsed(speedRef.current, elapsed)
         tour =
           directionRef.current === 'forward'
             ? advanceTour(tour, step, random, modeRef.current === 'guided' ? chooseGuided : undefined)
             : rewindTour(tour, step)
+        moved = true
+      }
+      if (moved) {
         basisRef.current = tour.current
         const projected = projectPoints(points, tour.current)
         scoreRef.current = scoreProjection(indexRef.current, projected, labelsRef.current)
@@ -228,6 +245,25 @@ export function TourPlot({ dimensions }: TourPlotProps) {
       svg.selectAll('*').remove()
     }
   }, [points, dimensions])
+
+  const saveView = () => {
+    const frame = basisRef.current
+    if (frame === null || !onViewsChange) return
+    onViewsChange([
+      ...views,
+      { name: nextViewName(views), dimensions, frame, index, score: scoreRef.current },
+    ])
+  }
+
+  // Showing a view stops the tour on it, so the user can look before pressing Play
+  const showView = (view: SavedView) => {
+    restoreRef.current = view.frame
+    setPlaying(false)
+  }
+
+  const deleteView = (name: string) => {
+    onViewsChange?.(views.filter((view) => view.name !== name))
+  }
 
   if (dimensions.length < MIN_DIMENSIONS) {
     return (
@@ -329,6 +365,14 @@ export function TourPlot({ dimensions }: TourPlotProps) {
       <div className="mb-2">
         <IndexHistory values={history} />
       </div>
+      <SavedViews
+        views={views}
+        canSave={basis !== null && onViewsChange !== undefined}
+        isShowable={(view) => viewMatches(view, dimensions)}
+        onSave={saveView}
+        onShow={showView}
+        onDelete={deleteView}
+      />
       <div className="flex items-start gap-4">
         <svg
           ref={svgRef}

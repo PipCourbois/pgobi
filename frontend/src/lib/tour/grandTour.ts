@@ -229,6 +229,18 @@ export function rewindTour(state: TourState, step: number): TourState {
   }
 }
 
+/** Put the tour on a given frame and stop moving from there. Earlier frames are forgotten. */
+export function jumpTour(state: TourState, frame: Frame): TourState {
+  return {
+    ...state,
+    segmentStart: frame,
+    current: frame,
+    target: frame,
+    progress: 0,
+    history: [],
+  }
+}
+
 /** One row per data column: its weight on each of the two projection axes */
 export interface FrameLoading {
   name: string
