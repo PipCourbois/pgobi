@@ -18,7 +18,11 @@ export interface TourState {
   current: Frame // frame to draw right now
   target: Frame // frame the tour is moving toward
   progress: number // 0 at segmentStart, 1 at target
+  history: Frame[] // earlier segment starts, oldest first, so the tour can run backward
 }
+
+/** Most visited frames kept for running backward; older ones are dropped to bound memory */
+export const MAX_HISTORY = 500
 
 /** Deterministic pseudo-random numbers in [0, 1), so tours can be repeated */
 export function createSeededRandom(seed: number): Random {
@@ -95,6 +99,7 @@ export function createTour(dimension: number, random: Random): TourState {
     current: start,
     target: randomFrame(dimension, random),
     progress: 0,
+    history: [],
   }
 }
 
@@ -127,6 +132,7 @@ export function advanceTour(state: TourState, step: number, random: Random): Tou
       current: state.target,
       target: randomFrame(state.dimension, random),
       progress: 0,
+      history: appendHistory(state.history, state.segmentStart),
     }
   }
 
@@ -135,4 +141,52 @@ export function advanceTour(state: TourState, step: number, random: Random): Tou
     current: interpolateFrame(state.segmentStart, state.target, progress),
     progress,
   }
+}
+
+function appendHistory(history: Frame[], frame: Frame): Frame[] {
+  const next = [...history, frame]
+  return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next
+}
+
+/**
+ * Run the tour backward by `step` (0 to 1 of a move), retracing the frames it has visited.
+ * Stops at the first frame when there is no history left.
+ */
+export function rewindTour(state: TourState, step: number): TourState {
+  const progress = state.progress - step
+
+  if (progress >= 0) {
+    return {
+      ...state,
+      current: interpolateFrame(state.segmentStart, state.target, progress),
+      progress,
+    }
+  }
+
+  const previous = state.history[state.history.length - 1]
+  if (previous === undefined) {
+    return { ...state, current: state.segmentStart, progress: 0 }
+  }
+
+  // Cross back over the segment start: the move now runs from the previous frame up to this one
+  const rewoundProgress = 1 + progress
+  return {
+    dimension: state.dimension,
+    segmentStart: previous,
+    current: interpolateFrame(previous, state.segmentStart, rewoundProgress),
+    target: state.segmentStart,
+    progress: rewoundProgress,
+    history: state.history.slice(0, -1),
+  }
+}
+
+/** One row per data column: its weight on each of the two projection axes */
+export interface FrameLoading {
+  name: string
+  x: number
+  y: number
+}
+
+export function frameLoadings(frame: Frame, names: string[]): FrameLoading[] {
+  return names.map((name, i) => ({ name, x: frame[0][i], y: frame[1][i] }))
 }

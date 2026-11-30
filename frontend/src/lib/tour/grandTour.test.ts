@@ -7,6 +7,8 @@ import {
   projectPoints,
   createTour,
   advanceTour,
+  rewindTour,
+  frameLoadings,
   stepForElapsed,
   type Frame,
 } from './grandTour'
@@ -182,5 +184,62 @@ describe('stepForElapsed', () => {
 
   it('gives no movement for no elapsed time', () => {
     expect(stepForElapsed(SPEED_PER_FRAME, 0)).toBe(0)
+  })
+})
+
+describe('rewindTour', () => {
+  it('retraces the frame it just came from, exactly', () => {
+    const random = createSeededRandom(11)
+    const start = createTour(4, random)
+    const moved = advanceTour(advanceTour(start, 0.4, random), 0.3, random)
+
+    const back = rewindTour(moved, 0.3)
+
+    expect(back.progress).toBeCloseTo(0.4, 9)
+    expect(back.current[0][0]).toBeCloseTo(
+      interpolateFrame(start.segmentStart, start.target, 0.4)[0][0],
+      9
+    )
+  })
+
+  it('crosses into the previous move once the current one is undone', () => {
+    const random = createSeededRandom(13)
+    const first = createTour(4, random)
+    const finished = advanceTour(first, 1, random)
+    const midway = advanceTour(finished, 0.5, random)
+
+    const back = rewindTour(midway, 0.75)
+
+    expect(back.history).toHaveLength(0)
+    expectOrthonormal(back.current)
+    expect(back.current[0][0]).toBeCloseTo(
+      interpolateFrame(first.segmentStart, first.target, 0.75)[0][0],
+      9
+    )
+  })
+
+  it('stops at the first frame when there is nothing earlier to return to', () => {
+    const random = createSeededRandom(17)
+    const tour = createTour(4, random)
+
+    const back = rewindTour(tour, 0.5)
+
+    expect(back.progress).toBe(0)
+    expect(back.current).toEqual(tour.segmentStart)
+  })
+})
+
+describe('frameLoadings', () => {
+  it('pairs each column name with its weight on each axis', () => {
+    const frame: Frame = [
+      [1, 0, 0],
+      [0, 0.6, 0.8],
+    ]
+
+    expect(frameLoadings(frame, ['a', 'b', 'c'])).toEqual([
+      { name: 'a', x: 1, y: 0 },
+      { name: 'b', x: 0, y: 0.6 },
+      { name: 'c', x: 0, y: 0.8 },
+    ])
   })
 })

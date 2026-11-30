@@ -25,9 +25,12 @@ import {
   createSeededRandom,
   createTour,
   projectPoints,
+  rewindTour,
   stepForElapsed,
+  type Frame,
   type TourState,
 } from '../../lib/tour/grandTour'
+import { TourBasisTable } from './TourBasisTable'
 import type { RowData } from '../../types/dataset'
 
 const SIZE = 500
@@ -36,6 +39,9 @@ const DEFAULT_SPEED = 0.01
 const MIN_SPEED = 0.002
 const MAX_SPEED = 0.05
 const MIN_DIMENSIONS = 3
+const BASIS_REFRESH_MS = 250
+
+type TourDirection = 'forward' | 'backward'
 
 interface TourPlotProps {
   dimensions: string[]
@@ -64,12 +70,17 @@ export function TourPlot({ dimensions }: TourPlotProps) {
 
   const [playing, setPlaying] = useState(true)
   const [speed, setSpeed] = useState(DEFAULT_SPEED)
+  const [direction, setDirection] = useState<TourDirection>('forward')
+  // Latest projection frame, written every animation frame and read by the table on a timer
+  const [basis, setBasis] = useState<Frame | null>(null)
+  const basisRef = useRef<Frame | null>(null)
   const { brushedPointIds, brushStyles, handleBrushEnd } = useEmbeddingBrush()
   const encoded = useEncodedPoints()
 
   // The animation loop reads these without restarting when they change
   const playingRef = useRef(playing)
   const speedRef = useRef(speed)
+  const directionRef = useRef(direction)
   const brushedRef = useRef(brushedPointIds)
   const encodedRef = useRef(encoded)
   const stylesRef = useRef(brushStyles)
@@ -83,7 +94,14 @@ export function TourPlot({ dimensions }: TourPlotProps) {
     encodedRef.current = encoded
     stylesRef.current = brushStyles
     brushEndRef.current = handleBrushEnd
-  }, [playing, speed, brushedPointIds, encoded, brushStyles, handleBrushEnd])
+    directionRef.current = direction
+  }, [playing, speed, direction, brushedPointIds, encoded, brushStyles, handleBrushEnd])
+
+  // Refresh the basis table a few times a second, not on every frame
+  useEffect(() => {
+    const timerId = window.setInterval(() => setBasis(basisRef.current), BASIS_REFRESH_MS)
+    return () => window.clearInterval(timerId)
+  }, [])
 
   // Brush or encoding changes recolour the points without restarting the tour
   useEffect(() => {
@@ -129,7 +147,12 @@ export function TourPlot({ dimensions }: TourPlotProps) {
       const elapsed = lastTime === null ? REFERENCE_FRAME_MS : time - lastTime
       lastTime = time
       if (playingRef.current) {
-        tour = advanceTour(tour, stepForElapsed(speedRef.current, elapsed), random)
+        const step = stepForElapsed(speedRef.current, elapsed)
+        tour =
+          directionRef.current === 'forward'
+            ? advanceTour(tour, step, random)
+            : rewindTour(tour, step)
+        basisRef.current = tour.current
         const projected = projectPoints(points, tour.current)
         circles.each(function (_, i) {
           placeMarker(this, scale(projected[i][0]), scale(projected[i][1]))
@@ -175,14 +198,32 @@ export function TourPlot({ dimensions }: TourPlotProps) {
             onChange={(event) => setSpeed(Number(event.target.value))}
           />
         </label>
+        <div className="flex items-center gap-1" role="group" aria-label="Tour direction">
+          {(['forward', 'backward'] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={direction === option}
+              onClick={() => setDirection(option)}
+              className={`px-3 py-1 border border-gray-300 rounded ${
+                direction === option ? 'bg-gray-200' : 'hover:bg-gray-100'
+              }`}
+            >
+              {option === 'forward' ? 'Forward' : 'Backward'}
+            </button>
+          ))}
+        </div>
       </div>
-      <svg
-        ref={svgRef}
-        width={SIZE}
-        height={SIZE}
-        className="tour"
-        style={{ border: '1px solid #e5e7eb' }}
-      />
+      <div className="flex items-start gap-4">
+        <svg
+          ref={svgRef}
+          width={SIZE}
+          height={SIZE}
+          className="tour"
+          style={{ border: '1px solid #e5e7eb' }}
+        />
+        <TourBasisTable frame={basis} names={dimensions} />
+      </div>
     </div>
   )
 }
