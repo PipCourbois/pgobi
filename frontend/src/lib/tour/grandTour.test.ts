@@ -7,6 +7,7 @@ import {
   projectPoints,
   createTour,
   advanceTour,
+  stepForElapsed,
   type Frame,
 } from './grandTour'
 
@@ -146,5 +147,40 @@ describe('advanceTour', () => {
 
     expect(finished.progress).toBe(0)
     expect(finished.target).not.toEqual(firstTarget)
+  })
+
+  it('moves at a steady pace: one step covers the same share of the move at every point', () => {
+    const random = createSeededRandom(9)
+    const tour = createTour(4, random)
+
+    const stepped = advanceTour(tour, 0.25, random)
+
+    // Linear progress: a quarter of the move gives a quarter of the interpolation
+    const expected = interpolateFrame(tour.segmentStart, tour.target, 0.25)
+    expect(stepped.current[0][0]).toBeCloseTo(expected[0][0], 9)
+    expect(stepped.current[1][2]).toBeCloseTo(expected[1][2], 9)
+  })
+})
+
+describe('stepForElapsed', () => {
+  const SPEED_PER_FRAME = 0.01
+  const FRAME_60_HZ_MS = 1000 / 60
+
+  it('gives the speed per frame at 60 frames per second', () => {
+    expect(stepForElapsed(SPEED_PER_FRAME, FRAME_60_HZ_MS)).toBeCloseTo(SPEED_PER_FRAME, 9)
+  })
+
+  it('moves half as far per frame at 120 frames per second, so the pace is the same', () => {
+    expect(stepForElapsed(SPEED_PER_FRAME, FRAME_60_HZ_MS / 2)).toBeCloseTo(SPEED_PER_FRAME / 2, 9)
+  })
+
+  it('caps a long gap (a hidden tab) so the tour does not jump', () => {
+    const capped = stepForElapsed(SPEED_PER_FRAME, 5000)
+
+    expect(capped).toBeCloseTo(stepForElapsed(SPEED_PER_FRAME, 100), 9)
+  })
+
+  it('gives no movement for no elapsed time', () => {
+    expect(stepForElapsed(SPEED_PER_FRAME, 0)).toBe(0)
   })
 })

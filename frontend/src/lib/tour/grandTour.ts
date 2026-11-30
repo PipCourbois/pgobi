@@ -98,9 +98,19 @@ export function createTour(dimension: number, random: Random): TourState {
   }
 }
 
-/** Smooth start and stop, so the motion does not jolt at each target */
-function ease(t: number): number {
-  return t * t * (3 - 2 * t)
+/** Frame time the speed is measured against: one step per frame at 60 frames per second */
+export const REFERENCE_FRAME_MS = 1000 / 60
+
+/** Longest gap counted as movement, so a hidden tab does not make the tour jump */
+const MAX_STEP_MS = 100
+
+/**
+ * How far to move this frame. The speed is per reference frame, so the pace is
+ * the same on 60 Hz and 120 Hz screens.
+ */
+export function stepForElapsed(speedPerFrame: number, elapsedMs: number): number {
+  const counted = Math.min(Math.max(elapsedMs, 0), MAX_STEP_MS)
+  return (speedPerFrame * counted) / REFERENCE_FRAME_MS
 }
 
 /**
@@ -122,7 +132,7 @@ export function advanceTour(state: TourState, step: number, random: Random): Tou
 
   return {
     ...state,
-    current: interpolateFrame(state.segmentStart, state.target, ease(progress)),
+    current: interpolateFrame(state.segmentStart, state.target, progress),
     progress,
   }
 }

@@ -144,7 +144,7 @@ A grand tour is a smooth animation that shows all possible 2D projections of hig
    - Tour controls: play/pause, speed, step, reset
 
 **Success Criteria**:
-- [ ] Grand tour animates smoothly at 30+ FPS (per-frame work measured at ~4 ms for 10k points; motion still slightly jumpy, to be tuned)
+- [ ] Grand tour animates smoothly at 30+ FPS (per-frame work measured at ~4 ms for 10k points. Motion changed to constant speed through each move, with the step tied to real frame time; not yet confirmed smooth by eye, since the browser check was throttled by the other panels on the page)
 - [x] Can pause/resume tour at any point
 - [ ] Can manually control tour direction
 - [ ] Display shows current projection basis
@@ -622,11 +622,13 @@ backend/app/main.py                           # OpenAPI docs at /docs
 
 ## Current Next Steps (as of 2026-11-30)
 
-Brush styles are built. Work in this order:
+Done: brush styles (browser-checked), workspace per-panel axes and dimensions (scatterplot, parallel, SPLOM), and the outline fix in every plot.
 
-1. **Brush styles browser check** (roadmap item Brush Styles step 4): two brushes with different colours and shapes, overlapping rows (most recent wins), Reset brushes, and brushing across tabs.
-2. **Workspace per-panel settings** (Workspace step 3): each scatterplot takes its own X/Y axes; parallel coordinates and SPLOM save their column choices per panel.
-3. **Phase 4 remaining**: smooth the grand tour's motion, then tour direction control and the basis display, then the projection method switcher.
+Work in this order:
+
+1. **Phase 4: grand tour motion**: smooth the animation (it is still a little jumpy), then tour direction control and the basis display.
+2. **Per-panel settings for the projection plots**: PCA, t-SNE, UMAP and the grand tour still use all numeric columns.
+3. **Phase 4: projection method switcher** (one panel, pick PCA, t-SNE or UMAP).
 4. Commit each change yourself (one-line message suggested after each change).
 
 ## Next Immediate Steps (Post-Planning, historical)

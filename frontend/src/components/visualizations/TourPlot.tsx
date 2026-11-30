@@ -20,10 +20,12 @@ import { attachEmbeddingBrush, highlightPoints } from '../../lib/embeddingBrush'
 import { placeMarker } from '../../lib/glyph'
 import { useDatasetStore } from '../../stores/datasetStore'
 import {
+  REFERENCE_FRAME_MS,
   advanceTour,
   createSeededRandom,
   createTour,
   projectPoints,
+  stepForElapsed,
   type TourState,
 } from '../../lib/tour/grandTour'
 import type { RowData } from '../../types/dataset'
@@ -71,13 +73,17 @@ export function TourPlot({ dimensions }: TourPlotProps) {
   const brushedRef = useRef(brushedPointIds)
   const encodedRef = useRef(encoded)
   const stylesRef = useRef(brushStyles)
+  // The brush handler changes when the brush style changes; the animation reads it from here
+  // so that a style change does not restart the tour
+  const brushEndRef = useRef(handleBrushEnd)
   useEffect(() => {
     playingRef.current = playing
     speedRef.current = speed
     brushedRef.current = brushedPointIds
     encodedRef.current = encoded
     stylesRef.current = brushStyles
-  }, [playing, speed, brushedPointIds, encoded, brushStyles])
+    brushEndRef.current = handleBrushEnd
+  }, [playing, speed, brushedPointIds, encoded, brushStyles, handleBrushEnd])
 
   // Brush or encoding changes recolour the points without restarting the tour
   useEffect(() => {
@@ -110,15 +116,20 @@ export function TourPlot({ dimensions }: TourPlotProps) {
 
     highlightPoints(circles, brushedRef.current, { ...encodedRef.current, brushStyles: stylesRef.current })
     // The brush reads each point's current position, so it works while the tour moves
-    attachEmbeddingBrush(svgElement, circles, [SIZE, SIZE], handleBrushEnd)
+    attachEmbeddingBrush(svgElement, circles, [SIZE, SIZE], (indices) => brushEndRef.current(indices))
 
     const random = createSeededRandom(Date.now() % 100000)
     let tour: TourState = createTour(dimensions.length, random)
     let frameId = 0
+    let lastTime: number | null = null
 
-    const draw = () => {
+    // The step follows the real time between frames, so the pace does not depend on the screen's refresh rate.
+    // Paused frames still update lastTime, so resuming does not jump.
+    const draw = (time: number) => {
+      const elapsed = lastTime === null ? REFERENCE_FRAME_MS : time - lastTime
+      lastTime = time
       if (playingRef.current) {
-        tour = advanceTour(tour, speedRef.current, random)
+        tour = advanceTour(tour, stepForElapsed(speedRef.current, elapsed), random)
         const projected = projectPoints(points, tour.current)
         circles.each(function (_, i) {
           placeMarker(this, scale(projected[i][0]), scale(projected[i][1]))
@@ -133,7 +144,7 @@ export function TourPlot({ dimensions }: TourPlotProps) {
       cancelAnimationFrame(frameId)
       svg.selectAll('*').remove()
     }
-  }, [points, dimensions, handleBrushEnd])
+  }, [points, dimensions])
 
   if (dimensions.length < MIN_DIMENSIONS) {
     return (
