@@ -3,12 +3,18 @@
  */
 
 import { apiClient } from './client'
-import type { PcaResult } from '../../types/projection'
+import type { PcaResult, TsneResult } from '../../types/projection'
 
 export interface PcaRequest {
   datasetId: string
   columns: string[]
   nComponents: number
+}
+
+export interface TsneRequest {
+  datasetId: string
+  columns: string[]
+  perplexity: number
 }
 
 /**
@@ -21,6 +27,21 @@ export async function fetchPca({ datasetId, columns, nComponents }: PcaRequest):
     params: {
       columns: columns.join(','),
       n_components: nComponents,
+    },
+  })
+  return response.data
+}
+
+/**
+ * Run t-SNE on the selected numeric columns of an uploaded dataset
+ *
+ * Backend endpoint: GET /api/datasets/{id}/tsne?columns=...&perplexity=...
+ */
+export async function fetchTsne({ datasetId, columns, perplexity }: TsneRequest): Promise<TsneResult> {
+  const response = await apiClient.get<TsneResult>(`/api/datasets/${datasetId}/tsne`, {
+    params: {
+      columns: columns.join(','),
+      perplexity,
     },
   })
   return response.data

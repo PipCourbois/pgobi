@@ -4,8 +4,8 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query
 
-from app.core.models import PcaResponse
-from app.services.projections import compute_pca
+from app.core.models import PcaResponse, TsneResponse
+from app.services.projections import compute_pca, compute_tsne
 
 router = APIRouter(prefix="/api/datasets", tags=["projections"])
 
@@ -33,6 +33,35 @@ async def get_pca(
 
     try:
         return compute_pca(dataset_id, DATA_DIR, selected, n_components)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail="Dataset not found") from e
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+@router.get("/{dataset_id}/tsne", response_model=TsneResponse)
+async def get_tsne(
+    dataset_id: str,
+    perplexity: float = Query(30.0, gt=0, le=200),
+    n_components: int = Query(2, ge=2, le=3),
+    columns: str | None = Query(None, description="Comma-separated column names"),
+) -> TsneResponse:
+    """
+    t-SNE embedding of an uploaded dataset.
+
+    Args:
+        dataset_id: ID returned by the upload endpoint
+        perplexity: Neighbourhood size; must be below the row count
+        n_components: Output dimensions, 2 or 3
+        columns: Columns to use; defaults to all numeric columns
+
+    Raises:
+        HTTPException: 404 if the dataset is unknown, 400 if the request is invalid
+    """
+    selected = [name.strip() for name in columns.split(",") if name.strip()] if columns else None
+
+    try:
+        return compute_tsne(dataset_id, DATA_DIR, selected, perplexity, n_components)
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail="Dataset not found") from e
     except ValueError as e:

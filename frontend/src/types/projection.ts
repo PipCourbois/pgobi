@@ -9,3 +9,14 @@ export interface PcaResult {
   loadings: number[][] // one vector per component, one value per column
   scores: number[][] // projected coordinates per row, in dataset row order
 }
+
+/**
+ * t-SNE embedding, mirroring the backend TsneResponse model
+ */
+export interface TsneResult {
+  id: string
+  columns: string[]
+  perplexity: number
+  embedding: number[][] // 2-D coordinates per row, in dataset row order
+  kl_divergence: number // final cost; lower is better
+}

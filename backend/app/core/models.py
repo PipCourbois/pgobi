@@ -61,6 +61,18 @@ class PcaResponse(BaseModel):
     )
 
 
+class TsneResponse(BaseModel):
+    """t-SNE embedding of selected numeric columns."""
+
+    id: str = Field(..., description="Unique dataset identifier")
+    columns: list[str] = Field(..., description="Columns used, in order")
+    perplexity: float = Field(..., description="Neighbourhood size used")
+    embedding: list[list[float]] = Field(
+        ..., description="Low-dimensional coordinates per row, in dataset row order"
+    )
+    kl_divergence: float = Field(..., description="Final t-SNE cost; lower is better")
+
+
 class UploadResponse(BaseModel):
     """Response after successful file upload."""
 
