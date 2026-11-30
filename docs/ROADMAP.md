@@ -221,6 +221,26 @@ frontend/src/stores/projectionStore.ts            # Projection state
 
 ---
 
+## Workspace: Pages and Free-Form Panels (decided)
+
+**Goal:** view plots on different pages, with several plots side by side on each page. Plots stay linked.
+
+**Decisions (from the user):**
+- **Free-form layout:** panels can be dragged and resized, not placed on a fixed grid.
+- **Per-panel settings:** each panel has its own axes, dimensions and projection options. Colour, size and brushing stay shared, so every panel on every page stays linked.
+
+**Design:**
+- **Pages** are tabs across the top (create, rename, delete). Each page holds its own panels.
+- **Panels** each show one plot type (scatterplot, parallel coordinates, SPLOM, PCA, t-SNE, UMAP, grand tour). Each panel stores its own settings.
+- **Linking:** brushing in any panel highlights the same rows in every other panel, on every page.
+- **Persistence:** pages and panel layouts are saved in the browser, so a refresh keeps them.
+
+**Steps:**
+1. ✅ Workspace data model (pages, panels, layout, per-panel settings), tested without any UI (`frontend/src/lib/workspace.ts`, 9 tests).
+2. Page tabs and free-form panel layout (drag and resize).
+3. Move each plot off the shared axis state, so it takes its settings from its panel.
+4. Verify linking across pages and panels; update docs.
+
 ## Phase 5: Advanced Features
 
 ### 1D Plots
