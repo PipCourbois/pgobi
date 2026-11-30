@@ -243,7 +243,15 @@ frontend/src/stores/projectionStore.ts            # Projection state
 2. ✅ Page tabs and free-form panel layout (drag and resize), saved in the browser (`WorkspaceView`, `PanelCard`, `workspaceStore`). Built with `react-grid-layout` 1.4.4. Browser-checked: tabs, seven standard panels, headers.
 2b. ✅ Pages in browser tabs: each page has an address (`?page=<id>`), an "Open in new tab" button, and the stores sync across tabs of the same browser profile (`storageSync`, `pageLink`). Browser-checked: a second tab opened from the address shows the page, and an added plot appears in both tabs. Brushing sync is wired the same way but not browser-checked yet.
 3. ⏳ Move each plot off the shared axis state, so it takes its settings from its panel. Not done yet: the scatterplot still uses the shared X/Y axes, and parallel/SPLOM column choices are not saved per panel.
-   - **Colour by (categorical) and size by (numeric)** go here as per-panel settings. Today they exist only in the scatterplot panel's controls, and the other point plots (parallel coordinates, SPLOM, PCA, t-SNE, UMAP, grand tour) cannot use them. Each panel gets its own Colour by and Size by, applied to every point plot, and the choices are saved with the panel.
+   - **Shared encodings (decided):** colour by, size by, glyph and fill are set once for the whole workspace, not per panel. Every point plot uses the same encodings, so a colour means the same group everywhere. Axes and column choices stay per panel. Today colour and size exist only in the scatterplot panel's controls.
+
+**Shared encodings (planned):**
+- **Colour by** (categorical column) and **Size by** (numeric column), applied to every point plot on every page.
+- **Glyph** (dot, square, triangle, diamond, …), chosen by the user, optionally by a categorical column.
+- **Fill**: filled or hollow glyphs, optionally driven by a column.
+- Together these let brushing use three dimensions at once: colour, glyph and filled/hollow. Brushing still selects rows the same way and stays linked across every panel.
+- Scope: glyph shapes need drawing in every point plot. Projection plots, the grand tour and the scatterplot matrix are the places this affects most.
+- Stored in the workspace store, so they survive a refresh and sync across tabs like the layout.
 4. Verify linking across pages and panels; update docs.
 
 ## Phase 5: Advanced Features
