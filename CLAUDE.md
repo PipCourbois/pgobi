@@ -48,7 +48,7 @@ npm run dev
 | Phase 1: Foundation & MVP | ✅ Complete | 100% |
 | Phase 2: Basic Scatterplot | ✅ Complete | 100% |
 | Phase 3: Linked Visualizations | ✅ Complete | 100% |
-| Phase 4: Projection & Tour Tools | ⏳ Pending | 0% |
+| Phase 4: Projection & Tour Tools | 🏗️ In Progress | Grand tour MVP done |
 | Phase 5: Advanced Features & Polish | ⏳ Pending | 0% |
 
 **Last Updated**: 2026-11-29 (full roadmap: `docs/ROADMAP.md`)

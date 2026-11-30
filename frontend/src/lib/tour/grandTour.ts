@@ -1,0 +1,128 @@
+/**
+ * Grand tour math
+ *
+ * A grand tour shows many 2-D projections of high-dimensional data, one after
+ * another, by moving smoothly between random projection frames.
+ *
+ * A frame is two orthonormal vectors in data space. Each data row is projected
+ * onto them to get an (x, y) point.
+ */
+
+export type Vector = number[]
+export type Frame = [Vector, Vector]
+export type Random = () => number
+
+export interface TourState {
+  dimension: number
+  segmentStart: Frame // frame the current move began from
+  current: Frame // frame to draw right now
+  target: Frame // frame the tour is moving toward
+  progress: number // 0 at segmentStart, 1 at target
+}
+
+/** Deterministic pseudo-random numbers in [0, 1), so tours can be repeated */
+export function createSeededRandom(seed: number): Random {
+  let state = seed >>> 0
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let t = state
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function dot(a: Vector, b: Vector): number {
+  return a.reduce((sum, value, i) => sum + value * b[i], 0)
+}
+
+function scale(vector: Vector, factor: number): Vector {
+  return vector.map((value) => value * factor)
+}
+
+function subtract(a: Vector, b: Vector): Vector {
+  return a.map((value, i) => value - b[i])
+}
+
+function normalize(vector: Vector): Vector {
+  const length = Math.sqrt(dot(vector, vector))
+  return scale(vector, 1 / length)
+}
+
+/** Standard normal sample (Box-Muller); normal vectors give uniform directions */
+function randomGaussian(random: Random): number {
+  const u = 1 - random() // in (0, 1], so log is finite
+  const v = random()
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)
+}
+
+function randomUnitVector(dimension: number, random: Random): Vector {
+  const vector = Array.from({ length: dimension }, () => randomGaussian(random))
+  return normalize(vector)
+}
+
+/** Gram-Schmidt: turn two independent vectors into an orthonormal frame */
+export function orthonormalize([a, b]: Frame): Frame {
+  const first = normalize(a)
+  const residual = subtract(b, scale(first, dot(b, first)))
+  return [first, normalize(residual)]
+}
+
+/** A random orthonormal 2-D frame in the given number of dimensions */
+export function randomFrame(dimension: number, random: Random): Frame {
+  return orthonormalize([randomUnitVector(dimension, random), randomUnitVector(dimension, random)])
+}
+
+/**
+ * Move between two frames: interpolate each vector, then re-orthonormalize.
+ * Keeps the frame valid at every step.
+ */
+export function interpolateFrame(from: Frame, to: Frame, t: number): Frame {
+  const blend = (a: Vector, b: Vector): Vector => a.map((value, i) => value + t * (b[i] - value))
+  return orthonormalize([blend(from[0], to[0]), blend(from[1], to[1])])
+}
+
+/** Project each row onto the frame, giving one (x, y) point per row */
+export function projectPoints(rows: number[][], frame: Frame): [number, number][] {
+  return rows.map((row) => [dot(row, frame[0]), dot(row, frame[1])])
+}
+
+export function createTour(dimension: number, random: Random): TourState {
+  const start = randomFrame(dimension, random)
+  return {
+    dimension,
+    segmentStart: start,
+    current: start,
+    target: randomFrame(dimension, random),
+    progress: 0,
+  }
+}
+
+/** Smooth start and stop, so the motion does not jolt at each target */
+function ease(t: number): number {
+  return t * t * (3 - 2 * t)
+}
+
+/**
+ * Advance the tour by `step` (0 to 1 of the current move).
+ * When a move finishes, the tour starts a new one toward a random frame.
+ */
+export function advanceTour(state: TourState, step: number, random: Random): TourState {
+  const progress = state.progress + step
+
+  if (progress >= 1) {
+    return {
+      dimension: state.dimension,
+      segmentStart: state.target,
+      current: state.target,
+      target: randomFrame(state.dimension, random),
+      progress: 0,
+    }
+  }
+
+  return {
+    ...state,
+    current: interpolateFrame(state.segmentStart, state.target, ease(progress)),
+    progress,
+  }
+}

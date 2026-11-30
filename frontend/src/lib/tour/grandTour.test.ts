@@ -1,0 +1,150 @@
+import { describe, it, expect } from 'vitest'
+import {
+  createSeededRandom,
+  randomFrame,
+  orthonormalize,
+  interpolateFrame,
+  projectPoints,
+  createTour,
+  advanceTour,
+  type Frame,
+} from './grandTour'
+
+const TOLERANCE = 1e-9
+
+function dot(a: number[], b: number[]): number {
+  return a.reduce((sum, value, i) => sum + value * b[i], 0)
+}
+
+function expectOrthonormal(frame: Frame): void {
+  const [a, b] = frame
+  expect(dot(a, a)).toBeCloseTo(1, 9)
+  expect(dot(b, b)).toBeCloseTo(1, 9)
+  expect(Math.abs(dot(a, b))).toBeLessThan(TOLERANCE)
+}
+
+describe('createSeededRandom', () => {
+  it('gives the same sequence for the same seed', () => {
+    const first = createSeededRandom(42)
+    const second = createSeededRandom(42)
+
+    expect([first(), first(), first()]).toEqual([second(), second(), second()])
+  })
+
+  it('returns values in [0, 1)', () => {
+    const random = createSeededRandom(7)
+
+    for (let i = 0; i < 1000; i++) {
+      const value = random()
+      expect(value).toBeGreaterThanOrEqual(0)
+      expect(value).toBeLessThan(1)
+    }
+  })
+})
+
+describe('randomFrame', () => {
+  it('returns two orthonormal vectors of the requested dimension', () => {
+    const frame = randomFrame(5, createSeededRandom(1))
+
+    expect(frame[0]).toHaveLength(5)
+    expect(frame[1]).toHaveLength(5)
+    expectOrthonormal(frame)
+  })
+})
+
+describe('orthonormalize', () => {
+  it('turns any two independent vectors into an orthonormal frame', () => {
+    const frame = orthonormalize([
+      [3, 0, 0],
+      [1, 2, 0],
+    ])
+
+    expectOrthonormal(frame)
+  })
+
+  it('leaves an already orthonormal frame unchanged', () => {
+    const input: Frame = [
+      [1, 0, 0],
+      [0, 1, 0],
+    ]
+
+    const output = orthonormalize(input)
+
+    expect(output[0]).toEqual([1, 0, 0])
+    expect(output[1]).toEqual([0, 1, 0])
+  })
+})
+
+describe('interpolateFrame', () => {
+  const start: Frame = [
+    [1, 0, 0, 0],
+    [0, 1, 0, 0],
+  ]
+  const end: Frame = [
+    [0, 0, 1, 0],
+    [0, 0, 0, 1],
+  ]
+
+  it('returns the start frame at t = 0', () => {
+    const frame = interpolateFrame(start, end, 0)
+
+    expect(frame[0][0]).toBeCloseTo(1, 9)
+    expect(frame[1][1]).toBeCloseTo(1, 9)
+  })
+
+  it('returns the end frame at t = 1', () => {
+    const frame = interpolateFrame(start, end, 1)
+
+    expect(frame[0][2]).toBeCloseTo(1, 9)
+    expect(frame[1][3]).toBeCloseTo(1, 9)
+  })
+
+  it('stays orthonormal at every step', () => {
+    for (const t of [0.1, 0.25, 0.5, 0.9]) {
+      expectOrthonormal(interpolateFrame(start, end, t))
+    }
+  })
+})
+
+describe('projectPoints', () => {
+  it('projects each row onto the two frame vectors', () => {
+    const frame: Frame = [
+      [1, 0, 0],
+      [0, 1, 0],
+    ]
+    const rows = [
+      [2, 3, 9],
+      [-1, 4, 5],
+    ]
+
+    const projected = projectPoints(rows, frame)
+
+    expect(projected).toEqual([
+      [2, 3],
+      [-1, 4],
+    ])
+  })
+})
+
+describe('advanceTour', () => {
+  it('moves the current frame toward the target as time passes', () => {
+    const random = createSeededRandom(3)
+    const tour = createTour(4, random)
+
+    const later = advanceTour(tour, 0.1, random)
+
+    expect(later.progress).toBeGreaterThan(tour.progress)
+    expectOrthonormal(later.current)
+  })
+
+  it('picks a new target once the current one is reached', () => {
+    const random = createSeededRandom(5)
+    const tour = createTour(4, random)
+    const firstTarget = tour.target
+
+    const finished = advanceTour(tour, 1, random)
+
+    expect(finished.progress).toBe(0)
+    expect(finished.target).not.toEqual(firstTarget)
+  })
+})

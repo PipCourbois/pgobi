@@ -1,0 +1,154 @@
+/**
+ * TourPlot Component
+ *
+ * Animated grand tour: a scatterplot whose 2-D projection keeps moving between
+ * random views of the selected numeric columns.
+ *
+ * The animation runs in a requestAnimationFrame loop and moves the circles
+ * directly with d3, so React does not re-render on every frame.
+ *
+ * Usage:
+ *   <TourPlot dimensions={['temperature', 'humidity', 'pressure']} />
+ */
+
+import { useEffect, useMemo, useRef, useState } from 'react'
+import * as d3 from 'd3'
+import { useFullRows } from '../../hooks/useFullRows'
+import { useDatasetStore } from '../../stores/datasetStore'
+import {
+  advanceTour,
+  createSeededRandom,
+  createTour,
+  projectPoints,
+  type TourState,
+} from '../../lib/tour/grandTour'
+import type { RowData } from '../../types/dataset'
+
+const SIZE = 500
+const MARGIN = 20
+const DEFAULT_SPEED = 0.01
+const MIN_SPEED = 0.002
+const MAX_SPEED = 0.05
+const MIN_DIMENSIONS = 3
+
+interface TourPlotProps {
+  dimensions: string[]
+}
+
+/** Scale each column to mean 0 and standard deviation 1, so no column dominates */
+export function standardizeRows(rows: RowData[], dimensions: string[]): number[][] {
+  if (rows.length === 0) return []
+
+  const stats = dimensions.map((dim) => {
+    const values = rows.map((row) => Number(row[dim]) || 0)
+    const mean = values.reduce((sum, value) => sum + value, 0) / values.length
+    const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length
+    return { mean, sd: Math.sqrt(variance) || 1 }
+  })
+
+  return rows.map((row) =>
+    dimensions.map((dim, i) => ((Number(row[dim]) || 0) - stats[i].mean) / stats[i].sd)
+  )
+}
+
+export function TourPlot({ dimensions }: TourPlotProps) {
+  const svgRef = useRef<SVGSVGElement>(null)
+  const preview = useDatasetStore((state) => state.preview)
+  const fullRows = useFullRows()
+
+  const [playing, setPlaying] = useState(true)
+  const [speed, setSpeed] = useState(DEFAULT_SPEED)
+
+  // The animation loop reads these without restarting when they change
+  const playingRef = useRef(playing)
+  const speedRef = useRef(speed)
+  useEffect(() => {
+    playingRef.current = playing
+    speedRef.current = speed
+  }, [playing, speed])
+
+  const points = useMemo(() => {
+    const rows = fullRows ?? (preview ? [...preview.head, ...preview.tail] : [])
+    return standardizeRows(rows, dimensions)
+  }, [fullRows, preview, dimensions])
+
+  useEffect(() => {
+    const svgElement = svgRef.current
+    if (!svgElement || points.length === 0 || dimensions.length < MIN_DIMENSIONS) return
+
+    // Every projection of a row lies within its own length, so this bounds the view
+    const radius = Math.max(...points.map((row) => Math.hypot(...row)))
+    const scale = d3.scaleLinear().domain([-radius, radius]).range([MARGIN, SIZE - MARGIN])
+
+    const svg = d3.select(svgElement)
+    const circles = svg
+      .selectAll<SVGCircleElement, number[]>('circle')
+      .data(points)
+      .join('circle')
+      .attr('r', 3)
+      .attr('fill', '#3b82f6')
+      .attr('opacity', 0.6)
+
+    const random = createSeededRandom(Date.now() % 100000)
+    let tour: TourState = createTour(dimensions.length, random)
+    let frameId = 0
+
+    const draw = () => {
+      if (playingRef.current) {
+        tour = advanceTour(tour, speedRef.current, random)
+        const projected = projectPoints(points, tour.current)
+        circles
+          .attr('cx', (_, i) => scale(projected[i][0]))
+          .attr('cy', (_, i) => scale(projected[i][1]))
+      }
+      frameId = requestAnimationFrame(draw)
+    }
+
+    frameId = requestAnimationFrame(draw)
+
+    return () => {
+      cancelAnimationFrame(frameId)
+      svg.selectAll('*').remove()
+    }
+  }, [points, dimensions])
+
+  if (dimensions.length < MIN_DIMENSIONS) {
+    return (
+      <p className="text-gray-600">
+        Select at least three numeric columns for the grand tour.
+      </p>
+    )
+  }
+
+  return (
+    <div>
+      <div className="flex items-center gap-4 mb-2 text-sm">
+        <button
+          type="button"
+          onClick={() => setPlaying((isPlaying) => !isPlaying)}
+          className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100"
+        >
+          {playing ? 'Pause' : 'Play'}
+        </button>
+        <label className="flex items-center gap-2">
+          Speed
+          <input
+            type="range"
+            min={MIN_SPEED}
+            max={MAX_SPEED}
+            step={0.001}
+            value={speed}
+            onChange={(event) => setSpeed(Number(event.target.value))}
+          />
+        </label>
+      </div>
+      <svg
+        ref={svgRef}
+        width={SIZE}
+        height={SIZE}
+        className="tour"
+        style={{ border: '1px solid #e5e7eb' }}
+      />
+    </div>
+  )
+}

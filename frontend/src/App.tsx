@@ -26,6 +26,7 @@ import { ParallelCoordinatesControls } from './components/visualizations/Paralle
 import { SPLOM } from './components/visualizations/SPLOM'
 import { ExportButtons } from './components/common/ExportButtons'
 import { ActivityLog } from './components/common/ActivityLog'
+import { TourPlot } from './components/visualizations/TourPlot'
 
 function App() {
   const { currentDatasetId, metadata, preview, clearDataset } = useDatasetStore()
@@ -187,6 +188,18 @@ function App() {
                       <SPLOM dimensions={splomDimensions} />
                     </div>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {/* Grand tour - uses all numeric columns, needs at least 3 */}
+            {numericColumns.length >= 3 && (
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900 mb-4">
+                  Grand Tour
+                </h2>
+                <div className="bg-white rounded-lg shadow p-4">
+                  <TourPlot dimensions={numericColumns} />
                 </div>
               </div>
             )}

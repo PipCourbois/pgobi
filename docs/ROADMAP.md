@@ -17,7 +17,7 @@
 | **Phase 1** | Foundation & Data Pipeline | ✅ Complete | 100% |
 | **Phase 2** | Basic Scatterplot with Brushing | ✅ Complete | 100% |
 | **Phase 3** | Linked Visualizations | ✅ Complete | 100% |
-| **Phase 4** | Projection & Tour Tools | ⏳ Planned | 0% |
+| **Phase 4** | Projection & Tour Tools | 🏗️ In Progress | Grand tour MVP done |
 | **Phase 5** | Advanced Features | ⏳ Planned | 0% |
 | **Phase 6** | Production & Polish | ⏳ Planned | 0% |
 
@@ -98,6 +98,13 @@ frontend/src/components/activity/ActivityLog.tsx  # Activity log UI
 
 ## Phase 4: Projection & Tour Tools (THE Signature Feature)
 
+### Approach (decided)
+
+- **Grand tour runs in the browser.** Each animation frame is a cheap 2-D projection, so 30+ FPS needs no server round-trip.
+- **PCA, t-SNE and UMAP run on the backend** (scikit-learn; `umap-learn` added to requirements). They run once per request.
+- **Order:** grand tour (MVP: random frames, linear interpolation, re-orthonormalized) → PCA → t-SNE → UMAP → guided tours.
+- Projected points keep their row index, so brush state carries over.
+
 ### Core: Grand Tour
 
 **Goal**: Implement GGobi's signature feature - automated exploration of high-dimensional data through continuous projections
@@ -123,7 +130,7 @@ A grand tour is a smooth animation that shows all possible 2D projections of hig
 
 **Success Criteria**:
 - [ ] Grand tour animates smoothly at 30+ FPS
-- [ ] Can pause/resume tour at any point
+- [x] Can pause/resume tour at any point
 - [ ] Can manually control tour direction
 - [ ] Display shows current projection basis
 - [ ] Works with 100+ dimensions
