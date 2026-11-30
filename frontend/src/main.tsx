@@ -9,6 +9,23 @@ import ReactDOM from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import App from './App'
 import './index.css'
+import { syncWithOtherTabs } from './lib/storageSync'
+import { useDatasetStore } from './stores/datasetStore'
+import { useVisualizationStore } from './stores/visualizationStore'
+import { useWorkspaceStore } from './stores/workspaceStore'
+import { useActivityStore } from './stores/activityStore'
+
+/**
+ * Keep the saved stores in step with other browser tabs, so brushing and
+ * layout changes in one tab show up in the others.
+ */
+const SAVED_STORES = [
+  { key: 'pgobi-dataset', persist: useDatasetStore.persist },
+  { key: 'pgobi-visualization-state', persist: useVisualizationStore.persist },
+  { key: 'pgobi-workspace', persist: useWorkspaceStore.persist },
+  { key: 'pgobi_activity_log', persist: useActivityStore.persist },
+]
+SAVED_STORES.forEach(({ key, persist }) => syncWithOtherTabs(key, persist))
 
 /**
  * Create TanStack Query client

@@ -13,6 +13,7 @@ import GridLayout, { WidthProvider, type Layout } from 'react-grid-layout'
 import 'react-grid-layout/css/styles.css'
 import 'react-resizable/css/styles.css'
 import { useWorkspaceStore } from '../../stores/workspaceStore'
+import { pageIdFromSearch, pageSearch } from '../../lib/pageLink'
 import type { Page, Panel, PlotKind } from '../../lib/workspace'
 import { DEFAULT_PANEL_SIZE, PLOT_KINDS, PLOT_LABELS, STANDARD_LAYOUT } from '../../lib/plotKinds'
 import { PanelCard } from './PanelCard'
@@ -34,14 +35,29 @@ function nextFreeRow(panels: Panel[]): number {
 
 export function WorkspaceView({ numericColumns }: WorkspaceViewProps) {
   const workspace = useWorkspaceStore((state) => state.workspace)
-  const { addPage, renamePage, deletePage, setActivePage, addPanel, removePanel, movePanel } =
-    useWorkspaceStore()
+  const { addPage, renamePage, deletePage, addPanel, removePanel, movePanel } = useWorkspaceStore()
   const [newPlot, setNewPlot] = useState<PlotKind>('scatterplot')
 
+  // Each browser tab shows the page named in its own address; the shared
+  // active page is only the default for a tab that names no page
+  const [tabPageId, setTabPageId] = useState<string | null>(() =>
+    pageIdFromSearch(window.location.search)
+  )
   const page: Page | undefined =
-    workspace.pages.find((candidate) => candidate.id === workspace.activePageId) ?? workspace.pages[0]
+    workspace.pages.find((candidate) => candidate.id === tabPageId) ??
+    workspace.pages.find((candidate) => candidate.id === workspace.activePageId) ??
+    workspace.pages[0]
 
   if (!page) return null
+
+  const showPage = (pageId: string) => {
+    setTabPageId(pageId)
+    window.history.replaceState(null, '', `${window.location.pathname}${pageSearch(pageId)}`)
+  }
+
+  const openInNewTab = () => {
+    window.open(`${window.location.pathname}${pageSearch(page.id)}`, '_blank')
+  }
 
   const handleAddPage = () => {
     const name = window.prompt('Name for the new page', `Page ${workspace.pages.length + 1}`)
@@ -95,7 +111,7 @@ export function WorkspaceView({ numericColumns }: WorkspaceViewProps) {
           <button
             key={candidate.id}
             type="button"
-            onClick={() => setActivePage(candidate.id)}
+            onClick={() => showPage(candidate.id)}
             className={`px-3 py-1 rounded-t text-sm ${
               candidate.id === page.id
                 ? 'bg-white border border-b-white border-gray-300 font-medium'
@@ -118,6 +134,9 @@ export function WorkspaceView({ numericColumns }: WorkspaceViewProps) {
           className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-100 disabled:opacity-50"
         >
           Delete page
+        </button>
+        <button type="button" onClick={openInNewTab} className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-100">
+          Open in new tab
         </button>
       </div>
 
