@@ -47,7 +47,11 @@ type TourDirection = 'forward' | 'backward'
 /** Random tours pick random targets; guided tours climb toward views the index likes */
 type TourMode = 'random' | 'guided'
 
-const INDEX_LABELS: Record<TourIndex, string> = { holes: 'Holes', centralMass: 'Central mass' }
+const INDEX_LABELS: Record<TourIndex, string> = {
+  holes: 'Holes',
+  centralMass: 'Central mass',
+  lda: 'LDA (by class)',
+}
 
 interface TourPlotProps {
   dimensions: string[]
@@ -72,6 +76,7 @@ export function standardizeRows(rows: RowData[], dimensions: string[]): number[]
 export function TourPlot({ dimensions }: TourPlotProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const preview = useDatasetStore((state) => state.preview)
+  const metadata = useDatasetStore((state) => state.metadata)
   const fullRows = useFullRows()
 
   const [playing, setPlaying] = useState(true)
@@ -79,11 +84,37 @@ export function TourPlot({ dimensions }: TourPlotProps) {
   const [direction, setDirection] = useState<TourDirection>('forward')
   const [mode, setMode] = useState<TourMode>('random')
   const [index, setIndex] = useState<TourIndex>('holes')
-  // Latest projection frame, written every animation frame and read by the table on a timer
+  const [classColumn, setClassColumn] = useState<string | null>(null)
+  // Latest projection frame and index score, written every animation frame and read on a timer
   const [basis, setBasis] = useState<Frame | null>(null)
   const basisRef = useRef<Frame | null>(null)
+  const [score, setScore] = useState<number | null>(null)
+  const scoreRef = useRef<number | null>(null)
   const { brushedPointIds, brushStyles, handleBrushEnd } = useEmbeddingBrush()
   const encoded = useEncodedPoints()
+
+  // Categorical columns can label the classes for the LDA index
+  const categoricalColumns = useMemo(
+    () =>
+      metadata
+        ? Object.entries(metadata.dtypes)
+            .filter(([_, dtype]) => dtype === 'object')
+            .map(([col, _]) => col)
+        : [],
+    [metadata]
+  )
+  const activeClassColumn = classColumn ?? categoricalColumns[0] ?? null
+
+  // Rows, their points and their class labels share one order
+  const rows = useMemo(
+    () => fullRows ?? (preview ? [...preview.head, ...preview.tail] : []),
+    [fullRows, preview]
+  )
+  const points = useMemo(() => standardizeRows(rows, dimensions), [rows, dimensions])
+  const classLabels = useMemo(
+    () => (activeClassColumn ? rows.map((row) => String(row[activeClassColumn])) : []),
+    [rows, activeClassColumn]
+  )
 
   // The animation loop reads these without restarting when they change
   const playingRef = useRef(playing)
@@ -91,6 +122,7 @@ export function TourPlot({ dimensions }: TourPlotProps) {
   const directionRef = useRef(direction)
   const modeRef = useRef(mode)
   const indexRef = useRef(index)
+  const labelsRef = useRef(classLabels)
   const brushedRef = useRef(brushedPointIds)
   const encodedRef = useRef(encoded)
   const stylesRef = useRef(brushStyles)
@@ -107,11 +139,15 @@ export function TourPlot({ dimensions }: TourPlotProps) {
     directionRef.current = direction
     modeRef.current = mode
     indexRef.current = index
-  }, [playing, speed, direction, mode, index, brushedPointIds, encoded, brushStyles, handleBrushEnd])
+    labelsRef.current = classLabels
+  }, [playing, speed, direction, mode, index, classLabels, brushedPointIds, encoded, brushStyles, handleBrushEnd])
 
-  // Refresh the basis table a few times a second, not on every frame
+  // Refresh the basis table and index value a few times a second, not on every frame
   useEffect(() => {
-    const timerId = window.setInterval(() => setBasis(basisRef.current), BASIS_REFRESH_MS)
+    const timerId = window.setInterval(() => {
+      setBasis(basisRef.current)
+      setScore(scoreRef.current)
+    }, BASIS_REFRESH_MS)
     return () => window.clearInterval(timerId)
   }, [])
 
@@ -124,11 +160,6 @@ export function TourPlot({ dimensions }: TourPlotProps) {
       { ...encoded, brushStyles }
     )
   }, [brushedPointIds, encoded, brushStyles])
-
-  const points = useMemo(() => {
-    const rows = fullRows ?? (preview ? [...preview.head, ...preview.tail] : [])
-    return standardizeRows(rows, dimensions)
-  }, [fullRows, preview, dimensions])
 
   useEffect(() => {
     const svgElement = svgRef.current
@@ -151,7 +182,7 @@ export function TourPlot({ dimensions }: TourPlotProps) {
     const random = createSeededRandom(Date.now() % 100000)
     // Guided moves end on the frame the index scores best near the current one
     const chooseGuided = (from: Frame) =>
-      climbFrame(from, points, (projected) => scoreProjection(indexRef.current, projected), random)
+      climbFrame(from, points, (projected) => scoreProjection(indexRef.current, projected, labelsRef.current), random)
     let tour: TourState = createTour(dimensions.length, random)
     let frameId = 0
     let lastTime: number | null = null
@@ -169,6 +200,7 @@ export function TourPlot({ dimensions }: TourPlotProps) {
             : rewindTour(tour, step)
         basisRef.current = tour.current
         const projected = projectPoints(points, tour.current)
+        scoreRef.current = scoreProjection(indexRef.current, projected, labelsRef.current)
         circles.each(function (_, i) {
           placeMarker(this, scale(projected[i][0]), scale(projected[i][1]))
         })
@@ -243,22 +275,43 @@ export function TourPlot({ dimensions }: TourPlotProps) {
             </button>
           ))}
         </div>
-        {mode === 'guided' && (
+        <label className="flex items-center gap-2">
+          Index
+          <select
+            value={index}
+            onChange={(event) => setIndex(event.target.value as TourIndex)}
+            className="border border-gray-300 rounded px-2 py-1"
+          >
+            {(Object.keys(INDEX_LABELS) as TourIndex[]).map((option) => (
+              <option
+                key={option}
+                value={option}
+                disabled={option === 'lda' && categoricalColumns.length === 0}
+              >
+                {INDEX_LABELS[option]}
+              </option>
+            ))}
+          </select>
+        </label>
+        {index === 'lda' && activeClassColumn && (
           <label className="flex items-center gap-2">
-            Index
+            Class
             <select
-              value={index}
-              onChange={(event) => setIndex(event.target.value as TourIndex)}
+              value={activeClassColumn}
+              onChange={(event) => setClassColumn(event.target.value)}
               className="border border-gray-300 rounded px-2 py-1"
             >
-              {(Object.keys(INDEX_LABELS) as TourIndex[]).map((option) => (
-                <option key={option} value={option}>
-                  {INDEX_LABELS[option]}
+              {categoricalColumns.map((column) => (
+                <option key={column} value={column}>
+                  {column}
                 </option>
               ))}
             </select>
           </label>
         )}
+        <span className="tabular-nums text-gray-700">
+          Index value: {score === null ? '—' : score.toFixed(3)}
+        </span>
       </div>
       <div className="flex items-start gap-4">
         <svg

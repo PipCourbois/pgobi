@@ -6,7 +6,7 @@
  * projection dimension d = 2. Higher is more interesting for the named index.
  */
 
-export type TourIndex = 'holes' | 'centralMass'
+export type TourIndex = 'holes' | 'centralMass' | 'lda'
 
 const PROJECTION_DIMENSIONS = 2
 
@@ -26,6 +26,43 @@ export function centralMassIndex(points: [number, number][]): number {
   return 1 - holesIndex(points)
 }
 
-export function scoreProjection(index: TourIndex, points: [number, number][]): number {
+/**
+ * Class separation in the view: the share of the view's spread that lies between the class
+ * centres (between-class variance over total variance). 0 means the classes overlap completely,
+ * 1 means each class sits at its own centre. This is our own definition of an LDA-style index,
+ * not the one in tourr.
+ */
+export function ldaIndex(points: [number, number][], labels: string[]): number {
+  if (points.length === 0 || labels.length !== points.length) return 0
+
+  const overall = points.reduce(
+    (sum, [x, y]) => [sum[0] + x, sum[1] + y] as [number, number],
+    [0, 0] as [number, number]
+  )
+  const mean: [number, number] = [overall[0] / points.length, overall[1] / points.length]
+
+  const groups = new Map<string, { count: number; sumX: number; sumY: number }>()
+  points.forEach(([x, y], i) => {
+    const group = groups.get(labels[i]) ?? { count: 0, sumX: 0, sumY: 0 }
+    groups.set(labels[i], { count: group.count + 1, sumX: group.sumX + x, sumY: group.sumY + y })
+  })
+
+  let between = 0
+  for (const group of groups.values()) {
+    const dx = group.sumX / group.count - mean[0]
+    const dy = group.sumY / group.count - mean[1]
+    between += group.count * (dx * dx + dy * dy)
+  }
+
+  let total = 0
+  for (const [x, y] of points) {
+    total += (x - mean[0]) ** 2 + (y - mean[1]) ** 2
+  }
+  return total > 0 ? between / total : 0
+}
+
+/** Score a projection with the named index. LDA needs a class label per point; without them it scores 0 */
+export function scoreProjection(index: TourIndex, points: [number, number][], labels: string[] = []): number {
+  if (index === 'lda') return ldaIndex(points, labels)
   return index === 'holes' ? holesIndex(points) : centralMassIndex(points)
 }

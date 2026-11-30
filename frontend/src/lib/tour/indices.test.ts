@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { holesIndex, centralMassIndex, scoreProjection } from './indices'
+import { holesIndex, centralMassIndex, ldaIndex, scoreProjection } from './indices'
 
 /** Points on a ring of the given radius */
 function ring(radius: number, count: number): [number, number][] {
@@ -37,7 +37,31 @@ describe('centralMassIndex', () => {
   })
 })
 
+describe('ldaIndex', () => {
+  it('is 1 when each class sits at its own centre', () => {
+    const points: [number, number][] = [[-5, 0], [-5, 0.1], [5, 0], [5, 0.1]]
+
+    expect(ldaIndex(points, ['a', 'a', 'b', 'b'])).toBeGreaterThan(0.99)
+  })
+
+  it('is 0 when every class has the same centre', () => {
+    const points: [number, number][] = [[-1, 0], [1, 0], [-1, 0], [1, 0]]
+
+    expect(ldaIndex(points, ['a', 'a', 'b', 'b'])).toBeCloseTo(0, 9)
+  })
+
+  it('returns 0 without labels for each point', () => {
+    expect(ldaIndex([[0, 0], [1, 1]], ['a'])).toBe(0)
+  })
+})
+
 describe('scoreProjection', () => {
+  it('scores lda with the labels', () => {
+    const points: [number, number][] = [[-5, 0], [5, 0]]
+
+    expect(scoreProjection('lda', points, ['a', 'b'])).toBeCloseTo(1, 9)
+  })
+
   it('uses the named index', () => {
     const points = ring(1, 30)
 
