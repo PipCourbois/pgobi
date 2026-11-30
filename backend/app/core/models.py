@@ -73,6 +73,18 @@ class TsneResponse(BaseModel):
     kl_divergence: float = Field(..., description="Final t-SNE cost; lower is better")
 
 
+class UmapResponse(BaseModel):
+    """UMAP embedding of selected numeric columns."""
+
+    id: str = Field(..., description="Unique dataset identifier")
+    columns: list[str] = Field(..., description="Columns used, in order")
+    n_neighbors: int = Field(..., description="Neighbourhood size used")
+    min_dist: float = Field(..., description="Minimum spacing between points")
+    embedding: list[list[float]] = Field(
+        ..., description="Low-dimensional coordinates per row, in dataset row order"
+    )
+
+
 class UploadResponse(BaseModel):
     """Response after successful file upload."""
 

@@ -11,6 +11,17 @@ export interface PcaResult {
 }
 
 /**
+ * UMAP embedding, mirroring the backend UmapResponse model
+ */
+export interface UmapResult {
+  id: string
+  columns: string[]
+  n_neighbors: number
+  min_dist: number
+  embedding: number[][] // 2-D coordinates per row, in dataset row order
+}
+
+/**
  * t-SNE embedding, mirroring the backend TsneResponse model
  */
 export interface TsneResult {

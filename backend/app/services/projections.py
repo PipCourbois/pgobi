@@ -3,11 +3,12 @@
 from pathlib import Path
 
 import pandas as pd
+import umap
 from sklearn.decomposition import PCA
 from sklearn.manifold import TSNE
 from sklearn.preprocessing import StandardScaler
 
-from app.core.models import PcaResponse, TsneResponse
+from app.core.models import PcaResponse, TsneResponse, UmapResponse
 from app.services.data_parser import load_dataframe
 
 RANDOM_STATE = 42
@@ -128,4 +129,48 @@ def compute_tsne(
         perplexity=perplexity,
         embedding=embedding.tolist(),
         kl_divergence=float(tsne.kl_divergence_),
+    )
+
+
+def compute_umap(
+    dataset_id: str,
+    data_dir: Path,
+    columns: list[str] | None,
+    n_neighbors: int,
+    min_dist: float,
+    n_components: int,
+) -> UmapResponse:
+    """
+    Run UMAP on standardized numeric columns of an uploaded dataset.
+
+    Uses a fixed random seed, so the same request gives the same layout.
+
+    Raises:
+        FileNotFoundError: If the dataset ID is unknown
+        ValueError: If the columns or neighbour count are invalid
+    """
+    normalized_id, df = load_dataframe(dataset_id, data_dir)
+
+    selected = _selected_columns(df, columns)
+    _validate_columns(df, selected)
+
+    if not 2 <= n_neighbors < len(df):
+        raise ValueError(f"n_neighbors must be between 2 and {len(df) - 1} (the row count is {len(df)})")
+
+    scaled = _standardized_matrix(df, selected)
+
+    reducer = umap.UMAP(
+        n_components=n_components,
+        n_neighbors=n_neighbors,
+        min_dist=min_dist,
+        random_state=RANDOM_STATE,
+    )
+    embedding = reducer.fit_transform(scaled)
+
+    return UmapResponse(
+        id=normalized_id,
+        columns=selected,
+        n_neighbors=n_neighbors,
+        min_dist=min_dist,
+        embedding=embedding.tolist(),
     )

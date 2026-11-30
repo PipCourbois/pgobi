@@ -29,6 +29,7 @@ import { ActivityLog } from './components/common/ActivityLog'
 import { TourPlot } from './components/visualizations/TourPlot'
 import { PcaPlot } from './components/visualizations/PcaPlot'
 import { TsneView } from './components/visualizations/TsneView'
+import { UmapView } from './components/visualizations/UmapView'
 
 function App() {
   const { currentDatasetId, metadata, preview, clearDataset } = useDatasetStore()
@@ -226,6 +227,18 @@ function App() {
                 </h2>
                 <div className="bg-white rounded-lg shadow p-4">
                   <TsneView dimensions={numericColumns} />
+                </div>
+              </div>
+            )}
+
+            {/* UMAP - uses all numeric columns, needs at least 2 */}
+            {numericColumns.length >= 2 && (
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900 mb-4">
+                  UMAP Embedding
+                </h2>
+                <div className="bg-white rounded-lg shadow p-4">
+                  <UmapView dimensions={numericColumns} />
                 </div>
               </div>
             )}

@@ -3,7 +3,14 @@
  */
 
 import { apiClient } from './client'
-import type { PcaResult, TsneResult } from '../../types/projection'
+import type { PcaResult, TsneResult, UmapResult } from '../../types/projection'
+
+export interface UmapRequest {
+  datasetId: string
+  columns: string[]
+  nNeighbors: number
+  minDist: number
+}
 
 export interface PcaRequest {
   datasetId: string
@@ -27,6 +34,22 @@ export async function fetchPca({ datasetId, columns, nComponents }: PcaRequest):
     params: {
       columns: columns.join(','),
       n_components: nComponents,
+    },
+  })
+  return response.data
+}
+
+/**
+ * Run UMAP on the selected numeric columns of an uploaded dataset
+ *
+ * Backend endpoint: GET /api/datasets/{id}/umap?columns=...&n_neighbors=...&min_dist=...
+ */
+export async function fetchUmap({ datasetId, columns, nNeighbors, minDist }: UmapRequest): Promise<UmapResult> {
+  const response = await apiClient.get<UmapResult>(`/api/datasets/${datasetId}/umap`, {
+    params: {
+      columns: columns.join(','),
+      n_neighbors: nNeighbors,
+      min_dist: minDist,
     },
   })
   return response.data

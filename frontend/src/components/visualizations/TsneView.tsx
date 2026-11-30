@@ -10,13 +10,14 @@
  */
 
 import { useEffect, useRef, useState } from 'react'
-import * as d3 from 'd3'
 import { useTsne } from '../../hooks/useTsne'
 import { useDatasetStore } from '../../stores/datasetStore'
+import { drawEmbedding } from '../../lib/embedding'
+import { clampToPresets, presetsUpTo } from '../../lib/presets'
 
 const CHART_SIZE = 480
-const MARGIN = 20
 const DEFAULT_PERPLEXITY = 30
+const PERPLEXITY_PRESETS = [5, 10, 20, 30, 50]
 const MIN_PERPLEXITY = 2
 const MAX_PERPLEXITY = 100
 const MIN_COLUMNS = 2
@@ -32,30 +33,13 @@ export function TsneView({ dimensions }: TsneViewProps) {
 
   // t-SNE needs perplexity below the row count, so small datasets get a smaller cap
   const perplexityCap = Math.max(MIN_PERPLEXITY, Math.min(MAX_PERPLEXITY, rowCount - 1))
-  const perplexity = Math.min(requestedPerplexity, perplexityCap)
+  const perplexityOptions = presetsUpTo(PERPLEXITY_PRESETS, perplexityCap)
+  const perplexity = clampToPresets(requestedPerplexity, perplexityOptions)
   const { data, isPending, error } = useTsne(dimensions, perplexity)
 
   useEffect(() => {
-    if (!data || !svgRef.current || data.embedding.length === 0) return
-
-    const innerSize = CHART_SIZE - 2 * MARGIN
-    const svg = d3.select(svgRef.current)
-    svg.selectAll('*').remove()
-
-    const xExtent = d3.extent(data.embedding, (point) => point[0]) as [number, number]
-    const yExtent = d3.extent(data.embedding, (point) => point[1]) as [number, number]
-    const x = d3.scaleLinear().domain(xExtent).nice().range([MARGIN, MARGIN + innerSize])
-    const y = d3.scaleLinear().domain(yExtent).nice().range([MARGIN + innerSize, MARGIN])
-
-    svg
-      .selectAll('circle')
-      .data(data.embedding)
-      .join('circle')
-      .attr('cx', (point) => x(point[0]))
-      .attr('cy', (point) => y(point[1]))
-      .attr('r', 3)
-      .attr('fill', '#3b82f6')
-      .attr('opacity', 0.6)
+    if (!data || !svgRef.current) return
+    drawEmbedding(svgRef.current, data.embedding, CHART_SIZE)
   }, [data])
 
   if (dimensions.length < MIN_COLUMNS) {
@@ -64,17 +48,20 @@ export function TsneView({ dimensions }: TsneViewProps) {
 
   return (
     <div className="space-y-3">
-      <label className="flex items-center gap-3 text-sm">
+      <label className="flex items-center gap-2 text-sm">
         Perplexity
-        <input
-          type="range"
-          min={MIN_PERPLEXITY}
-          max={perplexityCap}
-          step={1}
+        <select
           value={perplexity}
           onChange={(event) => setRequestedPerplexity(Number(event.target.value))}
-        />
-        <span className="font-mono w-8">{perplexity}</span>
+          className="border border-gray-300 rounded px-2 py-1"
+        >
+          {perplexityOptions.map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+        </select>
+        <span className="text-gray-500">Changes run once, when you pick a value.</span>
       </label>
 
       {isPending && <p className="text-gray-600">Running t-SNE...</p>}

@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import datasets, projections
+from app.services.warmup import start_warm_up_in_background
 
 app = FastAPI(
     title="pgobi API",
@@ -21,6 +22,12 @@ app.add_middleware(
 
 app.include_router(datasets.router)
 app.include_router(projections.router)
+
+
+@app.on_event("startup")
+async def start_umap_warm_up() -> None:
+    """Compile UMAP in the background, so the first UMAP request is not slow."""
+    start_warm_up_in_background()
 
 
 @app.get("/")

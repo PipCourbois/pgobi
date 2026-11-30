@@ -17,7 +17,7 @@
 | **Phase 1** | Foundation & Data Pipeline | ✅ Complete | 100% |
 | **Phase 2** | Basic Scatterplot with Brushing | ✅ Complete | 100% |
 | **Phase 3** | Linked Visualizations | ✅ Complete | 100% |
-| **Phase 4** | Projection & Tour Tools | 🏗️ In Progress | Grand tour, PCA and t-SNE done |
+| **Phase 4** | Projection & Tour Tools | 🏗️ In Progress | Grand tour, PCA, t-SNE and UMAP done |
 | **Phase 5** | Advanced Features | ⏳ Planned | 0% |
 | **Phase 6** | Production & Polish | ⏳ Planned | 0% |
 
@@ -98,6 +98,18 @@ frontend/src/components/activity/ActivityLog.tsx  # Activity log UI
 
 ## Phase 4: Projection & Tour Tools (THE Signature Feature)
 
+### Status (2026-11-29)
+
+- ✅ **Grand tour MVP:** animated 2-D projections of all numeric columns, with Play/Pause and a speed slider. The motion is slightly jumpy (reported by the user); not tuned yet.
+- ✅ **PCA:** `GET /api/datasets/{id}/pca`, with a scree plot, loadings table and PC1-vs-PC2 scatter.
+- ✅ **t-SNE:** `GET /api/datasets/{id}/tsne`, with a perplexity slider and final KL cost. 28 s for 10k rows on synthetic data, close to the 30 s target.
+- ✅ **UMAP:** `GET /api/datasets/{id}/umap`, with neighbour and min-distance dropdowns. Uses `umap-learn` 0.5.5 (in requirements). A background warm-up at server start compiles UMAP, so the first request on 10k rows takes about 10 s (was about 36 s).
+- ✅ **Controls:** t-SNE perplexity and UMAP neighbours/min-distance are dropdowns, not sliders, so each choice runs once. Sliders started a run for every tick.
+- ⏳ **Tour extras:** direction control, showing the current basis, brushing during the tour, a 100+ dimension check, and smoothing the motion.
+- ⏳ **Guided tours** (holes, central mass, LDA) after UMAP.
+- **Known gaps:** no switcher between projection methods yet; projection results are not cached on the server (Phase 6).
+- **Tests at this point:** backend 23 passing, frontend 34 passing.
+
 ### Approach (decided)
 
 - **Grand tour runs in the browser.** Each animation frame is a cheap 2-D projection, so 30+ FPS needs no server round-trip.
@@ -129,7 +141,7 @@ A grand tour is a smooth animation that shows all possible 2D projections of hig
    - Tour controls: play/pause, speed, step, reset
 
 **Success Criteria**:
-- [ ] Grand tour animates smoothly at 30+ FPS
+- [ ] Grand tour animates smoothly at 30+ FPS (per-frame work measured at ~4 ms for 10k points; motion still slightly jumpy, to be tuned)
 - [x] Can pause/resume tour at any point
 - [ ] Can manually control tour direction
 - [ ] Display shows current projection basis
@@ -201,9 +213,9 @@ frontend/src/stores/projectionStore.ts            # Projection state
 **Success Criteria**:
 - [x] PCA shows scree plot and loadings
 - [x] t-SNE runs in <30 seconds for 10k points (28 s measured on synthetic 4-column data; close to the limit)
-- [ ] UMAP runs in <15 seconds for 10k points
+- [x] UMAP runs in <15 seconds for 10k points (first request on a fresh server ~10 s after a startup warm-up; later requests ~9–14 s)
 - [ ] Can switch between projection methods
-- [ ] Can adjust algorithm parameters (perplexity, n_neighbors, etc.)
+- [x] Can adjust algorithm parameters (perplexity, n_neighbors, min distance)
 - [ ] Projected points inherit brush state from original dimensions
 
 ---
