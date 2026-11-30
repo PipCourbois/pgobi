@@ -100,6 +100,32 @@ def save_uploaded_file(
     return file_path
 
 
+def load_dataframe(dataset_id: str, data_dir: Path) -> tuple[str, pd.DataFrame]:
+    """
+    Load a previously uploaded dataset as a DataFrame.
+
+    Args:
+        dataset_id: ID returned by the upload endpoint
+        data_dir: Directory where uploads are saved
+
+    Returns:
+        Normalized dataset ID and the full DataFrame
+
+    Raises:
+        FileNotFoundError: If the ID is malformed or no file matches it
+    """
+    try:
+        normalized_id = str(uuid.UUID(dataset_id))
+    except ValueError as e:
+        raise FileNotFoundError(f"Dataset {dataset_id} not found") from e
+
+    matches = sorted(data_dir.glob(f"{normalized_id}_*"))
+    if not matches:
+        raise FileNotFoundError(f"Dataset {dataset_id} not found")
+
+    return normalized_id, pd.read_csv(matches[0])
+
+
 def load_full_dataset(dataset_id: str, data_dir: Path) -> FullDataset:
     """
     Load every row of a previously uploaded dataset.
@@ -114,16 +140,7 @@ def load_full_dataset(dataset_id: str, data_dir: Path) -> FullDataset:
     Raises:
         FileNotFoundError: If the ID is malformed or no file matches it
     """
-    try:
-        normalized_id = str(uuid.UUID(dataset_id))
-    except ValueError as e:
-        raise FileNotFoundError(f"Dataset {dataset_id} not found") from e
-
-    matches = sorted(data_dir.glob(f"{normalized_id}_*"))
-    if not matches:
-        raise FileNotFoundError(f"Dataset {dataset_id} not found")
-
-    df = pd.read_csv(matches[0])
+    normalized_id, df = load_dataframe(dataset_id, data_dir)
     rows = _to_records(df)
 
     return FullDataset(id=normalized_id, columns=df.columns.tolist(), rows=rows)

@@ -17,7 +17,7 @@
 | **Phase 1** | Foundation & Data Pipeline | ✅ Complete | 100% |
 | **Phase 2** | Basic Scatterplot with Brushing | ✅ Complete | 100% |
 | **Phase 3** | Linked Visualizations | ✅ Complete | 100% |
-| **Phase 4** | Projection & Tour Tools | 🏗️ In Progress | Grand tour MVP done |
+| **Phase 4** | Projection & Tour Tools | 🏗️ In Progress | Grand tour and PCA done |
 | **Phase 5** | Advanced Features | ⏳ Planned | 0% |
 | **Phase 6** | Production & Polish | ⏳ Planned | 0% |
 
@@ -199,7 +199,7 @@ frontend/src/stores/projectionStore.ts            # Projection state
 ```
 
 **Success Criteria**:
-- [ ] PCA shows scree plot and loadings
+- [x] PCA shows scree plot and loadings
 - [ ] t-SNE runs in <30 seconds for 10k points
 - [ ] UMAP runs in <15 seconds for 10k points
 - [ ] Can switch between projection methods

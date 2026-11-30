@@ -45,6 +45,22 @@ class FullDataset(BaseModel):
     )
 
 
+class PcaResponse(BaseModel):
+    """Principal component analysis of selected numeric columns."""
+
+    id: str = Field(..., description="Unique dataset identifier")
+    columns: list[str] = Field(..., description="Columns used, in order")
+    explained_variance_ratio: list[float] = Field(
+        ..., description="Share of variance per component, largest first"
+    )
+    loadings: list[list[float]] = Field(
+        ..., description="One vector per component, one value per column"
+    )
+    scores: list[list[float]] = Field(
+        ..., description="Projected coordinates per row, in dataset row order"
+    )
+
+
 class UploadResponse(BaseModel):
     """Response after successful file upload."""
 

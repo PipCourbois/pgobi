@@ -3,7 +3,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import datasets
+from app.api.routes import datasets, projections
 
 app = FastAPI(
     title="pgobi API",
@@ -20,6 +20,7 @@ app.add_middleware(
 )
 
 app.include_router(datasets.router)
+app.include_router(projections.router)
 
 
 @app.get("/")

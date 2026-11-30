@@ -27,6 +27,7 @@ import { SPLOM } from './components/visualizations/SPLOM'
 import { ExportButtons } from './components/common/ExportButtons'
 import { ActivityLog } from './components/common/ActivityLog'
 import { TourPlot } from './components/visualizations/TourPlot'
+import { PcaPlot } from './components/visualizations/PcaPlot'
 
 function App() {
   const { currentDatasetId, metadata, preview, clearDataset } = useDatasetStore()
@@ -200,6 +201,18 @@ function App() {
                 </h2>
                 <div className="bg-white rounded-lg shadow p-4">
                   <TourPlot dimensions={numericColumns} />
+                </div>
+              </div>
+            )}
+
+            {/* Principal components - uses all numeric columns, needs at least 2 */}
+            {numericColumns.length >= 2 && (
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900 mb-4">
+                  Principal Components (PCA)
+                </h2>
+                <div className="bg-white rounded-lg shadow p-4">
+                  <PcaPlot dimensions={numericColumns} />
                 </div>
               </div>
             )}
