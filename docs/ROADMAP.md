@@ -100,17 +100,18 @@ frontend/src/components/activity/ActivityLog.tsx  # Activity log UI
 
 ### Status (2026-11-29)
 
-- ✅ **Grand tour MVP:** animated 2-D projections of all numeric columns, with Play/Pause and a speed slider. The motion is slightly jumpy (reported by the user); not tuned yet.
+- ✅ **Grand tour MVP:** animated 2-D projections of all numeric columns, with Play/Pause and a speed slider. The motion is smooth in the current version.
 - ✅ **PCA:** `GET /api/datasets/{id}/pca`, with a scree plot, loadings table and PC1-vs-PC2 scatter.
 - ✅ **t-SNE:** `GET /api/datasets/{id}/tsne`, with a perplexity slider and final KL cost. 28 s for 10k rows on synthetic data, close to the 30 s target.
 - ✅ **UMAP:** `GET /api/datasets/{id}/umap`, with neighbour and min-distance dropdowns. Uses `umap-learn` 0.5.5 (in requirements). A background warm-up at server start compiles UMAP, so the first request on 10k rows takes about 10 s (was about 36 s).
 - ✅ **Controls:** t-SNE perplexity and UMAP neighbours/min-distance are dropdowns, not sliders, so each choice runs once. Sliders started a run for every tick.
 - ✅ **Brushing in projections:** PCA, t-SNE, UMAP and the grand tour all brush and highlight the same rows as the other views.
-- ⏳ **Tour extras:** direction control, showing the current basis, a 100+ dimension check, and smoothing the motion.
+- ✅ **Tour direction and basis:** Forward/Backward toggle (backward retraces visited frames) and a live projection basis table showing each column's weight on the X and Y axes. Browser-checked (2026-11-30): both values change in each direction, no console errors.
+- ⏳ **Tour extras:** a 100+ dimension check.
 - ⏳ **Guided tours** (holes, central mass, LDA).
 - ✅ **Projection method switcher**: a "Projection" panel type picks PCA, t-SNE or UMAP (switching browser-checked).
 - ✅ **Workspace (pages and free-form panels):** tabs, drag-and-resize panels, saved layout, one browser tab per page, and cross-tab sync. Per-panel settings are still to do (see the Workspace section below).
-- **Known gaps:** projection results are not cached on the server (Phase 6); the grand tour's motion is still a little jumpy.
+- **Known gaps:** projection results are not cached on the server (Phase 6); the workspace panel is too narrow for the tour's basis table next to the plot (clipped at the right edge).
 - **Tests at this point:** backend 31 passing, frontend 64 passing.
 
 ### Approach (decided)
@@ -146,8 +147,8 @@ A grand tour is a smooth animation that shows all possible 2D projections of hig
 **Success Criteria**:
 - [x] Grand tour animates smoothly (per-frame work ~4 ms for 10k points; constant pace with time-based steps; confirmed by eye on 2026-11-30)
 - [x] Can pause/resume tour at any point
-- [ ] Can manually control tour direction
-- [ ] Display shows current projection basis
+- [x] Can manually control tour direction
+- [x] Display shows current projection basis
 - [ ] Works with 100+ dimensions
 - [ ] Can brush during tour (points follow in projection space)
 
@@ -626,7 +627,7 @@ Done: brush styles, per-panel axes and dimensions for every plot, the outline fi
 
 Work in this order:
 
-1. **Phase 4: tour direction control and basis display** for the grand tour.
+1. ✅ **Phase 4: tour direction control and basis display** for the grand tour (done; browser-checked 2026-11-30).
 2. ✅ **Per-panel settings for the projection plots**: PCA, t-SNE, UMAP and the grand tour each keep their own dimensions (checkbox list). Browser-checked on PCA only; t-SNE, UMAP and the grand tour use the same mechanism but are not yet checked in the browser.
 3. ✅ **Phase 4: projection method switcher**: a "Projection" panel type picks PCA, t-SNE or UMAP (`lib/projectionMethod.ts`, 4 tests). Browser-checked switching; not yet checked by eye in a projection panel on its own.
 4. **Backlog: Reset All** (see the Backlog section).
