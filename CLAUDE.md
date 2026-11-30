@@ -47,11 +47,11 @@ npm run dev
 |-------|--------|----------|
 | Phase 1: Foundation & MVP | ✅ Complete | 100% |
 | Phase 2: Basic Scatterplot | ✅ Complete | 100% |
-| Phase 3: Linked Visualizations | 🏗️ In Progress | 80% |
+| Phase 3: Linked Visualizations | 🏗️ In Progress | 2 of 5 items done |
 | Phase 4: Projection & Tour Tools | ⏳ Pending | 0% |
 | Phase 5: Advanced Features & Polish | ⏳ Pending | 0% |
 
-**Last Updated**: 2024-11-29
+**Last Updated**: 2026-11-29 (full roadmap: `docs/ROADMAP.md`)
 
 ### Recently Completed (Session 2024-11-29)
 - ✅ **Parallel Coordinates visualization** - Multi-dimensional plotting
@@ -86,6 +86,8 @@ npm run dev
 - ✅ **SPLOM** - Scatterplot matrix showing all pairwise relationships
 - ✅ **Linked brushing** - Selection propagates across all visualizations
 - ✅ **Shared color/size encoding** - Consistent visual encoding
+- ✅ **Brush persistence** - Brush state survives page reload (Zustand persist)
+- ✅ **Tooltips** - Scatterplot and parallel coordinates (SPLOM pending)
 - ⏳ **Additional plot types** - Histograms, density plots (future)
 - ⏳ **Plot linking controls** - Toggle linking on/off (future)
 
@@ -278,11 +280,11 @@ Before stopping work:
 
 ## Next Steps
 
-**Immediate (Complete Phase 3 - 20% remaining)**:
-1. Add histograms for univariate distributions
-2. Add 1D density plots
-3. Add linking toggle controls (enable/disable linked brushing)
-4. Add plot export functionality (PNG/SVG download)
+**Immediate (Complete Phase 3 - see `docs/ROADMAP.md`)**:
+1. Wire SPLOM tooltips (`onTooltipChange` in `splom.ts` / `SPLOM.tsx`)
+2. Add `GET /api/datasets/{id}/full` endpoint, tested with 10k+ rows
+3. Add PNG/SVG export for each plot
+4. Build the activity log UI (`ActivityLog.tsx`)
 5. Performance optimization for large datasets (>10k points)
 6. Write tests for visualization components
 
