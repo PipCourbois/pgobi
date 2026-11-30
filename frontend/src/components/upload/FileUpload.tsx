@@ -121,10 +121,10 @@ export default function FileUpload() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto">
+    <div className="max-w-md mx-auto">
       <div
         className={`
-          border-2 border-dashed rounded-lg p-12 text-center cursor-pointer
+          border-2 border-dashed rounded-lg p-6 text-center cursor-pointer
           transition-colors duration-200
           ${isDragActive ? 'drag-active' : 'border-gray-300 hover:border-gray-400'}
           ${isPending ? 'opacity-50 cursor-not-allowed' : ''}
@@ -147,7 +147,7 @@ export default function FileUpload() {
 
         {/* Upload icon */}
         <svg
-          className="mx-auto h-12 w-12 text-gray-400"
+          className="mx-auto h-10 w-10 text-gray-400"
           stroke="currentColor"
           fill="none"
           viewBox="0 0 48 48"

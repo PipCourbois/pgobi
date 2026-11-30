@@ -181,6 +181,117 @@ export function attachNearestPointTooltip<T>(
   }
 }
 
+/** A drawn polyline and the data row it belongs to, in the origin's coordinate space */
+export interface HoverLine<T> {
+  datum: T
+  points: ReadonlyArray<[number, number]>
+}
+
+/** Shortest distance from a point to the segment from (ax, ay) to (bx, by) */
+function distanceToSegment(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number
+): number {
+  const dx = bx - ax
+  const dy = by - ay
+  const lengthSquared = dx * dx + dy * dy
+  const t =
+    lengthSquared === 0
+      ? 0
+      : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lengthSquared))
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+}
+
+/** Shortest distance from a point to any segment of a polyline */
+function distanceToPolyline(
+  px: number,
+  py: number,
+  points: ReadonlyArray<[number, number]>
+): number {
+  let shortest = Infinity
+  for (let i = 1; i < points.length; i++) {
+    const [ax, ay] = points[i - 1]
+    const [bx, by] = points[i]
+    shortest = Math.min(shortest, distanceToSegment(px, py, ax, ay, bx, by))
+  }
+  return shortest
+}
+
+/**
+ * Attach hover tooltips to polylines (e.g. parallel coordinate lines).
+ *
+ * Mouse events from child elements bubble up, so this listens on the container
+ * that holds the lines. Brush overlays on top of the lines still forward hover.
+ * The line closest to the cursor within `hitRadius` pixels is reported.
+ *
+ * @param hoverTarget - Container that receives bubbled mouse events
+ * @param origin - Element whose coordinate system the line points use
+ * @param lines - Polylines to hit-test, with their data rows
+ * @param config - Tooltip configuration
+ * @param onStateChange - Callback when tooltip state changes
+ * @param hitRadius - Max distance in pixels to count as hovering a line
+ * @returns Cleanup function to remove event handlers
+ */
+export function attachNearestLineTooltip<T>(
+  hoverTarget: d3.Selection<any, any, any, any>,
+  origin: Element,
+  lines: ReadonlyArray<HoverLine<T>>,
+  config: TooltipConfig<T>,
+  onStateChange: (update: TooltipUpdate) => void,
+  hitRadius = DEFAULT_HIT_RADIUS
+): () => void {
+  const offset = config.offset || { x: 10, y: 10 }
+
+  const findNearestLine = (event: MouseEvent): T | null => {
+    const [mouseX, mouseY] = d3.pointer(event, origin)
+    let nearest: T | null = null
+    let nearestDistance = hitRadius
+
+    for (const line of lines) {
+      const distance = distanceToPolyline(mouseX, mouseY, line.points)
+      if (distance <= nearestDistance) {
+        nearestDistance = distance
+        nearest = line.datum
+      }
+    }
+
+    return nearest
+  }
+
+  const handleMouseMove = (event: MouseEvent) => {
+    const hit = findNearestLine(event)
+
+    if (hit === null) {
+      onStateChange({ visible: false, data: null, position: { x: 0, y: 0 } })
+      return
+    }
+
+    onStateChange({
+      visible: true,
+      data: config.getData(hit),
+      position: {
+        x: event.clientX + offset.x,
+        y: event.clientY + offset.y,
+      },
+      index: config.getIndex ? config.getIndex(hit) : undefined,
+    })
+  }
+
+  const handleMouseLeave = () => {
+    onStateChange({ visible: false, data: null, position: { x: 0, y: 0 } })
+  }
+
+  hoverTarget.on('mousemove', handleMouseMove).on('mouseleave', handleMouseLeave)
+
+  return () => {
+    hoverTarget.on('mousemove', null).on('mouseleave', null)
+  }
+}
+
 /**
  * Create a tooltip state updater that batches updates
  *

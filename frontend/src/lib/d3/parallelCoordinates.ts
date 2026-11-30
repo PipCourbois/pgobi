@@ -6,7 +6,7 @@
  */
 
 import * as d3 from 'd3'
-import { attachTooltip, createTooltipUpdater, type TooltipState } from './tooltip'
+import { attachNearestLineTooltip, createTooltipUpdater, type TooltipState } from './tooltip'
 
 export interface ParallelCoordinatesDataPoint {
   index: number
@@ -87,7 +87,7 @@ export function renderParallelCoordinates(
   }
 
   // Draw lines (polylines for each data row)
-  const paths = container
+  container
     .append('g')
     .attr('class', 'lines')
     .selectAll('path')
@@ -121,29 +121,6 @@ export function renderParallelCoordinates(
     })
     .attr('opacity', (d) => (brushedSet.has(d.index) ? 0.9 : 0.3))
     .style('cursor', 'pointer')
-
-  // Setup tooltip if callback provided
-  let tooltipCleanup: (() => void) | undefined
-  if (config.onTooltipChange) {
-    tooltipCleanup = attachTooltip(
-      paths as any,
-      {
-        getData: (d: ParallelCoordinatesDataPoint) => {
-          // Return all dimension values plus color/size if present
-          const result: Record<string, string | number> = { ...d.values }
-          if (d.color !== undefined && config.colorColumn) {
-            result[config.colorColumn] = d.color
-          }
-          if (d.size !== undefined && config.sizeColumn) {
-            result[config.sizeColumn] = d.size
-          }
-          return result
-        },
-        getIndex: (d: ParallelCoordinatesDataPoint) => d.index,
-      },
-      createTooltipUpdater(config.onTooltipChange)
-    )
-  }
 
   // Draw axes
   const axes = container
@@ -213,6 +190,39 @@ export function renderParallelCoordinates(
     const brushGroup = axis.append('g').attr('class', 'brush').call(brush)
     brushGroups.set(dim, brushGroup.node() as SVGGElement)
   })
+
+  // Hover tooltips: the brush strips cover only the axes, so hit-test the lines from the container
+  let tooltipCleanup: (() => void) | undefined
+  if (config.onTooltipChange) {
+    const hoverLines = data.map((row) => ({
+      datum: row,
+      points: config.dimensions.map((dim): [number, number] => [
+        xScale(dim) ?? 0,
+        yScales[dim](row.values[dim]),
+      ]),
+    }))
+
+    tooltipCleanup = attachNearestLineTooltip(
+      container,
+      container.node() as Element,
+      hoverLines,
+      {
+        getData: (d: ParallelCoordinatesDataPoint) => {
+          // Return all dimension values plus color/size if present
+          const result: Record<string, string | number> = { ...d.values }
+          if (d.color !== undefined && config.colorColumn) {
+            result[config.colorColumn] = d.color
+          }
+          if (d.size !== undefined && config.sizeColumn) {
+            result[config.sizeColumn] = d.size
+          }
+          return result
+        },
+        getIndex: (d: ParallelCoordinatesDataPoint) => d.index,
+      },
+      createTooltipUpdater(config.onTooltipChange)
+    )
+  }
 
   // Cleanup function
   return () => {

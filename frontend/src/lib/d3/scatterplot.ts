@@ -8,7 +8,7 @@
 import * as d3 from 'd3'
 import type { ScatterplotConfig, DataPoint } from '../../types/visualization'
 import { setupBrush } from './brushing'
-import { attachTooltip, createTooltipUpdater } from './tooltip'
+import { attachNearestPointTooltip, createTooltipUpdater } from './tooltip'
 
 /**
  * Render a scatterplot using D3
@@ -163,11 +163,30 @@ export function renderScatterplot(
         .attr('opacity', brushedSet.has(d.index) ? 1 : pointOpacity)
     })
 
-  // Setup tooltip if callback provided
+  // Setup brush if callback provided
+  let brushCleanup: (() => void) | undefined
+  if (onBrushEnd) {
+    brushCleanup = setupBrush(svg, {
+      width,
+      height,
+      margin,
+      xScale,
+      yScale,
+      data,
+      onBrushEnd,
+    })
+  }
+
+  // Setup tooltip after the brush: its overlay covers the points, so hover is hit-tested from it
   let tooltipCleanup: (() => void) | undefined
   if (onTooltipChange) {
-    tooltipCleanup = attachTooltip(
-      points as any,
+    const hoverTarget: d3.Selection<any, any, any, any> = onBrushEnd
+      ? d3.select(svg).select('.brush .overlay')
+      : points
+    tooltipCleanup = attachNearestPointTooltip(
+      hoverTarget,
+      points,
+      g.node() as Element,
       {
         getData: (d: DataPoint) => {
           // Return all properties except internal ones
@@ -184,20 +203,6 @@ export function renderScatterplot(
       },
       createTooltipUpdater(onTooltipChange)
     )
-  }
-
-  // Setup brush if callback provided
-  let brushCleanup: (() => void) | undefined
-  if (onBrushEnd) {
-    brushCleanup = setupBrush(svg, {
-      width,
-      height,
-      margin,
-      xScale,
-      yScale,
-      data,
-      onBrushEnd,
-    })
   }
 
   // Cleanup function

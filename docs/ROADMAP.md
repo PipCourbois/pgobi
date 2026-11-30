@@ -71,14 +71,14 @@ When new requirements come in:
 
 **Core Features**:
 1. ✅ **Brush Persistence**: Save brush state to localStorage and restore on reload (Zustand `persist` in `visualizationStore`)
-2. 🏗️ **Tooltips on Hover**: SPLOM done (hover uses the brush overlay, which covers the points). Scatterplot and Parallel Coordinates are still broken: the brush overlay sits above their points, so hover never reaches them
+2. ✅ **Tooltips on Hover**: done for all three plots (hover is hit-tested from the brush overlay). Real-mouse check pending
 3. **Full Dataset Fetching**: Backend endpoint to fetch complete dataset (not just preview) — not started
 4. **Export Visualizations**: PNG/SVG export for each plot — not started
 5. **Activity Log UI**: Visual display of logged events (not just JSON download) — not started
 
 **Success Criteria**:
 - [x] Brush selections persist across page reloads
-- [ ] Hovering over a point shows tooltip with all column values (SPLOM done; scatterplot and parallel coordinates pending the brush-overlay fix)
+- [x] Hovering over a point shows tooltip with all column values (all three plots; real-mouse check pending)
 - [ ] Can load full dataset (tested with 10k+ rows)
 - [ ] Can export each visualization as PNG or SVG
 - [ ] Activity log displays in UI with timestamps and event types
@@ -548,7 +548,7 @@ backend/app/main.py                           # OpenAPI docs at /docs
 Begin with the remaining **Phase 3 completion** items. Brush persistence and tooltips are done (see above); the SPLOM tooltip wiring is the one loose end from them.
 
 1. ✅ **Brush Persistence** — done
-2. 🏗️ **Tooltips** — SPLOM done; fix scatterplot and parallel coordinates next (brush overlay blocks hover there)
+2. ✅ **Tooltips** — done for all three plots
 
 3. **Full Dataset Endpoint** (1-2 hours)
    - Add `GET /api/datasets/{id}/full` endpoint
