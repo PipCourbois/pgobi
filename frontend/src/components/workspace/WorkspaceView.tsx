@@ -36,7 +36,8 @@ function nextFreeRow(panels: Panel[]): number {
 
 export function WorkspaceView({ numericColumns }: WorkspaceViewProps) {
   const workspace = useWorkspaceStore((state) => state.workspace)
-  const { addPage, renamePage, deletePage, addPanel, removePanel, movePanel } = useWorkspaceStore()
+  const { addPage, renamePage, deletePage, addPanel, removePanel, movePanel, updatePanelSettings } =
+    useWorkspaceStore()
   const [newPlot, setNewPlot] = useState<PlotKind>('scatterplot')
 
   // Each browser tab shows the page named in its own address; the shared
@@ -186,6 +187,7 @@ export function WorkspaceView({ numericColumns }: WorkspaceViewProps) {
               <PanelCard
                 panel={panel}
                 numericColumns={numericColumns}
+                onSettingsChange={(settings) => updatePanelSettings(page.id, panel.id, settings)}
                 onRemove={() => removePanel(page.id, panel.id)}
               />
             </div>

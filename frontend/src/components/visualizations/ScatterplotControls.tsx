@@ -8,15 +8,25 @@
 
 import { useMemo } from 'react'
 import { useDatasetStore } from '../../stores/datasetStore'
-import { useVisualizationStore } from '../../stores/visualizationStore'
 import { useActivityStore } from '../../stores/activityStore'
 import { useBrushStore } from '../../stores/brushStore'
 import { brushedRows } from '../../lib/brushes'
 import { Select } from '../common/Select'
 
-export function ScatterplotControls() {
+interface ScatterplotControlsProps {
+  xAxis: string | null
+  yAxis: string | null
+  onXAxisChange: (column: string) => void
+  onYAxisChange: (column: string) => void
+}
+
+export function ScatterplotControls({
+  xAxis,
+  yAxis,
+  onXAxisChange,
+  onYAxisChange,
+}: ScatterplotControlsProps) {
   const metadata = useDatasetStore((state) => state.metadata)
-  const { xAxis, yAxis, setXAxis, setYAxis } = useVisualizationStore()
   const brushes = useBrushStore((state) => state.brushes)
   const resetBrushes = useBrushStore((state) => state.resetBrushes)
   const logEvent = useActivityStore((state) => state.logEvent)
@@ -35,7 +45,7 @@ export function ScatterplotControls() {
 
   // Handle X axis change
   const handleXAxisChange = (column: string) => {
-    setXAxis(column)
+    onXAxisChange(column)
     logEvent({
       type: 'axis_change',
       payload: { axis: 'x', column },
@@ -44,7 +54,7 @@ export function ScatterplotControls() {
 
   // Handle Y axis change
   const handleYAxisChange = (column: string) => {
-    setYAxis(column)
+    onYAxisChange(column)
     logEvent({
       type: 'axis_change',
       payload: { axis: 'y', column },

@@ -2,12 +2,15 @@
  * PanelCard Component
  *
  * One free-form panel on a workspace page: a header (drag handle, plot name,
- * export and remove buttons) above the plot itself.
+ * export and remove buttons) above the plot itself. The panel's own settings
+ * (axes, dimensions) are read from the panel and written back through onSettingsChange.
  */
 
-import { useRef, useState } from 'react'
-import type { Panel, PlotKind } from '../../lib/workspace'
+import { useRef } from 'react'
+import type { Panel } from '../../lib/workspace'
 import { PLOT_LABELS } from '../../lib/plotKinds'
+import { panelAxes, panelDimensions } from '../../lib/panelSettings'
+import { useVisualizationStore } from '../../stores/visualizationStore'
 import { ExportButtons } from '../common/ExportButtons'
 import { Scatterplot } from '../visualizations/Scatterplot'
 import { ScatterplotControls } from '../visualizations/ScatterplotControls'
@@ -21,43 +24,60 @@ import { TourPlot } from '../visualizations/TourPlot'
 
 const SPLOM_DEFAULT_DIMENSIONS = 4
 
+type SettingsChange = (settings: Record<string, unknown>) => void
+
 interface PanelCardProps {
   panel: Panel
   numericColumns: string[]
+  onSettingsChange: SettingsChange
   onRemove: () => void
 }
 
 interface PlotBodyProps {
-  kind: PlotKind
+  panel: Panel
   numericColumns: string[]
+  onSettingsChange: SettingsChange
 }
 
-/** Parallel coordinates and SPLOM choose their own columns; other plots use all numeric columns */
-function PlotBody({ kind, numericColumns }: PlotBodyProps) {
-  const [selected, setSelected] = useState<string[]>(() =>
-    kind === 'splom' ? numericColumns.slice(0, SPLOM_DEFAULT_DIMENSIONS) : numericColumns
-  )
+/**
+ * Each panel reads its own axes and dimensions from its settings. A new panel
+ * starts from the global axes, and from the first columns for SPLOM or all columns for the others.
+ */
+function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
+  const globalXAxis = useVisualizationStore((state) => state.xAxis)
+  const globalYAxis = useVisualizationStore((state) => state.yAxis)
 
-  switch (kind) {
+  const axes = panelAxes(panel.settings, { xAxis: globalXAxis, yAxis: globalYAxis }, numericColumns)
+  const defaultDimensions =
+    panel.kind === 'splom' ? numericColumns.slice(0, SPLOM_DEFAULT_DIMENSIONS) : numericColumns
+  const dimensions = panelDimensions(panel.settings, defaultDimensions, numericColumns)
+  const handleDimensionsChange = (next: string[]) => onSettingsChange({ dimensions: next })
+
+  switch (panel.kind) {
     case 'scatterplot':
       return (
         <>
-          <ScatterplotControls />
-          <Scatterplot />
+          <ScatterplotControls
+            xAxis={axes.xAxis}
+            yAxis={axes.yAxis}
+            onXAxisChange={(column) => onSettingsChange({ xAxis: column })}
+            onYAxisChange={(column) => onSettingsChange({ yAxis: column })}
+          />
+          <Scatterplot xAxis={axes.xAxis} yAxis={axes.yAxis} />
         </>
       )
     case 'parallel':
       return (
         <>
-          <ParallelCoordinatesControls selectedDimensions={selected} onDimensionsChange={setSelected} />
-          <ParallelCoordinates dimensions={selected} />
+          <ParallelCoordinatesControls selectedDimensions={dimensions} onDimensionsChange={handleDimensionsChange} />
+          <ParallelCoordinates dimensions={dimensions} />
         </>
       )
     case 'splom':
       return (
         <>
-          <ParallelCoordinatesControls selectedDimensions={selected} onDimensionsChange={setSelected} />
-          <SPLOM dimensions={selected} />
+          <ParallelCoordinatesControls selectedDimensions={dimensions} onDimensionsChange={handleDimensionsChange} />
+          <SPLOM dimensions={dimensions} />
         </>
       )
     case 'pca':
@@ -71,7 +91,7 @@ function PlotBody({ kind, numericColumns }: PlotBodyProps) {
   }
 }
 
-export function PanelCard({ panel, numericColumns, onRemove }: PanelCardProps) {
+export function PanelCard({ panel, numericColumns, onSettingsChange, onRemove }: PanelCardProps) {
   const bodyRef = useRef<HTMLDivElement>(null)
 
   return (
@@ -90,7 +110,7 @@ export function PanelCard({ panel, numericColumns, onRemove }: PanelCardProps) {
         </div>
       </div>
       <div ref={bodyRef} className="flex-1 overflow-auto p-3">
-        <PlotBody kind={panel.kind} numericColumns={numericColumns} />
+        <PlotBody panel={panel} numericColumns={numericColumns} onSettingsChange={onSettingsChange} />
       </div>
     </div>
   )

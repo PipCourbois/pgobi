@@ -10,7 +10,6 @@
 
 import { useRef, useMemo, useState } from 'react'
 import { useDatasetStore } from '../../stores/datasetStore'
-import { useVisualizationStore } from '../../stores/visualizationStore'
 import { useEncodingStore } from '../../stores/encodingStore'
 import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
 import { useD3Scatterplot } from '../../hooks/useD3Scatterplot'
@@ -21,11 +20,15 @@ import type { TooltipState } from '../../lib/d3/tooltip'
 import { Tooltip } from './Tooltip'
 
 interface ScatterplotProps {
+  xAxis: string | null
+  yAxis: string | null
   width?: number
   height?: number
 }
 
 export function Scatterplot({
+  xAxis,
+  yAxis,
   width = 800,
   height = 600,
 }: ScatterplotProps) {
@@ -33,7 +36,6 @@ export function Scatterplot({
   const preview = useDatasetStore((state) => state.preview)
   const fullRows = useFullRows()
   const encoded = useEncodedPoints()
-  const { xAxis, yAxis } = useVisualizationStore()
   const colorEncoding = useEncodingStore((state) => state.encodings.colorBy)
   const sizeEncoding = useEncodingStore((state) => state.encodings.sizeBy)
   const { brushedPointIds, brushStyles, handleBrushEnd } = useEmbeddingBrush()
