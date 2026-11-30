@@ -41,14 +41,15 @@ npm run dev
 
 ## Current Status
 
-**Phase**: ✅ **PHASE 1 COMPLETE** + **PHASE 3 IN PROGRESS**
+**Phase**: ✅ **PHASES 1–3 COMPLETE** + **PHASE 4 IN PROGRESS** + **WORKSPACE IN PROGRESS**
 
 | Phase | Status | Progress |
 |-------|--------|----------|
 | Phase 1: Foundation & MVP | ✅ Complete | 100% |
 | Phase 2: Basic Scatterplot | ✅ Complete | 100% |
 | Phase 3: Linked Visualizations | ✅ Complete | 100% |
-| Phase 4: Projection & Tour Tools | 🏗️ In Progress | Grand tour, PCA, t-SNE and UMAP done |
+| Phase 4: Projection & Tour Tools | 🏗️ In Progress | Grand tour, PCA, t-SNE, UMAP, brushing done; guided tours to do |
+| Workspace: pages & free-form panels | 🏗️ In Progress | Tabs, drag/resize, per-tab pages, cross-tab sync done; per-panel settings to do |
 | Phase 5: Advanced Features & Polish | ⏳ Pending | 0% |
 
 **Last Updated**: 2026-11-29 (full roadmap: `docs/ROADMAP.md`)
@@ -164,8 +165,10 @@ pgobi/
 - ✅ **Scatterplot matrices (SPLOM)** - Grid of pairwise plots
 - ✅ **Linked brushing** - Selection syncs across all visualizations
 - ✅ **Color and size encoding** - Categorical and numeric mappings
-- ⏳ Grand tour (automated projection exploration) - _Planned Phase 4_
-- ⏳ PCA and dimensionality reduction - _Planned Phase 4_
+- ✅ Grand tour (automated projection exploration, MVP) - Phase 4
+- ✅ PCA, t-SNE and UMAP projections - Phase 4
+- ✅ Brushing shared across every plot, including projections
+- ✅ Workspace: pages and free-form panels, saved layout, one browser tab per page with cross-tab sync
 
 ### Modern Additions (Implemented)
 - ✅ **Web-based** - No installation required, runs in browser
@@ -280,20 +283,15 @@ Before stopping work:
 
 ## Next Steps
 
-**Immediate (Complete Phase 3 - see `docs/ROADMAP.md`)**:
-1. Wire SPLOM tooltips (`onTooltipChange` in `splom.ts` / `SPLOM.tsx`)
-2. ✅ `GET /api/datasets/{id}/full` endpoint, tested with 10k+ rows (plots use all rows)
-3. ✅ PNG/SVG export for each plot
-4. ✅ Activity log UI (`ActivityLog.tsx`)
-5. Performance optimization for large datasets (>10k points)
-6. Write tests for visualization components
+**Immediate (Workspace - see `docs/ROADMAP.md`, "Workspace" section)**:
+1. Per-panel settings: each scatterplot gets its own X/Y axes; parallel coordinates and SPLOM save their column choices per panel (`frontend/src/components/workspace/PanelCard.tsx`, `lib/workspace.ts`)
+2. Browser-check brushing sync across tabs (not yet checked)
+3. Commit the workspace work
 
 **Phase 4: Projection & Tour Tools**:
-- Implement Grand Tour (automated 2D projection rotation)
-- Add PCA dimensionality reduction
-- Add t-SNE projection
-- Add UMAP projection
-- Projection speed controls
+- Grand tour: smooth the motion (frame timing, lighter drawing), direction control, show the current basis, 100+ dimension check
+- Guided tours (holes, central mass, LDA)
+- Projection method switcher (one panel, pick PCA, t-SNE or UMAP)
 - Tour path recording/playback
 
 **Phase 5: Advanced Features & Polish**:

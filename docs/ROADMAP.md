@@ -17,7 +17,7 @@
 | **Phase 1** | Foundation & Data Pipeline | ✅ Complete | 100% |
 | **Phase 2** | Basic Scatterplot with Brushing | ✅ Complete | 100% |
 | **Phase 3** | Linked Visualizations | ✅ Complete | 100% |
-| **Phase 4** | Projection & Tour Tools | 🏗️ In Progress | Grand tour, PCA, t-SNE and UMAP done |
+| **Phase 4** | Projection & Tour Tools | 🏗️ In Progress | Grand tour, PCA, t-SNE, UMAP, brushing done; guided tours and method switcher to do |
 | **Phase 5** | Advanced Features | ⏳ Planned | 0% |
 | **Phase 6** | Production & Polish | ⏳ Planned | 0% |
 
@@ -105,10 +105,13 @@ frontend/src/components/activity/ActivityLog.tsx  # Activity log UI
 - ✅ **t-SNE:** `GET /api/datasets/{id}/tsne`, with a perplexity slider and final KL cost. 28 s for 10k rows on synthetic data, close to the 30 s target.
 - ✅ **UMAP:** `GET /api/datasets/{id}/umap`, with neighbour and min-distance dropdowns. Uses `umap-learn` 0.5.5 (in requirements). A background warm-up at server start compiles UMAP, so the first request on 10k rows takes about 10 s (was about 36 s).
 - ✅ **Controls:** t-SNE perplexity and UMAP neighbours/min-distance are dropdowns, not sliders, so each choice runs once. Sliders started a run for every tick.
-- ⏳ **Tour extras:** direction control, showing the current basis, brushing during the tour, a 100+ dimension check, and smoothing the motion.
-- ⏳ **Guided tours** (holes, central mass, LDA) after UMAP.
-- **Known gaps:** no switcher between projection methods yet; projection results are not cached on the server (Phase 6).
-- **Tests at this point:** backend 23 passing, frontend 34 passing.
+- ✅ **Brushing in projections:** PCA, t-SNE, UMAP and the grand tour all brush and highlight the same rows as the other views.
+- ⏳ **Tour extras:** direction control, showing the current basis, a 100+ dimension check, and smoothing the motion.
+- ⏳ **Guided tours** (holes, central mass, LDA).
+- ⏳ **Projection method switcher** (one panel, pick PCA, t-SNE or UMAP).
+- ✅ **Workspace (pages and free-form panels):** tabs, drag-and-resize panels, saved layout, one browser tab per page, and cross-tab sync. Per-panel settings are still to do (see the Workspace section below).
+- **Known gaps:** projection results are not cached on the server (Phase 6); the grand tour's motion is still a little jumpy.
+- **Tests at this point:** backend 31 passing, frontend 64 passing.
 
 ### Approach (decided)
 
@@ -240,6 +243,7 @@ frontend/src/stores/projectionStore.ts            # Projection state
 2. ✅ Page tabs and free-form panel layout (drag and resize), saved in the browser (`WorkspaceView`, `PanelCard`, `workspaceStore`). Built with `react-grid-layout` 1.4.4. Browser-checked: tabs, seven standard panels, headers.
 2b. ✅ Pages in browser tabs: each page has an address (`?page=<id>`), an "Open in new tab" button, and the stores sync across tabs of the same browser profile (`storageSync`, `pageLink`). Browser-checked: a second tab opened from the address shows the page, and an added plot appears in both tabs. Brushing sync is wired the same way but not browser-checked yet.
 3. ⏳ Move each plot off the shared axis state, so it takes its settings from its panel. Not done yet: the scatterplot still uses the shared X/Y axes, and parallel/SPLOM column choices are not saved per panel.
+   - **Colour by (categorical) and size by (numeric)** go here as per-panel settings. Today they exist only in the scatterplot panel's controls, and the other point plots (parallel coordinates, SPLOM, PCA, t-SNE, UMAP, grand tour) cannot use them. Each panel gets its own Colour by and Size by, applied to every point plot, and the choices are saved with the panel.
 4. Verify linking across pages and panels; update docs.
 
 ## Phase 5: Advanced Features
