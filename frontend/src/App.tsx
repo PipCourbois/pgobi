@@ -25,6 +25,7 @@ import { ParallelCoordinates } from './components/visualizations/ParallelCoordin
 import { ParallelCoordinatesControls } from './components/visualizations/ParallelCoordinatesControls'
 import { SPLOM } from './components/visualizations/SPLOM'
 import { ExportButtons } from './components/common/ExportButtons'
+import { ActivityLog } from './components/common/ActivityLog'
 
 function App() {
   const { currentDatasetId, metadata, preview, clearDataset } = useDatasetStore()
@@ -201,6 +202,11 @@ function App() {
             )}
           </div>
         )}
+
+        {/* Activity log - always visible, newest events first */}
+        <div className="mt-8">
+          <ActivityLog />
+        </div>
       </main>
     </div>
   )

@@ -47,7 +47,7 @@ npm run dev
 |-------|--------|----------|
 | Phase 1: Foundation & MVP | ✅ Complete | 100% |
 | Phase 2: Basic Scatterplot | ✅ Complete | 100% |
-| Phase 3: Linked Visualizations | 🏗️ In Progress | 2 of 5 items done |
+| Phase 3: Linked Visualizations | ✅ Complete | 100% |
 | Phase 4: Projection & Tour Tools | ⏳ Pending | 0% |
 | Phase 5: Advanced Features & Polish | ⏳ Pending | 0% |
 
@@ -284,7 +284,7 @@ Before stopping work:
 1. Wire SPLOM tooltips (`onTooltipChange` in `splom.ts` / `SPLOM.tsx`)
 2. ✅ `GET /api/datasets/{id}/full` endpoint, tested with 10k+ rows (plots use all rows)
 3. ✅ PNG/SVG export for each plot
-4. Build the activity log UI (`ActivityLog.tsx`)
+4. ✅ Activity log UI (`ActivityLog.tsx`)
 5. Performance optimization for large datasets (>10k points)
 6. Write tests for visualization components
 

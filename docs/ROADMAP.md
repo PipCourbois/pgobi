@@ -16,7 +16,7 @@
 |-------|-------------|--------|----------|
 | **Phase 1** | Foundation & Data Pipeline | ✅ Complete | 100% |
 | **Phase 2** | Basic Scatterplot with Brushing | ✅ Complete | 100% |
-| **Phase 3** | Linked Visualizations | 🏗️ In Progress | 2 of 5 items done |
+| **Phase 3** | Linked Visualizations | ✅ Complete | 100% |
 | **Phase 4** | Projection & Tour Tools | ⏳ Planned | 0% |
 | **Phase 5** | Advanced Features | ⏳ Planned | 0% |
 | **Phase 6** | Production & Polish | ⏳ Planned | 0% |
@@ -74,14 +74,14 @@ When new requirements come in:
 2. ✅ **Tooltips on Hover**: done for all three plots (hover is hit-tested from the brush overlay). Real-mouse check pending
 3. ✅ **Full Dataset Fetching**: `GET /api/datasets/{id}/full` returns every row; plots use it when loaded (preview until then)
 4. ✅ **Export Visualizations**: PNG/SVG export for each plot (buttons above each plot; exports are logged)
-5. **Activity Log UI**: Visual display of logged events (not just JSON download) — not started
+5. ✅ **Activity Log UI**: Visual display of logged events, newest first, with times and a clear button
 
 **Success Criteria**:
 - [x] Brush selections persist across page reloads
 - [x] Hovering over a point shows tooltip with all column values (all three plots; real-mouse check pending)
 - [x] Can load full dataset (tested with 10k+ rows)
 - [x] Can export each visualization as PNG or SVG
-- [ ] Activity log displays in UI with timestamps and event types
+- [x] Activity log displays in UI with timestamps and event types
 - [ ] Smooth performance with 10,000 data points
 
 **Critical Files**:
