@@ -33,6 +33,7 @@ import {
 } from '../../lib/tour/grandTour'
 import { scoreProjection, type TourIndex } from '../../lib/tour/indices'
 import { TourBasisTable } from './TourBasisTable'
+import { IndexHistory } from './IndexHistory'
 import type { RowData } from '../../types/dataset'
 
 const SIZE = 500
@@ -42,6 +43,8 @@ const MIN_SPEED = 0.002
 const MAX_SPEED = 0.05
 const MIN_DIMENSIONS = 3
 const BASIS_REFRESH_MS = 250
+/** Readings kept for the index chart: about 75 seconds at the refresh rate */
+const INDEX_HISTORY_LENGTH = 300
 
 type TourDirection = 'forward' | 'backward'
 /** Random tours pick random targets; guided tours climb toward views the index likes */
@@ -90,6 +93,7 @@ export function TourPlot({ dimensions }: TourPlotProps) {
   const basisRef = useRef<Frame | null>(null)
   const [score, setScore] = useState<number | null>(null)
   const scoreRef = useRef<number | null>(null)
+  const [history, setHistory] = useState<number[]>([])
   const { brushedPointIds, brushStyles, handleBrushEnd } = useEmbeddingBrush()
   const encoded = useEncodedPoints()
 
@@ -145,11 +149,20 @@ export function TourPlot({ dimensions }: TourPlotProps) {
   // Refresh the basis table and index value a few times a second, not on every frame
   useEffect(() => {
     const timerId = window.setInterval(() => {
+      const latest = scoreRef.current
       setBasis(basisRef.current)
-      setScore(scoreRef.current)
+      setScore(latest)
+      if (latest !== null) {
+        setHistory((previous) => [...previous, latest].slice(-INDEX_HISTORY_LENGTH))
+      }
     }, BASIS_REFRESH_MS)
     return () => window.clearInterval(timerId)
   }, [])
+
+  // Readings from one index are not comparable with another, so the chart starts again
+  useEffect(() => {
+    setHistory([])
+  }, [index, activeClassColumn])
 
   // Brush or encoding changes recolour the points without restarting the tour
   useEffect(() => {
@@ -312,6 +325,9 @@ export function TourPlot({ dimensions }: TourPlotProps) {
         <span className="tabular-nums text-gray-700">
           Index value: {score === null ? '—' : score.toFixed(3)}
         </span>
+      </div>
+      <div className="mb-2">
+        <IndexHistory values={history} />
       </div>
       <div className="flex items-start gap-4">
         <svg

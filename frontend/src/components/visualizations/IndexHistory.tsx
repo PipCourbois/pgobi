@@ -1,0 +1,42 @@
+/**
+ * IndexHistory
+ *
+ * A small line chart of the guided tour's index value over recent time, so the user can
+ * see whether the tour is climbing, levelling off, or wandering.
+ */
+
+interface IndexHistoryProps {
+  values: number[]
+}
+
+const WIDTH = 300
+const HEIGHT = 60
+const PADDING = 4
+
+export function IndexHistory({ values }: IndexHistoryProps) {
+  if (values.length < 2) {
+    return <p className="text-xs text-gray-500">The index history appears as the tour runs.</p>
+  }
+
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const span = max - min || 1
+
+  const x = (i: number) => PADDING + (i / (values.length - 1)) * (WIDTH - 2 * PADDING)
+  const y = (value: number) => HEIGHT - PADDING - ((value - min) / span) * (HEIGHT - 2 * PADDING)
+  const path = values
+    .map((value, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(value).toFixed(1)}`)
+    .join(' ')
+
+  return (
+    <svg
+      width={WIDTH}
+      height={HEIGHT}
+      role="img"
+      aria-label="Index value over time"
+      className="bg-white border border-gray-200 rounded"
+    >
+      <path d={path} fill="none" stroke="#2563eb" strokeWidth={1.5} />
+    </svg>
+  )
+}

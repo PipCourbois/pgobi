@@ -182,7 +182,7 @@ frontend/src/stores/tourStore.ts        # Tour state (playing, speed, basis)
 - [ ] Can select pursuit index (holes, central mass, LDA)
 - [ ] Tour converges to interesting projections
 - [ ] Can save interesting views and return to them
-- [ ] Display shows pursuit index value over time
+- [x] Display shows pursuit index value over time (live readout, and a chart of the last ~75 s that restarts when the index or class column changes; browser-checked 2026-11-30)
 
 ---
 
