@@ -16,6 +16,7 @@ export type PlotKind =
   | 'tour'
   | 'projection'
   | 'histogram'
+  | 'density'
 
 export interface PanelLayout {
   x: number

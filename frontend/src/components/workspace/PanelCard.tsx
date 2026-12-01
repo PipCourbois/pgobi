@@ -14,6 +14,8 @@ import { MAX_MATRIX_DIMENSIONS, limitDimensions } from '../../lib/dimensionSugge
 import { parseSavedViews } from '../../lib/tour/savedViews'
 import { histogramSettingsOf } from '../../lib/distribution'
 import { Histogram } from '../visualizations/Histogram'
+import { DensityPlot } from '../visualizations/DensityPlot'
+import { densitySettingsOf } from '../../lib/density'
 import {
   PROJECTION_METHODS,
   PROJECTION_METHOD_LABELS,
@@ -176,6 +178,18 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
           numericColumns={numericColumns}
           onColumnChange={(column) => onSettingsChange({ column })}
           onBinsChange={(bins) => onSettingsChange({ bins })}
+        />
+      )
+    }
+    case 'density': {
+      const densitySettings = densitySettingsOf(panel.settings, numericColumns)
+      return (
+        <DensityPlot
+          column={densitySettings.column}
+          bandwidthFactor={densitySettings.bandwidthFactor}
+          numericColumns={numericColumns}
+          onColumnChange={(column) => onSettingsChange({ column })}
+          onBandwidthFactorChange={(bandwidthFactor) => onSettingsChange({ bandwidthFactor })}
         />
       )
     }
