@@ -1,5 +1,15 @@
 import { describe, it, expect } from 'vitest'
-import { boxSummary, quantileSorted } from './boxStats'
+import { boxSummary, quantileSorted, standardize } from './boxStats'
+
+describe('standardize', () => {
+  it('gives mean 0 and spread 1, keeping missing values missing', () => {
+    const z = standardize([1, 2, 3, Number.NaN])
+
+    expect(z[0] + z[1] + z[2]).toBeCloseTo(0, 9)
+    expect(Math.sqrt((z[0] ** 2 + z[1] ** 2 + z[2] ** 2) / 3)).toBeCloseTo(1, 9)
+    expect(Number.isNaN(z[3])).toBe(true)
+  })
+})
 
 describe('quantileSorted', () => {
   it('interpolates between sorted values', () => {

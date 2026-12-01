@@ -24,6 +24,15 @@ export function quantileSorted(sorted: number[], p: number): number {
   return sorted[below] + (sorted[above] - sorted[below]) * (position - below)
 }
 
+/** Each value in units of its column's standard deviation, from its column's mean. Missing values stay missing. */
+export function standardize(values: number[]): number[] {
+  const finite = values.filter(Number.isFinite)
+  if (finite.length === 0) return values.map(() => Number.NaN)
+  const mean = finite.reduce((sum, value) => sum + value, 0) / finite.length
+  const spread = Math.sqrt(finite.reduce((sum, value) => sum + (value - mean) ** 2, 0) / finite.length) || 1
+  return values.map((value) => (value - mean) / spread)
+}
+
 /** The box summary of the finite values. Null when there are none. */
 export function boxSummary(values: number[]): BoxSummary | null {
   const sorted = values.filter(Number.isFinite).sort((a, b) => a - b)

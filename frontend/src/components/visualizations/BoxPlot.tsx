@@ -11,7 +11,7 @@ import { useMemo } from 'react'
 import { useDatasetStore } from '../../stores/datasetStore'
 import { useFullRows } from '../../hooks/useFullRows'
 import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
-import { boxSummary } from '../../lib/boxStats'
+import { boxSummary, standardize } from '../../lib/boxStats'
 
 const WIDTH = 480
 const ROW_HEIGHT = 36
@@ -26,15 +26,6 @@ const AXIS_LIMIT = 4
 
 interface BoxPlotProps {
   dimensions: string[]
-}
-
-/** Each value in units of its column's standard deviation, from its column's mean */
-function standardize(values: number[]): number[] {
-  const finite = values.filter(Number.isFinite)
-  if (finite.length === 0) return values.map(() => Number.NaN)
-  const mean = finite.reduce((sum, value) => sum + value, 0) / finite.length
-  const spread = Math.sqrt(finite.reduce((sum, value) => sum + (value - mean) ** 2, 0) / finite.length) || 1
-  return values.map((value) => (value - mean) / spread)
 }
 
 export function BoxPlot({ dimensions }: BoxPlotProps) {

@@ -16,6 +16,7 @@ export const PLOT_LABELS: Record<PlotKind, string> = {
   histogram: 'Histogram',
   density: 'Density',
   box: 'Box plot',
+  violin: 'Violin plot',
 }
 
 export const PLOT_KINDS: PlotKind[] = [
@@ -30,6 +31,7 @@ export const PLOT_KINDS: PlotKind[] = [
   'histogram',
   'density',
   'box',
+  'violin',
 ]
 
 /** Default size of a newly added panel, in grid units (12 columns wide) */

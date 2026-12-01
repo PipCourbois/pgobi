@@ -18,6 +18,7 @@ export type PlotKind =
   | 'histogram'
   | 'density'
   | 'box'
+  | 'violin'
 
 export interface PanelLayout {
   x: number

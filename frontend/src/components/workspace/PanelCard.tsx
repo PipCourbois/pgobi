@@ -16,6 +16,7 @@ import { histogramSettingsOf } from '../../lib/distribution'
 import { Histogram } from '../visualizations/Histogram'
 import { DensityPlot } from '../visualizations/DensityPlot'
 import { BoxPlot } from '../visualizations/BoxPlot'
+import { ViolinPlot } from '../visualizations/ViolinPlot'
 import { densitySettingsOf } from '../../lib/density'
 import {
   PROJECTION_METHODS,
@@ -199,6 +200,13 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
         <>
           {dimensionControls}
           <BoxPlot dimensions={dimensions} />
+        </>
+      )
+    case 'violin':
+      return (
+        <>
+          {dimensionControls}
+          <ViolinPlot dimensions={dimensions} />
         </>
       )
     case 'tour':
