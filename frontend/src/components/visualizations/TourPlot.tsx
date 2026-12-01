@@ -36,6 +36,8 @@ import { scoreProjection, type TourIndex } from '../../lib/tour/indices'
 import { TourBasisTable } from './TourBasisTable'
 import { IndexHistory } from './IndexHistory'
 import { SavedViews } from './SavedViews'
+import { PathControls } from './PathControls'
+import { appendPathSample, frameAtPlayhead, SAMPLE_INTERVAL_MS } from '../../lib/tour/pathPlayback'
 import { nextViewName, viewMatches, type SavedView } from '../../lib/tour/savedViews'
 import type { RowData } from '../../types/dataset'
 
@@ -102,6 +104,14 @@ export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProp
   const [history, setHistory] = useState<number[]>([])
   // A view to place on the next animation frame, set by "Show"
   const restoreRef = useRef<Frame | null>(null)
+  // Path recording: frames sampled from the live tour, and the playback clock while a path plays
+  const [recording, setRecording] = useState(false)
+  const [pathPlaying, setPathPlaying] = useState(false)
+  const [pathLength, setPathLength] = useState(0)
+  const recordingRef = useRef(false)
+  const recordClockRef = useRef(0)
+  const pathRef = useRef<Frame[]>([])
+  const pathPlaybackRef = useRef<{ elapsedMs: number } | null>(null)
   const { brushedPointIds, brushStyles, handleBrushEnd } = useEmbeddingBrush()
   const encoded = useEncodedPoints()
 
@@ -160,6 +170,7 @@ export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProp
       const latest = scoreRef.current
       setBasis(basisRef.current)
       setScore(latest)
+      setPathLength(pathRef.current.length)
       if (latest !== null) {
         setHistory((previous) => [...previous, latest].slice(-INDEX_HISTORY_LENGTH))
       }
@@ -207,29 +218,57 @@ export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProp
     let tour: TourState = createTour(dimensions.length, random)
     let frameId = 0
     let lastTime: number | null = null
+    // A path belongs to the columns it was recorded from, so new columns start with no path
+    pathRef.current = []
+    pathPlaybackRef.current = null
+    recordingRef.current = false
+    setRecording(false)
+    setPathPlaying(false)
 
     // The step follows the real time between frames, so the pace does not depend on the screen's refresh rate.
     // Paused frames still update lastTime, so resuming does not jump.
     const draw = (time: number) => {
       const elapsed = lastTime === null ? REFERENCE_FRAME_MS : time - lastTime
       lastTime = time
-      // A restored view is placed even when paused; otherwise the tour moves only while playing
-      let moved = false
+      // A restored view is placed even when paused; a playing path replaces the live tour;
+      // otherwise the tour moves only while playing
+      let shown: Frame | null = null
       if (restoreRef.current !== null) {
         tour = jumpTour(tour, restoreRef.current)
         restoreRef.current = null
-        moved = true
+        shown = tour.current
+      } else if (pathPlaybackRef.current !== null) {
+        pathPlaybackRef.current.elapsedMs += elapsed
+        const playhead = frameAtPlayhead(pathRef.current, pathPlaybackRef.current.elapsedMs)
+        shown = playhead.frame
+        if (playhead.finished) {
+          if (playhead.frame !== null) tour = jumpTour(tour, playhead.frame)
+          pathPlaybackRef.current = null
+          setPathPlaying(false)
+        }
       } else if (playingRef.current) {
         const step = stepForElapsed(speedRef.current, elapsed)
         tour =
           directionRef.current === 'forward'
             ? advanceTour(tour, step, random, modeRef.current === 'guided' ? chooseGuided : undefined)
             : rewindTour(tour, step)
-        moved = true
+        shown = tour.current
+        if (recordingRef.current) {
+          recordClockRef.current += elapsed
+          if (recordClockRef.current >= SAMPLE_INTERVAL_MS) {
+            recordClockRef.current -= SAMPLE_INTERVAL_MS
+            const appended = appendPathSample(pathRef.current, tour.current)
+            pathRef.current = appended.path
+            if (appended.full) {
+              recordingRef.current = false
+              setRecording(false)
+            }
+          }
+        }
       }
-      if (moved) {
-        basisRef.current = tour.current
-        const projected = projectPoints(points, tour.current)
+      if (shown !== null) {
+        basisRef.current = shown
+        const projected = projectPoints(points, shown)
         scoreRef.current = scoreProjection(indexRef.current, projected, labelsRef.current)
         circles.each(function (_, i) {
           placeMarker(this, scale(projected[i][0]), scale(projected[i][1]))
@@ -245,6 +284,33 @@ export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProp
       svg.selectAll('*').remove()
     }
   }, [points, dimensions])
+
+  const toggleRecording = () => {
+    if (recordingRef.current) {
+      recordingRef.current = false
+      setRecording(false)
+      return
+    }
+    if (pathPlaybackRef.current !== null) return
+    // A new recording replaces the old path, and the tour must be moving to record
+    pathRef.current = []
+    recordClockRef.current = 0
+    recordingRef.current = true
+    setRecording(true)
+    setPlaying(true)
+  }
+
+  const playPath = () => {
+    if (pathRef.current.length === 0 || recordingRef.current) return
+    pathPlaybackRef.current = { elapsedMs: 0 }
+    setPathPlaying(true)
+  }
+
+  // Stopping returns to the live tour, which resumes from where it was
+  const stopPath = () => {
+    pathPlaybackRef.current = null
+    setPathPlaying(false)
+  }
 
   const saveView = () => {
     const frame = basisRef.current
@@ -365,6 +431,14 @@ export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProp
       <div className="mb-2">
         <IndexHistory values={history} />
       </div>
+      <PathControls
+        recording={recording}
+        playing={pathPlaying}
+        samples={pathLength}
+        onToggleRecording={toggleRecording}
+        onPlay={playPath}
+        onStop={stopPath}
+      />
       <SavedViews
         views={views}
         canSave={basis !== null && onViewsChange !== undefined}
