@@ -6,6 +6,7 @@
 
 import type { TooltipState } from '../lib/d3/tooltip'
 import type { BrushStyle } from '../lib/brushes'
+import type { BrushCombine, BrushShape } from '../lib/brushModes'
 
 /**
  * Axis configuration
@@ -65,6 +66,9 @@ export interface ScatterplotConfig {
   brushedPointIds?: number[] // Indices of brushed points for highlighting
   brushStyles?: Map<number, BrushStyle> // The brush style of each brushed row
   onBrushEnd?: (selectedIndices: number[]) => void // Callback when brush selection changes
+  brushShape?: BrushShape // rectangle (default), lasso or polygon
+  brushCombine?: BrushCombine // add (default) or remove the selection from the brushes
+  onRemove?: (selectedIndices: number[]) => void // Callback for a removing selection
   onTooltipChange?: (state: TooltipState) => void // Callback when tooltip state changes
 }
 
@@ -97,8 +101,12 @@ export interface VisualizationState {
 
   // Brush selection
   brushedPointIds: number[]
+  brushShape: BrushShape // how the scatterplot draws a selection
+  brushCombine: BrushCombine // whether a selection adds to or removes from the brushes
 
   // Actions
+  setBrushShape: (shape: BrushShape) => void
+  setBrushCombine: (combine: BrushCombine) => void
   setXAxis: (column: string | null) => void
   setYAxis: (column: string | null) => void
   setColorEncoding: (column: string | null) => void

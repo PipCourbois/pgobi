@@ -1,5 +1,17 @@
 import { describe, it, expect } from 'vitest'
-import { correlationColour, correlationCsv, correlationMatrix, orderByStrength } from './correlationMatrix'
+import { correlationColour, correlationCsv, correlationMatrix, meetsThreshold, orderByStrength } from './correlationMatrix'
+
+describe('meetsThreshold', () => {
+  it('compares absolute values, so strong negative correlations count', () => {
+    expect(meetsThreshold(-0.8, 0.5)).toBe(true)
+    expect(meetsThreshold(0.3, 0.5)).toBe(false)
+    expect(meetsThreshold(0.5, 0.5)).toBe(true)
+  })
+
+  it('never passes a missing correlation', () => {
+    expect(meetsThreshold(Number.NaN, 0)).toBe(false)
+  })
+})
 
 describe('correlationMatrix', () => {
   it('has 1 on the diagonal and is symmetric', () => {

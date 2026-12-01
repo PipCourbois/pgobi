@@ -39,6 +39,12 @@ export const useVisualizationStore = create<VisualizationState>()(
   // Brushed (selected) point indices
   brushedPointIds: [],
 
+  // Brush shape and how it combines with existing brushes; both are choices the user keeps
+  brushShape: 'rectangle',
+  brushCombine: 'add',
+  setBrushShape: (shape) => set({ brushShape: shape }),
+  setBrushCombine: (combine) => set({ brushCombine: combine }),
+
   // Actions
   setXAxis: (column) => set({ xAxis: column }),
   setYAxis: (column) => set({ yAxis: column }),

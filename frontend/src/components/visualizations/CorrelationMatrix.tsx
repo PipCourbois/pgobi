@@ -10,7 +10,7 @@
 import { useMemo, useState } from 'react'
 import { useDatasetStore } from '../../stores/datasetStore'
 import { useFullRows } from '../../hooks/useFullRows'
-import { correlationColour, correlationCsv, correlationMatrix, orderByStrength } from '../../lib/correlationMatrix'
+import { correlationColour, correlationCsv, correlationMatrix, meetsThreshold, orderByStrength } from '../../lib/correlationMatrix'
 import { Scatterplot } from './Scatterplot'
 
 const CELL = 40
@@ -27,6 +27,8 @@ export function CorrelationMatrix({ dimensions }: CorrelationMatrixProps) {
   const preview = useDatasetStore((state) => state.preview)
   const fullRows = useFullRows()
   const [sortByStrength, setSortByStrength] = useState(false)
+  // Cells weaker than this are greyed out; 0 shows everything
+  const [threshold, setThreshold] = useState(0)
   const [pair, setPair] = useState<{ row: number; column: number } | null>(null)
 
   const rows = useMemo(
@@ -85,6 +87,18 @@ export function CorrelationMatrix({ dimensions }: CorrelationMatrixProps) {
         <button type="button" onClick={exportCsv} className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100">
           Export CSV
         </button>
+        <label className="flex items-center gap-2">
+          |r| at least
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={threshold}
+            onChange={(event) => setThreshold(Number(event.target.value))}
+          />
+          <span className="tabular-nums w-10">{threshold.toFixed(2)}</span>
+        </label>
         <span className="text-xs text-gray-500">Click a cell to plot that pair. Red is positive, blue is negative.</span>
       </div>
       <svg width={LABEL_WIDTH + size} height={LABEL_HEIGHT + size} role="img" aria-label="Correlation matrix" className="max-w-full">
@@ -107,6 +121,7 @@ export function CorrelationMatrix({ dimensions }: CorrelationMatrixProps) {
               {order.map((colIndex, c) => {
                 const value = matrix[rowIndex][colIndex]
                 const selected = pair !== null && pair.row === r && pair.column === c
+                const shown = r === c || meetsThreshold(value, threshold)
                 return (
                   <g
                     key={`${r}-${c}`}
@@ -118,7 +133,7 @@ export function CorrelationMatrix({ dimensions }: CorrelationMatrixProps) {
                       y={r * CELL}
                       width={CELL}
                       height={CELL}
-                      fill={correlationColour(value)}
+                      fill={shown ? correlationColour(value) : '#f3f4f6'}
                       stroke={selected ? '#111827' : '#ffffff'}
                       strokeWidth={selected ? 2 : 1}
                     />
@@ -129,7 +144,7 @@ export function CorrelationMatrix({ dimensions }: CorrelationMatrixProps) {
                       textAnchor="middle"
                       fill="#111827"
                     >
-                      {value.toFixed(2)}
+                      {shown ? value.toFixed(2) : ''}
                     </text>
                   </g>
                 )

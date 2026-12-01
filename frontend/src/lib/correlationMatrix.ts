@@ -31,6 +31,11 @@ export function correlationColour(r: number): string {
   return `rgb(${fade},${fade},255)`
 }
 
+/** Whether a correlation is strong enough to show at this threshold (compared by absolute value) */
+export function meetsThreshold(r: number, threshold: number): boolean {
+  return Number.isFinite(r) && Math.abs(r) >= threshold
+}
+
 /** The matrix as CSV: a header row of column names, then one row per column */
 export function correlationCsv(names: string[], matrix: number[][]): string {
   const header = ['column', ...names].join(',')

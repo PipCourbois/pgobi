@@ -359,11 +359,12 @@ frontend/src/stores/visualizationStore.ts        # Brush mode state
 ```
 
 **Success Criteria**:
-- [ ] All brush modes work in scatterplot
-- [ ] Can switch brush modes via UI
-- [ ] Polygon brush closes on double-click
-- [ ] Lasso brush captures freehand path
-- [ ] Additive/subtractive modify existing brush
+- [x] All brush modes work in scatterplot (rectangle, lasso and polygon; browser-checked 2026-11-30: lasso 12 points, polygon 9 points)
+- [x] Can switch brush modes via UI (Selection shape and Selection mode buttons above the scatterplot)
+- [x] Polygon brush closes on double-click (polygon outline clears after the double-click; Escape cancels a shape in progress)
+- [x] Lasso brush captures freehand path (follows the mouse while held, closes on release)
+- [x] Additive/subtractive modify existing brush (Remove mode: the same polygon took its 9 points back out, count 0)
+- Not done: the angle brush (in the spec's list of types, not in its success criteria). Other plots keep the rectangle brush.
 
 ---
 
@@ -440,7 +441,7 @@ frontend/src/components/visualizations/CorrelationMatrix.tsx  # Heatmap
 - [x] Correlation matrix displays for all numeric columns (Correlation matrix panel; up to 24 columns, computed in the browser rather than on the server)
 - [x] Clicking cell opens scatterplot of that pair (the pair's scatterplot appears under the matrix with its r value; browser-checked 2026-11-30)
 - [x] Can sort by correlation strength (strongest absolute correlation first; browser-checked)
-- [ ] Can filter by correlation threshold (e.g., |r| > 0.5)
+- [x] Can filter by correlation threshold (e.g., |r| > 0.5): a |r| slider greys out weaker cells and hides their values, keeping the grid in place; the diagonal always shows. Browser-checked 2026-11-30 (threshold 0.5 greys all six off-diagonal cells on species).
 - [x] Export correlation table as CSV (Export CSV button; the file itself not yet opened in a spreadsheet)
 
 ## Phase 6: Production & Polish

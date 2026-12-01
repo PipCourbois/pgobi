@@ -11,6 +11,7 @@
 import { useRef, useMemo, useState } from 'react'
 import { useDatasetStore } from '../../stores/datasetStore'
 import { useEncodingStore } from '../../stores/encodingStore'
+import { useVisualizationStore } from '../../stores/visualizationStore'
 import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
 import { useD3Scatterplot } from '../../hooks/useD3Scatterplot'
 import { useFullRows } from '../../hooks/useFullRows'
@@ -38,7 +39,9 @@ export function Scatterplot({
   const encoded = useEncodedPoints()
   const colorEncoding = useEncodingStore((state) => state.encodings.colorBy)
   const sizeEncoding = useEncodingStore((state) => state.encodings.sizeBy)
-  const { brushedPointIds, brushStyles, handleBrushEnd } = useEmbeddingBrush()
+  const { brushedPointIds, brushStyles, handleBrushEnd, handleRemove } = useEmbeddingBrush()
+  const brushShape = useVisualizationStore((state) => state.brushShape)
+  const brushCombine = useVisualizationStore((state) => state.brushCombine)
 
   // Tooltip state
   const [tooltip, setTooltip] = useState<TooltipState>({
@@ -121,9 +124,12 @@ export function Scatterplot({
       brushedPointIds,
       brushStyles,
       onBrushEnd: handleBrushEnd,
+      brushShape,
+      brushCombine,
+      onRemove: handleRemove,
       onTooltipChange: setTooltip,
     }),
-    [width, height, xAxis, yAxis, colorEncoding, sizeEncoding, brushedPointIds, brushStyles, handleBrushEnd]
+    [width, height, xAxis, yAxis, colorEncoding, sizeEncoding, brushedPointIds, brushStyles, handleBrushEnd, brushShape, brushCombine, handleRemove]
   )
 
   // Use the D3 hook to render

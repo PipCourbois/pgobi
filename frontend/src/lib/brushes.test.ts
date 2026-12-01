@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { addBrush, resetBrushes, styleForRow, brushedRows, brushStylesByRow, DEFAULT_BRUSH_STYLE } from './brushes'
+import { addBrush, resetBrushes, removeRows, styleForRow, brushedRows, brushStylesByRow, DEFAULT_BRUSH_STYLE } from './brushes'
 
 const BLUE_STYLE = { colour: '#0000ff', shape: 'square' as const, filled: false }
 
@@ -73,5 +73,19 @@ describe('brushStylesByRow', () => {
 describe('DEFAULT_BRUSH_STYLE', () => {
   it('is orange, filled, circle', () => {
     expect(DEFAULT_BRUSH_STYLE).toEqual({ colour: '#f59e0b', shape: 'circle', filled: true })
+  })
+})
+
+describe('removeRows', () => {
+  it('takes the rows out of every brush and drops brushes left empty', () => {
+    const style = DEFAULT_BRUSH_STYLE
+    const brushes = [
+      { id: 'a', rows: [1, 2, 3], style },
+      { id: 'b', rows: [2], style },
+    ]
+
+    const result = removeRows(brushes, [2, 3])
+
+    expect(result.map((brush) => brush.rows)).toEqual([[1]])
   })
 })

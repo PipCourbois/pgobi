@@ -19,6 +19,7 @@ import { BoxPlot } from '../visualizations/BoxPlot'
 import { ViolinPlot } from '../visualizations/ViolinPlot'
 import { SmallMultiples } from '../visualizations/SmallMultiples'
 import { CorrelationMatrix } from '../visualizations/CorrelationMatrix'
+import { BrushModeSelector } from '../visualizations/BrushModeSelector'
 import { DEFAULT_MULTIPLE_COLUMNS, MAX_MULTIPLE_COLUMNS, multipleShapeOf } from '../../lib/smallMultiples'
 import { densitySettingsOf } from '../../lib/density'
 import {
@@ -116,6 +117,7 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
             onXAxisChange={(column) => onSettingsChange({ xAxis: column })}
             onYAxisChange={(column) => onSettingsChange({ yAxis: column })}
           />
+          <BrushModeSelector />
           <Scatterplot xAxis={axes.xAxis} yAxis={axes.yAxis} />
         </>
       )

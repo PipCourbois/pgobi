@@ -8,6 +8,7 @@
 import * as d3 from 'd3'
 import type { ScatterplotConfig, DataPoint } from '../../types/visualization'
 import { setupBrush } from './brushing'
+import { setupShapeBrush } from './shapeBrushing'
 import { attachNearestPointTooltip, createTooltipUpdater } from './tooltip'
 import { markerPath, placeMarker } from '../glyph'
 import { DEFAULT_BRUSH_STYLE } from '../brushes'
@@ -25,7 +26,21 @@ export function renderScatterplot(
   data: DataPoint[],
   config: ScatterplotConfig
 ): () => void {
-  const { width, height, margin, xAxis, yAxis, pointRadius, pointOpacity, brushedPointIds, onBrushEnd, onTooltipChange } = config
+  const {
+    width,
+    height,
+    margin,
+    xAxis,
+    yAxis,
+    pointRadius,
+    pointOpacity,
+    brushedPointIds,
+    onBrushEnd,
+    onTooltipChange,
+    brushShape = 'rectangle',
+    brushCombine = 'add',
+    onRemove,
+  } = config
 
   // Calculate inner dimensions
   const innerWidth = width - margin.left - margin.right
@@ -171,7 +186,9 @@ export function renderScatterplot(
 
   // Setup brush if callback provided
   let brushCleanup: (() => void) | undefined
-  if (onBrushEnd) {
+  // A removing selection takes its rows out of the brushes instead of adding them
+  const onSelection = brushCombine === 'remove' && onRemove ? onRemove : onBrushEnd
+  if (onSelection && brushShape === 'rectangle') {
     brushCleanup = setupBrush(svg, {
       width,
       height,
@@ -179,15 +196,24 @@ export function renderScatterplot(
       xScale,
       yScale,
       data,
-      onBrushEnd,
+      onBrushEnd: onSelection,
+    })
+  } else if (onSelection) {
+    const positions = data.map((d) => [xScale(d.x), yScale(d.y)] as [number, number])
+    brushCleanup = setupShapeBrush(g as unknown as d3.Selection<SVGGElement, unknown, null, undefined>, {
+      shape: brushShape === 'lasso' ? 'lasso' : 'polygon',
+      width: innerWidth,
+      height: innerHeight,
+      positions,
+      onShape: onSelection,
     })
   }
 
   // Setup tooltip after the brush: its overlay covers the points, so hover is hit-tested from it
   let tooltipCleanup: (() => void) | undefined
   if (onTooltipChange) {
-    const hoverTarget: d3.Selection<any, any, any, any> = onBrushEnd
-      ? d3.select(svg).select('.brush .overlay')
+    const hoverTarget: d3.Selection<any, any, any, any> = onSelection
+      ? d3.select(svg).select(brushShape === 'rectangle' ? '.brush .overlay' : '.shape-capture')
       : points
     tooltipCleanup = attachNearestPointTooltip(
       hoverTarget,

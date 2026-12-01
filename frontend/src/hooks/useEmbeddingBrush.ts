@@ -38,5 +38,24 @@ export function useEmbeddingBrush() {
     [addBrush, brushStyle, logEvent]
   )
 
-  return { brushedPointIds, brushStyles, handleBrushEnd }
+  const removeRows = useBrushStore((state) => state.removeRows)
+
+  // Subtractive selection: the chosen rows leave every brush, and the removal is logged
+  const handleRemove = useCallback(
+    (selectedIndices: number[]) => {
+      if (selectedIndices.length === 0) return
+      removeRows(selectedIndices)
+      logEvent({
+        type: 'brush_selection',
+        payload: {
+          pointIds: selectedIndices,
+          count: selectedIndices.length,
+          combine: 'remove',
+        },
+      })
+    },
+    [removeRows, logEvent]
+  )
+
+  return { brushedPointIds, brushStyles, handleBrushEnd, handleRemove }
 }

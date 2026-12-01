@@ -57,3 +57,11 @@ export function brushStylesByRow(brushes: Brush[]): Map<number, BrushStyle> {
 export function resetBrushes(): Brush[] {
   return []
 }
+
+/** Take the given rows out of every brush. Brushes left empty are dropped. */
+export function removeRows(brushes: Brush[], rows: number[]): Brush[] {
+  const removed = new Set(rows)
+  return brushes
+    .map((brush) => ({ ...brush, rows: brush.rows.filter((row) => !removed.has(row)) }))
+    .filter((brush) => brush.rows.length > 0)
+}
