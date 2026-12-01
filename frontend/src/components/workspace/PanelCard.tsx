@@ -15,6 +15,7 @@ import { parseSavedViews } from '../../lib/tour/savedViews'
 import { histogramSettingsOf } from '../../lib/distribution'
 import { Histogram } from '../visualizations/Histogram'
 import { DensityPlot } from '../visualizations/DensityPlot'
+import { BoxPlot } from '../visualizations/BoxPlot'
 import { densitySettingsOf } from '../../lib/density'
 import {
   PROJECTION_METHODS,
@@ -193,6 +194,13 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
         />
       )
     }
+    case 'box':
+      return (
+        <>
+          {dimensionControls}
+          <BoxPlot dimensions={dimensions} />
+        </>
+      )
     case 'tour':
       return (
         <>

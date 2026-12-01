@@ -306,7 +306,7 @@ frontend/src/lib/d3/distributions.ts              # 1D plot rendering logic
 - [x] Linked brushing: brushing in 1D highlights in 2D and vice versa. Browser-checked (2026-11-30) in both directions with synthetic mouse events: a histogram or density drag brushes rows that the scatterplot counts; a scatterplot brush of 17 points shows as 17 in the histogram's bars (7 amber bars) and 17 amber ticks on the density curve. Real mouse drags didn't register in the browser pane, so please try one by hand.
 - [ ] Can display multiple 1D plots in a grid (small multiples)
 - [x] Adjustable bin count for histograms (3–100, Histogram panel; browser-checked 2026-11-30: 20 bars by default, 8 after the change, column picker works)
-- Histogram status: built, and brushed rows show as amber within each bar. Not yet browser-checked: brushing in a 2-D plot changing the bars. Density, box and violin plots, small multiples, and brushing from the histogram into 2-D are still open.
+- Status (2026-11-30): histogram, density and box plots are built. Brushing works both ways (drag on a histogram or density plot brushes rows; brushed rows show amber in histogram bars, density ticks and box ticks). Box plot: one box per column, standardized to a shared axis, outliers beyond 1.5 box-widths, browser-checked (3 boxes, 17 brushed rows shown as 51 ticks). Violin plots and small multiples are still open.
 - [x] KDE bandwidth selection for density plots (Density panel: Gaussian kernel, Silverman's rule as the default, bandwidth slider 0.25× to 3×; browser-checked 2026-11-30: curve draws, slider and reset work, no JS errors)
 
 ---

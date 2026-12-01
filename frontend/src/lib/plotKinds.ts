@@ -15,6 +15,7 @@ export const PLOT_LABELS: Record<PlotKind, string> = {
   projection: 'Projection (PCA, t-SNE or UMAP)',
   histogram: 'Histogram',
   density: 'Density',
+  box: 'Box plot',
 }
 
 export const PLOT_KINDS: PlotKind[] = [
@@ -28,6 +29,7 @@ export const PLOT_KINDS: PlotKind[] = [
   'tour',
   'histogram',
   'density',
+  'box',
 ]
 
 /** Default size of a newly added panel, in grid units (12 columns wide) */

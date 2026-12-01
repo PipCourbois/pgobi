@@ -17,6 +17,7 @@ export type PlotKind =
   | 'projection'
   | 'histogram'
   | 'density'
+  | 'box'
 
 export interface PanelLayout {
   x: number
