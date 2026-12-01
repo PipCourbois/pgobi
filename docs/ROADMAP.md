@@ -305,7 +305,8 @@ frontend/src/lib/d3/distributions.ts              # 1D plot rendering logic
 - [ ] All 1D plot types render correctly
 - [ ] Linked brushing: brushing in 1D highlights in 2D and vice versa
 - [ ] Can display multiple 1D plots in a grid (small multiples)
-- [ ] Adjustable bin count for histograms
+- [x] Adjustable bin count for histograms (3–100, Histogram panel; browser-checked 2026-11-30: 20 bars by default, 8 after the change, column picker works)
+- Histogram status: built, and brushed rows show as amber within each bar. Not yet browser-checked: brushing in a 2-D plot changing the bars. Density, box and violin plots, small multiples, and brushing from the histogram into 2-D are still open.
 - [ ] KDE bandwidth selection for density plots
 
 ---

@@ -12,6 +12,8 @@ import { PLOT_LABELS } from '../../lib/plotKinds'
 import { panelAxes, panelDimensions } from '../../lib/panelSettings'
 import { MAX_MATRIX_DIMENSIONS, limitDimensions } from '../../lib/dimensionSuggestion'
 import { parseSavedViews } from '../../lib/tour/savedViews'
+import { histogramSettingsOf } from '../../lib/distribution'
+import { Histogram } from '../visualizations/Histogram'
 import {
   PROJECTION_METHODS,
   PROJECTION_METHOD_LABELS,
@@ -163,6 +165,18 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
           </label>
           <ProjectionView method={method} dimensions={dimensions} />
         </>
+      )
+    }
+    case 'histogram': {
+      const histogramSettings = histogramSettingsOf(panel.settings, numericColumns)
+      return (
+        <Histogram
+          column={histogramSettings.column}
+          bins={histogramSettings.bins}
+          numericColumns={numericColumns}
+          onColumnChange={(column) => onSettingsChange({ column })}
+          onBinsChange={(bins) => onSettingsChange({ bins })}
+        />
       )
     }
     case 'tour':

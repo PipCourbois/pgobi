@@ -6,7 +6,16 @@
  * Brushing and encodings are shared across panels, so they are not stored here.
  */
 
-export type PlotKind = 'scatterplot' | 'parallel' | 'splom' | 'pca' | 'tsne' | 'umap' | 'tour' | 'projection'
+export type PlotKind =
+  | 'scatterplot'
+  | 'parallel'
+  | 'splom'
+  | 'pca'
+  | 'tsne'
+  | 'umap'
+  | 'tour'
+  | 'projection'
+  | 'histogram'
 
 export interface PanelLayout {
   x: number
