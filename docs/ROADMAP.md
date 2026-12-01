@@ -10,14 +10,14 @@
 
 ### Current State (as of 2026-11-29)
 
-**Progress**: Phase 1-2 ✅ Complete | Phase 3 🏗️ In Progress (2 of 5 items done) | Phases 4-6 ⏳ Planned
+**Progress**: Phases 1-3 ✅ Complete | Phase 4 🏗️ Nearly complete (guided-tour convergence check left) | Phase 5 ⏳ Next | Phase 6 ⏳ Planned
 
 | Phase | Description | Status | Progress |
 |-------|-------------|--------|----------|
 | **Phase 1** | Foundation & Data Pipeline | ✅ Complete | 100% |
 | **Phase 2** | Basic Scatterplot with Brushing | ✅ Complete | 100% |
-| **Phase 3** | Linked Visualizations | ✅ Complete | 100% |
-| **Phase 4** | Projection & Tour Tools | 🏗️ In Progress | Grand tour, PCA, t-SNE, UMAP, brushing done; guided tours and method switcher to do |
+| **Phase 3** | Linked Visualizations | ✅ Complete | 100%: 1-D plots (histogram, density, box, violin, small multiples) and linked brushing |
+| **Phase 4** | Projection & Tour Tools | 🏗️ Nearly complete | Grand tour with random and guided modes, saved views, path recording, index chart; PCA, t-SNE, UMAP, projection switcher. Left: guided-tour convergence check |
 | **Phase 5** | Advanced Features | ⏳ Planned | 0% |
 | **Phase 6** | Production & Polish | ⏳ Planned | 0% |
 
@@ -152,7 +152,7 @@ A grand tour is a smooth animation that shows all possible 2D projections of hig
 - [x] Can manually control tour direction
 - [x] Display shows current projection basis
 - [ ] Works with 100+ dimensions
-- [ ] Can brush during tour (points follow in projection space)
+- [x] Can brush during tour (points follow in projection space). Browser-checked 2026-11-30 with the tour playing: the brush takes the points inside the box at release (20 rows, the same set as the marker positions read just before release).
 
 **Critical Files**:
 ```
