@@ -303,7 +303,7 @@ frontend/src/lib/d3/distributions.ts              # 1D plot rendering logic
 
 **Success Criteria**:
 - [ ] All 1D plot types render correctly
-- [ ] Linked brushing: brushing in 1D highlights in 2D and vice versa
+- [~] Linked brushing: brushing in 1D highlights in 2D and vice versa. 1D to 2D is done and browser-checked (2026-11-30): dragging across the histogram or density curve brushes those rows, and the scatterplot shows the count (9 and then 21 points on species). Still to check: 2D brushing showing amber in the histogram and density bars (the overlay is in place but not yet confirmed on screen). Dragging with a real mouse didn't register in the browser pane, so the check used synthetic events.
 - [ ] Can display multiple 1D plots in a grid (small multiples)
 - [x] Adjustable bin count for histograms (3–100, Histogram panel; browser-checked 2026-11-30: 20 bars by default, 8 after the change, column picker works)
 - Histogram status: built, and brushed rows show as amber within each bar. Not yet browser-checked: brushing in a 2-D plot changing the bars. Density, box and violin plots, small multiples, and brushing from the histogram into 2-D are still open.

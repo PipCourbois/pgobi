@@ -10,6 +10,8 @@ import { useDatasetStore } from '../../stores/datasetStore'
 import { useFullRows } from '../../hooks/useFullRows'
 import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
 import { histogramBins, MAX_BIN_COUNT, MIN_BIN_COUNT } from '../../lib/distribution'
+import { rowsInRange } from '../../lib/rangeBrush'
+import { RangeBrush } from './RangeBrush'
 
 const WIDTH = 480
 const HEIGHT = 240
@@ -28,7 +30,7 @@ interface HistogramProps {
 export function Histogram({ column, bins, numericColumns, onColumnChange, onBinsChange }: HistogramProps) {
   const preview = useDatasetStore((state) => state.preview)
   const fullRows = useFullRows()
-  const { brushedPointIds } = useEmbeddingBrush()
+  const { brushedPointIds, handleBrushEnd } = useEmbeddingBrush()
 
   const rows = useMemo(
     () => fullRows ?? (preview ? [...preview.head, ...preview.tail] : []),
@@ -118,6 +120,12 @@ export function Histogram({ column, bins, numericColumns, onColumnChange, onBins
               </g>
             )
           })}
+          <RangeBrush
+            width={plotWidth}
+            height={plotHeight}
+            domain={[xMin, xMax]}
+            onRange={(low, high) => handleBrushEnd(rowsInRange(values, low, high))}
+          />
           <line x1={0} y1={plotHeight} x2={plotWidth} y2={plotHeight} stroke="#9ca3af" />
           <text x={0} y={plotHeight + 16} fontSize={11} fill="#4b5563">
             {xMin.toFixed(2)}
