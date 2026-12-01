@@ -20,6 +20,7 @@ export type PlotKind =
   | 'box'
   | 'violin'
   | 'multiples'
+  | 'correlation'
 
 export interface PanelLayout {
   x: number

@@ -437,11 +437,11 @@ frontend/src/components/visualizations/CorrelationMatrix.tsx  # Heatmap
 ```
 
 **Success Criteria**:
-- [ ] Correlation matrix displays for all numeric columns
-- [ ] Clicking cell opens scatterplot of that pair
-- [ ] Can sort by correlation strength
+- [x] Correlation matrix displays for all numeric columns (Correlation matrix panel; up to 24 columns, computed in the browser rather than on the server)
+- [x] Clicking cell opens scatterplot of that pair (the pair's scatterplot appears under the matrix with its r value; browser-checked 2026-11-30)
+- [x] Can sort by correlation strength (strongest absolute correlation first; browser-checked)
 - [ ] Can filter by correlation threshold (e.g., |r| > 0.5)
-- [ ] Export correlation table as CSV
+- [x] Export correlation table as CSV (Export CSV button; the file itself not yet opened in a spreadsheet)
 
 ## Phase 6: Production & Polish
 

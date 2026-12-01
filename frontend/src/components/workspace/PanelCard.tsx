@@ -18,6 +18,7 @@ import { DensityPlot } from '../visualizations/DensityPlot'
 import { BoxPlot } from '../visualizations/BoxPlot'
 import { ViolinPlot } from '../visualizations/ViolinPlot'
 import { SmallMultiples } from '../visualizations/SmallMultiples'
+import { CorrelationMatrix } from '../visualizations/CorrelationMatrix'
 import { DEFAULT_MULTIPLE_COLUMNS, MAX_MULTIPLE_COLUMNS, multipleShapeOf } from '../../lib/smallMultiples'
 import { densitySettingsOf } from '../../lib/density'
 import {
@@ -54,7 +55,7 @@ function defaultDimensionsFor(kind: PlotKind, numericColumns: string[]): string[
 /** How many columns a panel may show, or null for no limit */
 function columnCapFor(kind: PlotKind): number | null {
   if (kind === 'splom' || kind === 'parallel') return MAX_MATRIX_DIMENSIONS
-  if (kind === 'multiples') return MAX_MULTIPLE_COLUMNS
+  if (kind === 'multiples' || kind === 'correlation') return MAX_MULTIPLE_COLUMNS
   return null
 }
 
@@ -212,6 +213,13 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
         <>
           {dimensionControls}
           <ViolinPlot dimensions={dimensions} />
+        </>
+      )
+    case 'correlation':
+      return (
+        <>
+          {dimensionControls}
+          <CorrelationMatrix dimensions={dimensions} />
         </>
       )
     case 'multiples': {
