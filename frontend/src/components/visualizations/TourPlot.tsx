@@ -101,6 +101,8 @@ export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProp
   const basisRef = useRef<Frame | null>(null)
   const [score, setScore] = useState<number | null>(null)
   const scoreRef = useRef<number | null>(null)
+  // Counts the frames that produced a score, so the chart records only moving tours
+  const scoreSeqRef = useRef(0)
   const [history, setHistory] = useState<number[]>([])
   // A view to place on the next animation frame, set by "Show"
   const restoreRef = useRef<Frame | null>(null)
@@ -166,12 +168,15 @@ export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProp
 
   // Refresh the basis table and index value a few times a second, not on every frame
   useEffect(() => {
+    let lastRecordedSeq = scoreSeqRef.current
     const timerId = window.setInterval(() => {
       const latest = scoreRef.current
       setBasis(basisRef.current)
       setScore(latest)
       setPathLength(pathRef.current.length)
-      if (latest !== null) {
+      // A paused tour produces no new frames, so it adds no new readings either
+      if (latest !== null && scoreSeqRef.current !== lastRecordedSeq) {
+        lastRecordedSeq = scoreSeqRef.current
         setHistory((previous) => [...previous, latest].slice(-INDEX_HISTORY_LENGTH))
       }
     }, BASIS_REFRESH_MS)
@@ -268,6 +273,7 @@ export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProp
       }
       if (shown !== null) {
         basisRef.current = shown
+        scoreSeqRef.current += 1
         const projected = projectPoints(points, shown)
         scoreRef.current = scoreProjection(indexRef.current, projected, labelsRef.current)
         circles.each(function (_, i) {
@@ -428,9 +434,6 @@ export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProp
           Index value: {score === null ? '—' : score.toFixed(3)}
         </span>
       </div>
-      <div className="mb-2">
-        <IndexHistory values={history} />
-      </div>
       <PathControls
         recording={recording}
         playing={pathPlaying}
@@ -456,6 +459,9 @@ export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProp
           style={{ border: '1px solid #e5e7eb' }}
         />
         <TourBasisTable frame={basis} names={dimensions} />
+      </div>
+      <div className="mt-3">
+        <IndexHistory values={history} />
       </div>
     </div>
   )

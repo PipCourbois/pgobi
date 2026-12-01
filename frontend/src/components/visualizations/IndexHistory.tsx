@@ -9,9 +9,10 @@ interface IndexHistoryProps {
   values: number[]
 }
 
-const WIDTH = 300
-const HEIGHT = 60
-const PADDING = 4
+/** Matches the scatterplot's width, so the chart sits neatly beneath it */
+const WIDTH = 500
+const HEIGHT = 120
+const PADDING = 6
 
 export function IndexHistory({ values }: IndexHistoryProps) {
   if (values.length < 2) {
