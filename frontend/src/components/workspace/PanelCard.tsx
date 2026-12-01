@@ -17,6 +17,8 @@ import { Histogram } from '../visualizations/Histogram'
 import { DensityPlot } from '../visualizations/DensityPlot'
 import { BoxPlot } from '../visualizations/BoxPlot'
 import { ViolinPlot } from '../visualizations/ViolinPlot'
+import { SmallMultiples } from '../visualizations/SmallMultiples'
+import { DEFAULT_MULTIPLE_COLUMNS, MAX_MULTIPLE_COLUMNS, multipleShapeOf } from '../../lib/smallMultiples'
 import { densitySettingsOf } from '../../lib/density'
 import {
   PROJECTION_METHODS,
@@ -40,17 +42,20 @@ const SPLOM_DEFAULT_DIMENSIONS = 4
 
 /**
  * The columns a new panel starts with: the first few for SPLOM, the first ten for parallel
- * coordinates, and every numeric column otherwise
+ * coordinates, the first twelve for small multiples, and every numeric column otherwise
  */
 function defaultDimensionsFor(kind: PlotKind, numericColumns: string[]): string[] {
   if (kind === 'splom') return numericColumns.slice(0, SPLOM_DEFAULT_DIMENSIONS)
   if (kind === 'parallel') return limitDimensions(numericColumns)
+  if (kind === 'multiples') return limitDimensions(numericColumns, DEFAULT_MULTIPLE_COLUMNS)
   return numericColumns
 }
 
-/** SPLOM and parallel coordinates show at most MAX_MATRIX_DIMENSIONS columns */
-function isMatrixKind(kind: PlotKind): boolean {
-  return kind === 'splom' || kind === 'parallel'
+/** How many columns a panel may show, or null for no limit */
+function columnCapFor(kind: PlotKind): number | null {
+  if (kind === 'splom' || kind === 'parallel') return MAX_MATRIX_DIMENSIONS
+  if (kind === 'multiples') return MAX_MULTIPLE_COLUMNS
+  return null
 }
 
 type SettingsChange = (settings: Record<string, unknown>) => void
@@ -83,11 +88,11 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
     [panel.settings, panel.kind, numericColumns]
   )
   const savedViews = useMemo(() => parseSavedViews(panel.settings.views), [panel.settings.views])
-  const isMatrix = isMatrixKind(panel.kind)
-  // Matrix plots show at most the limit; any extra saved columns stay in settings but are not drawn
+  const cap = columnCapFor(panel.kind)
+  // Capped plots show at most the limit; any extra saved columns stay in settings but are not drawn
   const dimensions = useMemo(
-    () => (isMatrix ? limitDimensions(storedDimensions) : storedDimensions),
-    [isMatrix, storedDimensions]
+    () => (cap === null ? storedDimensions : limitDimensions(storedDimensions, cap)),
+    [cap, storedDimensions]
   )
   const hiddenCount = storedDimensions.length - dimensions.length
   const handleDimensionsChange = (next: string[]) => onSettingsChange({ dimensions: next })
@@ -95,7 +100,7 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
     <ParallelCoordinatesControls
       selectedDimensions={dimensions}
       onDimensionsChange={handleDimensionsChange}
-      maxSelected={isMatrix ? MAX_MATRIX_DIMENSIONS : undefined}
+      maxSelected={cap ?? undefined}
       hiddenCount={hiddenCount}
     />
   )
@@ -209,6 +214,24 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
           <ViolinPlot dimensions={dimensions} />
         </>
       )
+    case 'multiples': {
+      const histogramSettings = histogramSettingsOf(panel.settings, numericColumns)
+      const densitySettings = densitySettingsOf(panel.settings, numericColumns)
+      return (
+        <>
+          {dimensionControls}
+          <SmallMultiples
+            dimensions={dimensions}
+            shape={multipleShapeOf(panel.settings)}
+            bins={histogramSettings.bins}
+            bandwidthFactor={densitySettings.bandwidthFactor}
+            onShapeChange={(shape) => onSettingsChange({ shape })}
+            onBinsChange={(bins) => onSettingsChange({ bins })}
+            onBandwidthChange={(bandwidthFactor) => onSettingsChange({ bandwidthFactor })}
+          />
+        </>
+      )
+    }
     case 'tour':
       return (
         <>

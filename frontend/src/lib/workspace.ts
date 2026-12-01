@@ -19,6 +19,7 @@ export type PlotKind =
   | 'density'
   | 'box'
   | 'violin'
+  | 'multiples'
 
 export interface PanelLayout {
   x: number
