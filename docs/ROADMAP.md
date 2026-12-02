@@ -364,7 +364,7 @@ frontend/src/stores/visualizationStore.ts        # Brush mode state
 **Success Criteria**:
 - [x] All brush modes work in scatterplot (rectangle, lasso and polygon; browser-checked 2026-11-30: lasso 12 points, polygon 9 points)
 - [x] Can switch brush modes via UI (Selection shape and Selection mode buttons above the scatterplot)
-- [x] Polygon brush closes on double-click (polygon outline clears after the double-click; Escape cancels a shape in progress)
+- [x] Polygon brush closes on double-click, on a click on the first corner, or on Enter (with three corners or more); Escape cancels a shape in progress. The shape's outline no longer blocks clicks inside it (that blocking made polygons hard to finish). Browser-checked: closing by a click on the first corner selected 42 rows. Enter is not yet browser-checked.
 - [x] Lasso brush captures freehand path (follows the mouse while held, closes on release)
 - [x] Additive/subtractive modify existing brush (Remove mode: the same polygon took its 9 points back out, count 0)
 - [x] Angle brush: press at the origin, drag to sweep a wedge from the first movement's direction to the pointer, release to select. Browser-checked (wedge drew while dragging and cleared on release). Other plots keep the rectangle brush.

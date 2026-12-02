@@ -8,7 +8,12 @@
  */
 
 import * as d3 from 'd3'
-import { distinctVertices, indicesInPolygon, wedgePolygon, type Point } from '../brushModes'
+import { closesPolygon, distinctVertices, indicesInPolygon, wedgePolygon, type Point } from '../brushModes'
+
+/** Whether keys pressed on this target belong to a text field rather than the plot */
+function isTyping(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+}
 
 /** Pixels the pointer must travel from the origin before the angle brush sets its starting edge */
 const ANGLE_START_PIXELS = 4
@@ -42,6 +47,8 @@ export function setupShapeBrush(group: d3.Selection<SVGGElement, unknown, null, 
     .attr('stroke', '#2563eb')
     .attr('stroke-width', 1.5)
     .attr('stroke-dasharray', '4 4')
+    // The shape is only a picture: clicks inside it must still reach the capture layer
+    .style('pointer-events', 'none')
 
   let vertices: Point[] = []
   const draw = () => {
@@ -124,7 +131,13 @@ export function setupShapeBrush(group: d3.Selection<SVGGElement, unknown, null, 
     listen(capture.node() as Element, 'click', (event) => {
       // Shift-click inspects a point instead of placing a polygon corner
       if ((event as MouseEvent).shiftKey) return
-      vertices.push(d3.pointer(event as MouseEvent, groupNode) as Point)
+      const point = d3.pointer(event as MouseEvent, groupNode) as Point
+      // A click on the first corner closes the shape, the same as a double-click
+      if (closesPolygon(point, vertices)) {
+        finish()
+        return
+      }
+      vertices.push(point)
       draw()
     })
     listen(capture.node() as Element, 'dblclick', (event) => {
@@ -132,7 +145,11 @@ export function setupShapeBrush(group: d3.Selection<SVGGElement, unknown, null, 
       finish()
     })
     listen(window, 'keydown', (event) => {
-      if ((event as KeyboardEvent).key === 'Escape') cancel()
+      const key = (event as KeyboardEvent).key
+      // Keys typed into a text field (such as a label) belong to that field
+      if (isTyping(event.target)) return
+      if (key === 'Escape') cancel()
+      if (key === 'Enter' && vertices.length >= 3) finish()
     })
   }
 

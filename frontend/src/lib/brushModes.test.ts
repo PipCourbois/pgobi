@@ -1,12 +1,34 @@
 import { describe, it, expect } from 'vitest'
 import {
   angleSelectionIndices,
+  closesPolygon,
   distinctVertices,
   indicesInPolygon,
   nearestPositionIndex,
   pointInPolygon,
   wedgePolygon,
 } from './brushModes'
+
+describe('closesPolygon', () => {
+  const triangle = [[0, 0], [100, 0], [50, 80]] as [number, number][]
+
+  it('closes when the click lands on the first corner', () => {
+    expect(closesPolygon([3, 2], triangle)).toBe(true)
+  })
+
+  it('does not close when the click is away from the first corner', () => {
+    expect(closesPolygon([60, 60], triangle)).toBe(false)
+  })
+
+  it('needs at least three corners before a click can close', () => {
+    expect(closesPolygon([0, 0], [[0, 0], [100, 0]])).toBe(false)
+  })
+
+  it('uses the given radius', () => {
+    expect(closesPolygon([15, 0], triangle, 20)).toBe(true)
+    expect(closesPolygon([15, 0], triangle, 10)).toBe(false)
+  })
+})
 
 const square = [
   [0, 0],

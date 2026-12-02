@@ -40,6 +40,16 @@ export function distinctVertices(vertices: Point[]): Point[] {
   })
 }
 
+/** A click within this many pixels of the first corner closes the polygon */
+export const CLOSE_POLYGON_PIXELS = 10
+
+/** Whether a click closes the polygon: it lands on the first corner, and there are at least three corners */
+export function closesPolygon(point: Point, vertices: Point[], radius: number = CLOSE_POLYGON_PIXELS): boolean {
+  if (vertices.length < 3) return false
+  const [x0, y0] = vertices[0]
+  return Math.hypot(point[0] - x0, point[1] - y0) <= radius
+}
+
 /** The angle from a to b, going the shorter way round, in radians between -π and π */
 function shortestSweep(startAngle: number, endAngle: number): number {
   const turn = Math.atan2(Math.sin(endAngle - startAngle), Math.cos(endAngle - startAngle))
