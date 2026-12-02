@@ -551,11 +551,11 @@ frontend/src/stores/sessionStore.ts           # Session state management
 - E2E: `playwright`
 
 **Success Criteria**:
-- [ ] 80%+ backend code coverage
-- [ ] 70%+ frontend component coverage
-- [ ] All E2E critical paths pass
-- [ ] No memory leaks in long-running sessions
-- [ ] Performance benchmarks meet targets
+- [x] 80%+ backend code coverage. 97% (31 tests, `pytest --cov`); lowest files: `api/routes/datasets.py` 90%, `services/data_parser.py` 96%
+- [ ] 70%+ frontend component coverage. Not yet met. Overall frontend statement coverage is 54.2% (52 files, 335 tests, `vitest --coverage`), up from 27.5%. Component-only coverage not measured. Still uncovered: the visualization components (Scatterplot, TransformPanel, TourPlot, the 1-D plots, SPLOM, ParallelCoordinates, CorrelationMatrix, PCA/t-SNE/UMAP views)
+- [ ] All E2E critical paths pass. Partial: Playwright (`npm run e2e`) passes 3 tests: upload, brushing a scatterplot, and linked brushing across two scatterplots. Not yet covered: tours, export, transformations, and session save/load
+- [ ] No memory leaks in long-running sessions. Not started
+- [ ] Performance benchmarks meet targets. Profiled at 1k to 10k rows (see `docs/performance-baseline.md`); no CI benchmark yet
 
 ---
 
