@@ -478,7 +478,7 @@ backend/app/services/sampling.py              # Stratified sampling
 ```
 
 **Success Criteria**:
-- [ ] 100k points render at 60 FPS with WebGL (step 2 partly done: scatterplot draws with WebGL above 10k rows, first draw 0.2 s after data, brush repaint 0.55 s at 100k; tour still SVG; frame rate not yet measured)
+- [ ] 100k points render at 60 FPS with WebGL (step 2 done: scatterplot and grand tour draw with WebGL above 10k rows; scatterplot first draw 0.2 s after data, brush repaint 0.55 s at 100k; tour ~60 fps in a narrow pane, not yet profiled at a normal size; WebGL export still omits points)
 - [ ] Can brush 100k points with <100ms lag
 - [ ] PCA/t-SNE/UMAP results cached and reused
 - [ ] Smooth degradation when switching between SVG/WebGL
@@ -512,11 +512,11 @@ frontend/src/stores/sessionStore.ts           # Session state management
 ```
 
 **Success Criteria**:
-- [ ] Can save session to file (JSON)
-- [ ] Can load session from file
-- [ ] Shareable URL generates correctly
-- [ ] Session includes all application state
-- [ ] Loading session restores exact UI state
+- [x] Can save session to file (JSON). "Save session" in the header; file download not yet opened in an editor
+- [ ] Can load session from file. "Load session" written and unit-tested; not yet browser-checked (the pane cannot pick a file)
+- [x] Shareable URL generates correctly. "Copy share link" (compressed session in the URL fragment, 8000-character limit); browser-checked: the link restores the session in the pane's browser after a reload. Opening it confirms before replacing state
+- [x] Session includes all application state, except the activity log in share links (the log can be megabytes; see the backlog item "Activity log size")
+- [x] Loading session restores exact UI state (browser-checked on the share link round trip: workspace restored byte for byte)
 
 ---
 
@@ -762,6 +762,10 @@ Begin with the remaining **Phase 3 completion** items. Brush persistence and too
 ---
 
 ## Backlog
+
+### Activity log size
+- Brush events store their full row lists, so after a 100k-row brush the saved log reached about 6.3 MB in localStorage (19 events).
+- Fix: log the row count and style, not the rows (or keep rows out of the saved log). Check the log stays under the browser's storage limit at 100k rows.
 
 Items the user has asked for that are not yet scheduled in a phase.
 

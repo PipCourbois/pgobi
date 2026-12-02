@@ -33,7 +33,7 @@ npm run dev
 | 3. Linked visualizations (parallel coordinates, SPLOM, 1-D plots, tooltips, export, activity log) | ✅ Complete |
 | 4. Projection & tour tools (grand tour, PCA, t-SNE, UMAP, guided tours, workspace) | 🏗️ Nearly complete. Left: guided-tour convergence check |
 | 5. Advanced features (transforms, brush modes, labels, categorical plots, correlations) | 🏗️ Nearly complete. Left: confirm every 1-D plot type on screen |
-| 6. Production & polish (WebGL, sessions, testing, docs, deployment) | ⏳ Planned |
+| 6. Production & polish (WebGL, sessions, testing, docs, deployment) | 🏗️ In progress. Baseline and WebGL (scatterplot, tour) done; sessions next |
 | 7. Design, themes & layout | ⏳ Planned |
 
 ---
