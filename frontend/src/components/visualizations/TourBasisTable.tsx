@@ -13,7 +13,8 @@ interface TourBasisTableProps {
 }
 
 export function TourBasisTable({ frame, names }: TourBasisTableProps) {
-  if (frame === null) return null
+  // A basis from before the columns changed has a different length; show nothing until it catches up
+  if (frame === null || frame[0].length !== names.length) return null
 
   const rows = frameLoadings(frame, names)
 

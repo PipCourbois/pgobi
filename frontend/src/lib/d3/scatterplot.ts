@@ -6,12 +6,47 @@
  */
 
 import * as d3 from 'd3'
-import type { ScatterplotConfig, DataPoint } from '../../types/visualization'
+import type { Axis, ScatterplotConfig, DataPoint } from '../../types/visualization'
 import { setupBrush } from './brushing'
 import { setupShapeBrush } from './shapeBrushing'
 import { attachNearestPointTooltip, createTooltipUpdater } from './tooltip'
 import { markerPath, placeMarker } from '../glyph'
 import { DEFAULT_BRUSH_STYLE } from '../brushes'
+import { nearestPositionIndex, type Point } from '../brushModes'
+
+/** How close, in pixels, a Shift-click must be to a point to inspect it */
+const INSPECT_RADIUS = 8
+
+/** A linear scale for one axis. A text axis spans its categories, one position each. */
+function axisScale(
+  axis: Axis,
+  extent: [number, number],
+  range: [number, number]
+): d3.ScaleLinear<number, number> {
+  if (axis.categories) {
+    return d3.scaleLinear().domain([-0.5, axis.categories.length - 0.5]).range(range)
+  }
+  return d3.scaleLinear().domain(axis.domain || extent).range(range).nice()
+}
+
+/** An axis generator; a text axis labels each category at its position */
+function makeAxis(
+  scale: d3.ScaleLinear<number, number>,
+  axis: Axis,
+  side: 'bottom' | 'left'
+): d3.Axis<d3.NumberValue> {
+  const generator = side === 'bottom' ? d3.axisBottom(scale) : d3.axisLeft(scale)
+  if (!axis.categories) return generator
+  const categories = axis.categories
+  return generator
+    .tickValues(d3.range(categories.length))
+    .tickFormat((value) => categories[Number(value)] ?? '')
+}
+
+/** A value as the tooltip shows it: the category name for a text axis */
+function displayValue(value: number, axis: Axis): string | number {
+  return axis.categories ? (axis.categories[Math.round(value)] ?? value) : value
+}
 
 /**
  * Render a scatterplot using D3
@@ -40,6 +75,8 @@ export function renderScatterplot(
     brushShape = 'rectangle',
     brushCombine = 'add',
     onRemove,
+    labels = {},
+    onPointInspect,
   } = config
 
   // Calculate inner dimensions
@@ -56,17 +93,8 @@ export function renderScatterplot(
     .attr('transform', `translate(${margin.left},${margin.top})`)
 
   // Create scales
-  const xScale = d3
-    .scaleLinear()
-    .domain(xAxis.domain || d3.extent(data, (d) => d.x) as [number, number])
-    .range([0, innerWidth])
-    .nice()
-
-  const yScale = d3
-    .scaleLinear()
-    .domain(yAxis.domain || d3.extent(data, (d) => d.y) as [number, number])
-    .range([innerHeight, 0])
-    .nice()
+  const xScale = axisScale(xAxis, d3.extent(data, (d) => d.x) as [number, number], [0, innerWidth])
+  const yScale = axisScale(yAxis, d3.extent(data, (d) => d.y) as [number, number], [innerHeight, 0])
 
   // Create set of brushed indices for fast lookup
   const brushedSet = new Set(brushedPointIds || [])
@@ -90,7 +118,7 @@ export function renderScatterplot(
     .append('g')
     .attr('class', 'x-axis')
     .attr('transform', `translate(0,${innerHeight})`)
-    .call(d3.axisBottom(xScale))
+    .call(makeAxis(xScale, xAxis, 'bottom'))
 
   // Add X axis label
   xAxisGroup
@@ -106,7 +134,7 @@ export function renderScatterplot(
   const yAxisGroup = g
     .append('g')
     .attr('class', 'y-axis')
-    .call(d3.axisLeft(yScale))
+    .call(makeAxis(yScale, yAxis, 'left'))
 
   // Add Y axis label
   yAxisGroup
@@ -124,8 +152,7 @@ export function renderScatterplot(
     .attr('class', 'grid')
     .attr('opacity', 0.1)
     .call(
-      d3
-        .axisLeft(yScale)
+      makeAxis(yScale, yAxis, 'left')
         .tickSize(-innerWidth)
         .tickFormat(() => '')
     )
@@ -135,8 +162,7 @@ export function renderScatterplot(
     .attr('opacity', 0.1)
     .attr('transform', `translate(0,${innerHeight})`)
     .call(
-      d3
-        .axisBottom(xScale)
+      makeAxis(xScale, xAxis, 'bottom')
         .tickSize(-innerHeight)
         .tickFormat(() => '')
     )
@@ -201,7 +227,7 @@ export function renderScatterplot(
   } else if (onSelection) {
     const positions = data.map((d) => [xScale(d.x), yScale(d.y)] as [number, number])
     brushCleanup = setupShapeBrush(g as unknown as d3.Selection<SVGGElement, unknown, null, undefined>, {
-      shape: brushShape === 'lasso' ? 'lasso' : 'polygon',
+      shape: brushShape === 'rectangle' ? 'polygon' : brushShape,
       width: innerWidth,
       height: innerHeight,
       positions,
@@ -223,9 +249,11 @@ export function renderScatterplot(
         getData: (d: DataPoint) => {
           // Return all properties except internal ones
           const { index, x, y, color, size, glyph, filled, ...rest } = d
+          const label = labels[String(index)]
           return {
-            [xAxis.label]: x,
-            [yAxis.label]: y,
+            ...(label ? { Label: label } : {}),
+            [xAxis.label]: displayValue(x, xAxis),
+            [yAxis.label]: displayValue(y, yAxis),
             ...(color !== undefined && config.colorEncoding ? { [config.colorEncoding.column || 'Color']: color } : {}),
             ...(size !== undefined && config.sizeEncoding ? { [config.sizeEncoding.column || 'Size']: size } : {}),
             ...rest
@@ -237,8 +265,24 @@ export function renderScatterplot(
     )
   }
 
+  // Shift-click on a point opens its inspector, in every selection shape
+  let inspectCleanup: (() => void) | undefined
+  if (onPointInspect) {
+    const positions = data.map((d) => [xScale(d.x), yScale(d.y)] as Point)
+    const handleInspectClick = (event: MouseEvent) => {
+      if (!event.shiftKey) return
+      const nearest = nearestPositionIndex(positions, d3.pointer(event, g.node()) as Point, INSPECT_RADIUS)
+      if (nearest !== null) onPointInspect(data[nearest].index)
+    }
+    svg.addEventListener('click', handleInspectClick)
+    inspectCleanup = () => svg.removeEventListener('click', handleInspectClick)
+  }
+
   // Cleanup function
   return () => {
+    if (inspectCleanup) {
+      inspectCleanup()
+    }
     if (tooltipCleanup) {
       tooltipCleanup()
     }

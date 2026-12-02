@@ -4,6 +4,7 @@
  * Chooses the scatterplot's selection shape (rectangle, lasso or polygon) and whether a
  * selection adds to the brushed rows or removes from them. Polygon: click to place corners,
  * double-click to close, Escape to cancel. Lasso: drag freehand and release to close.
+ * Angle: press at the origin, drag to sweep a wedge, release to select.
  */
 
 import { useVisualizationStore } from '../../stores/visualizationStore'
@@ -13,6 +14,7 @@ const SHAPES: { value: BrushShape; label: string }[] = [
   { value: 'rectangle', label: 'Rectangle' },
   { value: 'lasso', label: 'Lasso' },
   { value: 'polygon', label: 'Polygon' },
+  { value: 'angle', label: 'Angle' },
 ]
 
 const COMBINES: { value: BrushCombine; label: string }[] = [

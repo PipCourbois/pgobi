@@ -9,6 +9,7 @@
  */
 
 import { useMemo } from 'react'
+import { useNumericColumns } from '../../hooks/useNumericColumns'
 import { useDatasetStore } from '../../stores/datasetStore'
 import { useFullRows } from '../../hooks/useFullRows'
 import { suggestDimensions } from '../../lib/dimensionSuggestion'
@@ -32,12 +33,7 @@ export function ParallelCoordinatesControls({
   const fullRows = useFullRows()
 
   // Get all numeric columns (parallel coordinates works best with numeric data)
-  const numericColumns = useMemo(() => {
-    if (!metadata) return []
-    return Object.entries(metadata.dtypes)
-      .filter(([_, dtype]) => ['float64', 'int64'].includes(dtype))
-      .map(([col, _]) => col)
-  }, [metadata])
+  const numericColumns = useNumericColumns()
 
   // Rows used to score columns for suggestions: all rows once loaded, the preview until then
   const sampleRows = useMemo(

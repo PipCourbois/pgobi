@@ -6,7 +6,7 @@
  *   free-form plot panels), then the activity log
  */
 
-import { useMemo, useEffect } from 'react'
+import { useEffect } from 'react'
 import { useDatasetStore } from './stores/datasetStore'
 import { useVisualizationStore } from './stores/visualizationStore'
 import { useActivityStore } from './stores/activityStore'
@@ -15,20 +15,15 @@ import DatasetPreview from './components/upload/DatasetPreview'
 import { ActivityLog } from './components/common/ActivityLog'
 import { ResetAllButton } from './components/common/ResetAllButton'
 import { WorkspaceView } from './components/workspace/WorkspaceView'
+import { useNumericColumns } from './hooks/useNumericColumns'
 
 function App() {
   const { currentDatasetId, metadata, preview, clearDataset } = useDatasetStore()
   const { setXAxis, setYAxis, reset } = useVisualizationStore()
   const { exportLog, events } = useActivityStore()
 
-  // Find numeric columns; plots use them as their defaults
-  const numericColumns = useMemo(() => {
-    if (!metadata) return []
-
-    return Object.entries(metadata.dtypes)
-      .filter(([_, dtype]) => ['float64', 'int64'].includes(dtype))
-      .map(([col, _]) => col)
-  }, [metadata])
+  // Numeric columns (including transformed ones); plots use them as their defaults
+  const numericColumns = useNumericColumns()
 
   // Initialize default axes when a dataset loads
   useEffect(() => {

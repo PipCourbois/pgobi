@@ -19,6 +19,10 @@ import { BoxPlot } from '../visualizations/BoxPlot'
 import { ViolinPlot } from '../visualizations/ViolinPlot'
 import { SmallMultiples } from '../visualizations/SmallMultiples'
 import { CorrelationMatrix } from '../visualizations/CorrelationMatrix'
+import { BarChart } from '../visualizations/BarChart'
+import { MosaicPlot } from '../visualizations/MosaicPlot'
+import { useCategoricalColumns } from '../../hooks/useCategoricalColumns'
+import { pickCategoricalColumn } from '../../lib/categorical'
 import { BrushModeSelector } from '../visualizations/BrushModeSelector'
 import { DEFAULT_MULTIPLE_COLUMNS, MAX_MULTIPLE_COLUMNS, multipleShapeOf } from '../../lib/smallMultiples'
 import { densitySettingsOf } from '../../lib/density'
@@ -29,6 +33,7 @@ import {
   type ProjectionMethod,
 } from '../../lib/projectionMethod'
 import { useVisualizationStore } from '../../stores/visualizationStore'
+import { useDatasetStore } from '../../stores/datasetStore'
 import { ExportButtons } from '../common/ExportButtons'
 import { Scatterplot } from '../visualizations/Scatterplot'
 import { ScatterplotControls } from '../visualizations/ScatterplotControls'
@@ -80,10 +85,16 @@ interface PlotBodyProps {
  * starts from the global axes, and from the first columns for SPLOM or all columns for the others.
  */
 function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
+  const categoricalColumns = useCategoricalColumns()
   const globalXAxis = useVisualizationStore((state) => state.xAxis)
   const globalYAxis = useVisualizationStore((state) => state.yAxis)
 
-  const axes = panelAxes(panel.settings, { xAxis: globalXAxis, yAxis: globalYAxis }, numericColumns)
+  // A scatterplot axis can also be a text column (drawn by category)
+  const axes = panelAxes(
+    panel.settings,
+    { xAxis: globalXAxis, yAxis: globalYAxis },
+    [...numericColumns, ...categoricalColumns]
+  )
   // Memoized: the tour and the embedding plots restart or redraw when this array's identity changes
   const storedDimensions = useMemo(
     () => panelDimensions(panel.settings, defaultDimensionsFor(panel.kind, numericColumns), numericColumns),
@@ -97,6 +108,16 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
     [cap, storedDimensions]
   )
   const hiddenCount = storedDimensions.length - dimensions.length
+  // PCA, t-SNE and UMAP run on the server, which only has the uploaded columns
+  const metadata = useDatasetStore((state) => state.metadata)
+  const serverDimensions = useMemo(
+    () => dimensions.filter((column) => metadata?.columns.includes(column)),
+    [dimensions, metadata]
+  )
+  const transformedSkipped = serverDimensions.length < dimensions.length
+  const transformNote = transformedSkipped ? (
+    <p className="text-xs text-gray-600 mb-2">Transformed columns are not used by server-computed projections.</p>
+  ) : null
   const handleDimensionsChange = (next: string[]) => onSettingsChange({ dimensions: next })
   const dimensionControls = (
     <ParallelCoordinatesControls
@@ -139,21 +160,24 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
       return (
         <>
           {dimensionControls}
-          <PcaPlot dimensions={dimensions} />
+          {transformNote}
+          <PcaPlot dimensions={serverDimensions} />
         </>
       )
     case 'tsne':
       return (
         <>
           {dimensionControls}
-          <TsneView dimensions={dimensions} />
+          {transformNote}
+          <TsneView dimensions={serverDimensions} />
         </>
       )
     case 'umap':
       return (
         <>
           {dimensionControls}
-          <UmapView dimensions={dimensions} />
+          {transformNote}
+          <UmapView dimensions={serverDimensions} />
         </>
       )
     case 'projection': {
@@ -175,7 +199,8 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
               ))}
             </select>
           </label>
-          <ProjectionView method={method} dimensions={dimensions} />
+          {transformNote}
+          <ProjectionView method={method} dimensions={serverDimensions} />
         </>
       )
     }
@@ -240,6 +265,28 @@ function PlotBody({ panel, numericColumns, onSettingsChange }: PlotBodyProps) {
             onBandwidthChange={(bandwidthFactor) => onSettingsChange({ bandwidthFactor })}
           />
         </>
+      )
+    }
+    case 'bar':
+      return (
+        <BarChart
+          column={pickCategoricalColumn(panel.settings.column, categoricalColumns)}
+          categoricalColumns={categoricalColumns}
+          onColumnChange={(column) => onSettingsChange({ column })}
+        />
+      )
+    case 'mosaic': {
+      // The second column defaults to a different text column from the first, when there is one
+      const columnA = pickCategoricalColumn(panel.settings.columnA, categoricalColumns)
+      const otherColumns = categoricalColumns.filter((column) => column !== columnA)
+      return (
+        <MosaicPlot
+          columnA={columnA}
+          columnB={pickCategoricalColumn(panel.settings.columnB, otherColumns.length > 0 ? otherColumns : categoricalColumns)}
+          categoricalColumns={categoricalColumns}
+          onColumnAChange={(columnA) => onSettingsChange({ columnA })}
+          onColumnBChange={(columnB) => onSettingsChange({ columnB })}
+        />
       )
     }
     case 'tour':

@@ -16,6 +16,7 @@ export interface Axis {
   label: string
   scale: 'linear' | 'log'
   domain?: [number, number]
+  categories?: string[] // Set for a text column: each category gets one position on the axis
 }
 
 /**
@@ -70,6 +71,8 @@ export interface ScatterplotConfig {
   brushCombine?: BrushCombine // add (default) or remove the selection from the brushes
   onRemove?: (selectedIndices: number[]) => void // Callback for a removing selection
   onTooltipChange?: (state: TooltipState) => void // Callback when tooltip state changes
+  labels?: Record<string, string> // Point labels by row index, shown in the hover tooltip
+  onPointInspect?: (rowIndex: number) => void // Shift-click on a point opens its inspector
 }
 
 /**

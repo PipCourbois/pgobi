@@ -19,6 +19,8 @@ export const PLOT_LABELS: Record<PlotKind, string> = {
   violin: 'Violin plot',
   multiples: 'Small multiples',
   correlation: 'Correlation matrix',
+  bar: 'Bar chart (text column)',
+  mosaic: 'Mosaic plot (two text columns)',
 }
 
 export const PLOT_KINDS: PlotKind[] = [
@@ -36,6 +38,8 @@ export const PLOT_KINDS: PlotKind[] = [
   'violin',
   'multiples',
   'correlation',
+  'bar',
+  'mosaic',
 ]
 
 /** Default size of a newly added panel, in grid units (12 columns wide) */

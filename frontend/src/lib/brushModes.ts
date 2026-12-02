@@ -3,8 +3,11 @@
  */
 
 export type Point = [number, number]
-export type BrushShape = 'rectangle' | 'lasso' | 'polygon'
+export type BrushShape = 'rectangle' | 'lasso' | 'polygon' | 'angle'
 export type BrushCombine = 'add' | 'remove'
+
+/** Arc steps used to approximate a wedge's curved edge */
+const WEDGE_ARC_STEPS = 32
 
 /** Two vertices closer than this (in pixels) count as the same click */
 const SAME_VERTEX_PIXELS = 3
@@ -35,4 +38,56 @@ export function distinctVertices(vertices: Point[]): Point[] {
     const [px, py] = vertices[i - 1]
     return Math.hypot(vertex[0] - px, vertex[1] - py) > SAME_VERTEX_PIXELS
   })
+}
+
+/** The angle from a to b, going the shorter way round, in radians between -π and π */
+function shortestSweep(startAngle: number, endAngle: number): number {
+  const turn = Math.atan2(Math.sin(endAngle - startAngle), Math.cos(endAngle - startAngle))
+  return turn
+}
+
+/**
+ * A wedge-shaped region from the origin, between two directions (radians), out to the radius.
+ * The wedge always takes the shorter arc between the directions. Returns [] when they are the same.
+ */
+export function wedgePolygon(
+  origin: Point,
+  startAngle: number,
+  endAngle: number,
+  radius: number
+): Point[] {
+  const sweep = shortestSweep(startAngle, endAngle)
+  if (Math.abs(sweep) < 1e-9) return []
+
+  const arc: Point[] = []
+  for (let step = 0; step <= WEDGE_ARC_STEPS; step++) {
+    const angle = startAngle + (sweep * step) / WEDGE_ARC_STEPS
+    arc.push([origin[0] + radius * Math.cos(angle), origin[1] + radius * Math.sin(angle)])
+  }
+  return [origin, ...arc]
+}
+
+/** Indices of the positions inside the angle wedge from the origin */
+export function angleSelectionIndices(
+  positions: Point[],
+  origin: Point,
+  startAngle: number,
+  endAngle: number,
+  radius: number
+): number[] {
+  return indicesInPolygon(positions, wedgePolygon(origin, startAngle, endAngle, radius))
+}
+
+/** Index of the position closest to the target, if it lies within maxDistance; otherwise null */
+export function nearestPositionIndex(positions: Point[], target: Point, maxDistance: number): number | null {
+  let best: number | null = null
+  let bestDistance = maxDistance
+  positions.forEach(([x, y], index) => {
+    const distance = Math.hypot(x - target[0], y - target[1])
+    if (distance <= bestDistance) {
+      best = index
+      bestDistance = distance
+    }
+  })
+  return best
 }

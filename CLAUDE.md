@@ -41,7 +41,7 @@ npm run dev
 
 ## Current Status
 
-**Phase**: ✅ **PHASES 1–3 COMPLETE** + **PHASE 4 IN PROGRESS** + **WORKSPACE IN PROGRESS**
+**Phase**: ✅ **PHASES 1–3 COMPLETE** + **PHASE 4 NEARLY COMPLETE** + **PHASE 5 NEARLY COMPLETE** (Phase 6 planned)
 
 | Phase | Status | Progress |
 |-------|--------|----------|
@@ -50,9 +50,11 @@ npm run dev
 | Phase 3: Linked Visualizations | ✅ Complete | 100% |
 | Phase 4: Projection & Tour Tools | 🏗️ In Progress | Grand tour, PCA, t-SNE, UMAP, brushing done; guided tours to do |
 | Workspace: pages & free-form panels | 🏗️ In Progress | Tabs, drag/resize, per-tab pages, cross-tab sync done; per-panel settings to do |
-| Phase 5: Advanced Features & Polish | ⏳ Pending | 0% |
+| Phase 5: Advanced Features | 🏗️ Nearly complete | Transformations, point labels, categorical axes, bar and mosaic plots, angle brush, correlations, 1-D plots. Left: confirm every 1-D plot type on screen |
+| Phase 6: Production & Polish | ⏳ Planned | 0% (performance, sessions, testing, docs, deployment) |
+| Phase 7: Design, Themes & Layout | ⏳ Planned | 0% (theme tokens, Scientific / Minimalist / Executive / xkcd / Dark themes, layout, accessibility) |
 
-**Last Updated**: 2026-11-29 (full roadmap: `docs/ROADMAP.md`)
+**Last Updated**: 2026-12-01 (full roadmap: `docs/ROADMAP.md`)
 
 ### Recently Completed (Session 2024-11-29)
 - ✅ **Parallel Coordinates visualization** - Multi-dimensional plotting
@@ -174,10 +176,11 @@ pgobi/
 - ✅ **Web-based** - No installation required, runs in browser
 - ✅ **Responsive UI** - Tailwind CSS styling
 - ✅ **Activity logging** - Track user interactions, export as JSON
-- ⏳ Dark/light themes - _Planned Phase 5_
 - ✅ Export visualizations (SVG and PNG)
-- ⏳ Session save/load - _Planned Phase 5_
-- ⏳ WebGL rendering for large datasets - _Planned Phase 5_
+- ✅ Labelled CSV export and point labels - Phase 5
+- ⏳ Session save/load - _Planned Phase 6_
+- ⏳ WebGL rendering for large datasets - _Planned Phase 6_
+- ⏳ Themes (Scientific, Minimalist, Executive dashboard, xkcd, Dark) and layout polish - _Planned Phase 7_
 
 ---
 
@@ -294,14 +297,21 @@ Before stopping work:
 - Projection method switcher (one panel, pick PCA, t-SNE or UMAP)
 - Tour path recording/playback
 
-**Phase 5: Advanced Features & Polish**:
-- Dark/light theme toggle
-- Session save/load (preserve state)
-- WebGL rendering for large datasets (>100k points)
-- Advanced brushing modes (lasso, polygon)
-- Color palette customization
-- Export session as shareable link
-- Performance profiling and optimization
+**Phase 5: Advanced Features** (nearly complete, see `docs/ROADMAP.md`):
+- Confirm every 1-D plot type on screen (histogram, density, box, violin)
+
+**Phase 6: Production & Polish** (planned, see `docs/ROADMAP.md` for the full step list):
+- Performance: WebGL rendering for 100k+ points, sampling, cached projections
+- Data persistence: session save/load to file, shareable links
+- Testing and QA: backend and frontend coverage targets, E2E, performance tests
+- Documentation: user guide, developer guide, API reference, README
+- Deployment: one-click deploy or Docker, environment variables, CI/CD
+
+**Phase 7: Design, Themes & Layout** (planned, see `docs/ROADMAP.md`):
+- Theme tokens: every plot reads styling from one theme object (do this first, covering WebGL too)
+- Themes: Scientific, Minimalist, Executive dashboard, xkcd, Dark, plus Default; preview page before each one
+- Layout and component polish, responsive pass, theme picker in the header
+- WCAG 2.2 AA accessibility audit
 
 ---
 

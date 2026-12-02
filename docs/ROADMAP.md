@@ -10,7 +10,7 @@
 
 ### Current State (as of 2026-11-29)
 
-**Progress**: Phases 1-3 ✅ Complete | Phase 4 🏗️ Nearly complete (guided-tour convergence check left) | Phase 5 ⏳ Next | Phase 6 ⏳ Planned
+**Progress**: Phases 1-3 ✅ Complete | Phase 4 🏗️ Nearly complete (guided-tour convergence check left) | Phase 5 🏗️ Nearly complete | Phase 6 ⏳ Planned | Phase 7 ⏳ Planned
 
 | Phase | Description | Status | Progress |
 |-------|-------------|--------|----------|
@@ -18,8 +18,9 @@
 | **Phase 2** | Basic Scatterplot with Brushing | ✅ Complete | 100% |
 | **Phase 3** | Linked Visualizations | ✅ Complete | 100%: 1-D plots (histogram, density, box, violin, small multiples) and linked brushing |
 | **Phase 4** | Projection & Tour Tools | 🏗️ Nearly complete | Grand tour with random and guided modes, saved views, path recording, index chart; PCA, t-SNE, UMAP, projection switcher. Left: guided-tour convergence check |
-| **Phase 5** | Advanced Features | ⏳ Planned | 0% |
+| **Phase 5** | Advanced Features | 🏗️ Nearly complete | Transformations, point labels and inspector, categorical axes, bar and mosaic plots, angle brush, correlation matrix, 1-D plots. Left: confirm every 1-D plot type on screen (checkbox below) |
 | **Phase 6** | Production & Polish | ⏳ Planned | 0% |
+| **Phase 7** | Design, Themes & Layout | ⏳ Planned | 0% |
 
 ### What's Working Now
 
@@ -313,6 +314,8 @@ frontend/src/lib/d3/distributions.ts              # 1D plot rendering logic
 
 ### Variable Transformations
 
+**Status (2026-12-01)**: built. Transforms run in the browser (`lib/transformations.ts`), not on the server, so each one adds a column with the same rows. PCA, t-SNE and UMAP run on the server and skip transformed columns (the panel says so). Browser-checked: a log transform appeared in the column pickers and the activity log.
+
 **Goal**: Apply mathematical transformations to variables for normalization or exploration
 
 **Transformations**:
@@ -333,11 +336,11 @@ frontend/src/stores/datasetStore.ts              # Store transformed data
 ```
 
 **Success Criteria**:
-- [ ] Can apply transformations to individual columns
-- [ ] Can undo transformations
-- [ ] Transformations persist in activity log
-- [ ] Transformed columns appear in axis selectors
-- [ ] Original data always available
+- [x] Can apply transformations to individual columns (Transformations panel: pick a column and a transform, Apply; Box-Cox takes λ)
+- [x] Can undo transformations (Undo last, and × on each transform to remove it)
+- [x] Transformations persist in activity log ("Added / Undid / Removed transform …")
+- [x] Transformed columns appear in axis selectors (scatterplot axes, colour, size, histogram, parallel coordinates, small multiples)
+- [x] Original data always available (each transform adds a column; originals are untouched)
 
 ---
 
@@ -364,7 +367,7 @@ frontend/src/stores/visualizationStore.ts        # Brush mode state
 - [x] Polygon brush closes on double-click (polygon outline clears after the double-click; Escape cancels a shape in progress)
 - [x] Lasso brush captures freehand path (follows the mouse while held, closes on release)
 - [x] Additive/subtractive modify existing brush (Remove mode: the same polygon took its 9 points back out, count 0)
-- Not done: the angle brush (in the spec's list of types, not in its success criteria). Other plots keep the rectangle brush.
+- [x] Angle brush: press at the origin, drag to sweep a wedge from the first movement's direction to the pointer, release to select. Browser-checked (wedge drew while dragging and cleared on release). Other plots keep the rectangle brush.
 
 ---
 
@@ -386,11 +389,11 @@ frontend/src/stores/labelsStore.ts                        # Label state
 ```
 
 **Success Criteria**:
-- [ ] Click point to open inspector with all column values
-- [ ] Can add text label to any point
-- [ ] Labels display on hover
-- [ ] Labels persist across page reloads
-- [ ] Can export data with labels as new column
+- [x] Shift-click a point to open the inspector with all column values (plain click is taken by brushing and polygon corners). Browser-checked.
+- [x] Can add text label to any point (inspector's Label box; labels are per row, so they show in every plot)
+- [x] Labels display on hover (in the hover tooltip). Browser-checked.
+- [x] Labels persist across page reloads (localStorage, cleared by Reset All)
+- [x] Can export data with labels as new column (Export labelled CSV: all original columns plus a `label` column)
 
 ---
 
@@ -412,11 +415,11 @@ frontend/src/components/visualizations/BarChart.tsx    # Bar chart
 ```
 
 **Success Criteria**:
-- [ ] Categorical variables auto-detect from metadata
-- [ ] Categorical axes jitter points to avoid overlap
-- [ ] Color scale automatically assigned to categories
-- [ ] Mosaic plot shows categorical relationships
-- [ ] Bar chart shows category distributions
+- [x] Categorical variables auto-detect from metadata (text dtype, as the dataset types them)
+- [x] Categorical axes jitter points to avoid overlap (scatterplot axes: one position per category, fixed jitter per row). Browser-checked: X axis set to species showed setosa, versicolor, virginica
+- [x] Color scale automatically assigned to categories (Colour By, existing)
+- [x] Mosaic plot shows categorical relationships (Mosaic plot panel: two text columns, stacked by the second). Browser-checked
+- [x] Bar chart shows category distributions (Bar chart panel). Browser-checked
 
 ---
 
@@ -625,7 +628,76 @@ backend/app/main.py                           # OpenAPI docs at /docs
 
 ---
 
-## Current Next Steps (as of 2026-11-30)
+## Phase 7: Design, Themes & Layout
+
+### Goal
+
+Make pgobi look polished and consistent, and let the user choose how plots look. Phase 7 starts after the features are stable, so styling is not redone as features change.
+
+### Decisions
+
+- **Separate phase:** design work is different from engineering work, and Phase 6 is already large.
+- **Theme tokens first:** every plot reads colours, fonts, sizes and spacing from one theme object. No plot hard-codes its own styling. This includes the WebGL renderer from Phase 6, so the refactor should happen at the start of Phase 7 and must cover both renderers.
+- **Borrowed themes:** the style presets take ideas from ggplot2 and Plotly templates. Names and values are ours; no code is copied.
+- **Review by preview:** before each theme is built, a short preview page shows mock-ups on a sample dataset, so the user can choose a direction without design vocabulary.
+
+### Themes
+
+1. **Scientific** (ggplot2 `theme_bw` / `theme_classic` style): white background, thin axes, light grid, serif-friendly labels, colour-blind-safe palette (Okabe–Ito).
+2. **Minimalist** (ggplot2 `theme_minimal` / Plotly `simple_white` style): almost no chrome, faint gridlines, one accent colour.
+3. **Executive dashboard** (Plotly `plotly_white` style with bolder titles): large headline numbers, restrained palette, suited to KPI tiles and summary panels.
+4. **xkcd** (hand-drawn style): rough lines and a playful font, using a rough-line library such as rough.js. Check the licence of any font before bundling it; xkcd's own font may not be free to redistribute.
+5. **Dark** (Plotly `plotly_dark` / ggplot2 `theme_dark` style): moved here from "not yet scheduled".
+6. **Default:** the current look, kept as the starting point.
+
+Palette options (for example colour-blind-safe and high-contrast) are chosen separately from the theme, so any palette works with any theme.
+
+### Layout & Polish
+
+- Typography, spacing and a consistent component set. Evaluate a component library (Radix or shadcn/ui) before writing custom controls.
+- Responsive layout for smaller screens, building on the react-grid-layout workspace.
+- Empty, loading and error states with clear messages.
+- Theme picker in the header, saved with the workspace and synced across tabs.
+
+### Accessibility
+
+- WCAG 2.2 AA: text and graphic contrast, keyboard use of all controls, focus visibility.
+- Colour is never the only way to tell groups apart: shape and fill already encode groups, so check this in every theme.
+
+### Steps
+
+1. Refactor plots to read a theme object (scatterplot, parallel coordinates, SPLOM, projections, tour, 1-D plots, bar and mosaic plots, correlation matrix), with no visual change.
+2. Preview page with mock-ups for each theme; user picks the direction.
+3. Build the chosen themes, starting with Default and Scientific.
+4. Theme picker in the header, saved and synced.
+5. Layout and component polish, responsive pass.
+6. Accessibility audit and fixes.
+
+### Success Criteria
+
+- [ ] Every plot reads its styling from the theme object (no hard-coded colours)
+- [ ] Five themes (Scientific, Minimalist, Executive dashboard, xkcd, Dark) plus Default, selectable from the header
+- [ ] Theme choice persists across reloads and tabs
+- [ ] Layout works on a laptop and a tablet-sized screen
+- [ ] No WCAG 2.2 AA contrast failures in any theme
+- [ ] Browser-checked in every theme with real mouse use
+
+### Critical Files (likely)
+
+```
+frontend/src/lib/theme.ts                       # Theme tokens and presets
+frontend/src/stores/themeStore.ts               # Selected theme (persisted)
+frontend/src/components/common/ThemePicker.tsx  # Header picker
+frontend/src/lib/d3/                            # Plot styling reads from the theme
+```
+
+---
+
+## Current Next Steps (as of 2026-12-01)
+
+Phase 5 is built apart from one check: confirm every 1-D plot type on screen. Phase 6 items (WebGL, session save/load, deployment, docs) are not started.
+
+Earlier list (2026-11-30):
 
 Done: brush styles, per-panel axes and dimensions for every plot, the outline fix in every plot, the grand tour's constant pace, and the brush box clearing on release. All of these are manually checked.
 

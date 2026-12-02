@@ -14,6 +14,8 @@ import { useDatasetStore } from '../stores/datasetStore'
 import { useEncodingStore } from '../stores/encodingStore'
 import { useVisualizationStore } from '../stores/visualizationStore'
 import { useWorkspaceStore } from '../stores/workspaceStore'
+import { useTransformStore } from '../stores/transformStore'
+import { useLabelStore } from '../stores/labelStore'
 
 /** Every localStorage key the app saves */
 export const SAVED_STORAGE_KEYS = [
@@ -23,6 +25,8 @@ export const SAVED_STORAGE_KEYS = [
   'pgobi_activity_log',
   'pgobi-encodings',
   'pgobi-brushes',
+  'pgobi-transforms',
+  'pgobi-labels',
 ] as const
 
 export function resetAllState(): void {
@@ -32,6 +36,8 @@ export function resetAllState(): void {
   useActivityStore.getState().clearLog()
   useEncodingStore.getState().resetEncodings()
   useBrushStore.getState().reset()
+  useTransformStore.getState().resetTransforms()
+  useLabelStore.getState().resetLabels()
 
   for (const key of SAVED_STORAGE_KEYS) {
     window.localStorage.removeItem(key)

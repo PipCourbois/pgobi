@@ -10,7 +10,9 @@ import type {
   BrushSelectionPayload,
   DatasetUploadPayload,
   EncodingChangePayload,
+  LabelChangePayload,
   PlotExportPayload,
+  TransformChangePayload,
 } from '../types/activity'
 
 /** "1 point", "3 points" */
@@ -47,6 +49,17 @@ export function describeEvent(event: ActivityEvent): string {
     case 'plot_export': {
       const payload = event.payload as PlotExportPayload
       return `Exported ${payload.plot} as ${payload.format.toUpperCase()}`
+    }
+    case 'transform_change': {
+      const payload = event.payload as TransformChangePayload
+      const verb = { add: 'Added', undo: 'Undid', remove: 'Removed' }[payload.action]
+      return `${verb} transform ${payload.name}`
+    }
+    case 'label_change': {
+      const payload = event.payload as LabelChangePayload
+      return payload.label === null
+        ? `Cleared label on row ${payload.rowIndex + 1}`
+        : `Labelled row ${payload.rowIndex + 1} "${payload.label}"`
     }
     default:
       return 'Unknown activity'

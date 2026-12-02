@@ -21,6 +21,8 @@ export type PlotKind =
   | 'violin'
   | 'multiples'
   | 'correlation'
+  | 'bar'
+  | 'mosaic'
 
 export interface PanelLayout {
   x: number

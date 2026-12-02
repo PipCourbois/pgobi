@@ -12,9 +12,11 @@ import { useRef, useMemo, useState } from 'react'
 import { useDatasetStore } from '../../stores/datasetStore'
 import { useEncodingStore } from '../../stores/encodingStore'
 import { useVisualizationStore } from '../../stores/visualizationStore'
+import { useLabelStore } from '../../stores/labelStore'
 import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
 import { useD3Scatterplot } from '../../hooks/useD3Scatterplot'
 import { useFullRows } from '../../hooks/useFullRows'
+import { axisCategories, axisValue } from '../../lib/categorical'
 import { useEncodedPoints } from '../../hooks/useEncodedPoints'
 import type { DataPoint, ScatterplotConfig } from '../../types/visualization'
 import type { TooltipState } from '../../lib/d3/tooltip'
@@ -35,6 +37,7 @@ export function Scatterplot({
 }: ScatterplotProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const preview = useDatasetStore((state) => state.preview)
+  const metadata = useDatasetStore((state) => state.metadata)
   const fullRows = useFullRows()
   const encoded = useEncodedPoints()
   const colorEncoding = useEncodingStore((state) => state.encodings.colorBy)
@@ -42,6 +45,8 @@ export function Scatterplot({
   const { brushedPointIds, brushStyles, handleBrushEnd, handleRemove } = useEmbeddingBrush()
   const brushShape = useVisualizationStore((state) => state.brushShape)
   const brushCombine = useVisualizationStore((state) => state.brushCombine)
+  const labels = useLabelStore((state) => state.labels)
+  const inspectRow = useLabelStore((state) => state.inspectRow)
 
   // Tooltip state
   const [tooltip, setTooltip] = useState<TooltipState>({
@@ -50,19 +55,30 @@ export function Scatterplot({
     position: { x: 0, y: 0 },
   })
 
+  // All rows once loaded, the preview until then; a text axis gets its categories from these rows
+  const allRows = useMemo(
+    () => fullRows ?? (preview ? [...preview.head, ...preview.tail] : []),
+    [fullRows, preview]
+  )
+  const xCategories = useMemo(
+    () => axisCategories(xAxis, metadata?.dtypes ?? {}, allRows),
+    [xAxis, metadata, allRows]
+  )
+  const yCategories = useMemo(
+    () => axisCategories(yAxis, metadata?.dtypes ?? {}, allRows),
+    [yAxis, metadata, allRows]
+  )
+
   // Transform preview data into DataPoint[] format
   const data: DataPoint[] = useMemo(() => {
     if (!preview || !xAxis || !yAxis) return []
 
-    // Combine head and tail for visualization
-    const allRows = fullRows ?? [...preview.head, ...preview.tail]
-
-    return allRows.map((row, index) => {
-      const point: DataPoint = {
-        index,
-        x: Number(row[xAxis]) || 0,
-        y: Number(row[yAxis]) || 0,
-      }
+    // Rows with no value on a text axis are left out of the plot
+    return allRows.flatMap((row, index) => {
+      const x = axisValue(row[xAxis], xCategories, index)
+      const y = axisValue(row[yAxis], yCategories, index)
+      if (x === null || y === null) return []
+      const point: DataPoint = { index, x, y }
 
       // Add color value if color encoding is set
       if (colorEncoding && row[colorEncoding] != null) {
@@ -81,9 +97,9 @@ export function Scatterplot({
       point.glyph = encoded.glyphs?.[index]
       point.filled = encoded.filled?.[index]
 
-      return point
+      return [point]
     })
-  }, [preview, fullRows, xAxis, yAxis, colorEncoding, sizeEncoding, encoded])
+  }, [preview, allRows, xAxis, yAxis, xCategories, yCategories, colorEncoding, sizeEncoding, encoded])
 
   // Create scatterplot configuration
   const config: ScatterplotConfig = useMemo(
@@ -100,11 +116,13 @@ export function Scatterplot({
         column: xAxis,
         label: xAxis || '',
         scale: 'linear',
+        categories: xCategories,
       },
       yAxis: {
         column: yAxis,
         label: yAxis || '',
         scale: 'linear',
+        categories: yCategories,
       },
       colorEncoding: colorEncoding
         ? {
@@ -128,8 +146,10 @@ export function Scatterplot({
       brushCombine,
       onRemove: handleRemove,
       onTooltipChange: setTooltip,
+      labels,
+      onPointInspect: inspectRow,
     }),
-    [width, height, xAxis, yAxis, colorEncoding, sizeEncoding, brushedPointIds, brushStyles, handleBrushEnd, brushShape, brushCombine, handleRemove]
+    [width, height, xAxis, yAxis, colorEncoding, sizeEncoding, brushedPointIds, brushStyles, handleBrushEnd, brushShape, brushCombine, handleRemove, labels, inspectRow, xCategories, yCategories]
   )
 
   // Use the D3 hook to render
@@ -167,7 +187,7 @@ export function Scatterplot({
           Showing {data.length} points ({fullRows ? 'all rows' : 'preview: first 10 + last 10 rows'})
         </p>
         <p>
-          X: {xAxis} | Y: {yAxis}
+          X: {xAxis} | Y: {yAxis} | Shift-click a point to inspect it
         </p>
       </div>
     </div>

@@ -15,6 +15,7 @@ import { useActivityStore } from '../../stores/activityStore'
 import { GLYPHS, type Glyph } from '../../lib/encodings'
 import { brushedRows } from '../../lib/brushes'
 import { Select } from '../common/Select'
+import { useNumericColumns } from '../../hooks/useNumericColumns'
 
 export function EncodingBar() {
   const metadata = useDatasetStore((state) => state.metadata)
@@ -26,15 +27,11 @@ export function EncodingBar() {
   const resetBrushes = useBrushStore((state) => state.resetBrushes)
   const logEvent = useActivityStore((state) => state.logEvent)
 
-  const numericOptions = useMemo(() => {
-    if (!metadata) return []
-    return [
-      { value: '', label: 'None' },
-      ...Object.entries(metadata.dtypes)
-        .filter(([_, dtype]) => ['float64', 'int64'].includes(dtype))
-        .map(([col]) => ({ value: col, label: col })),
-    ]
-  }, [metadata])
+  const numericColumns = useNumericColumns()
+  const numericOptions = useMemo(
+    () => [{ value: '', label: 'None' }, ...numericColumns.map((col) => ({ value: col, label: col }))],
+    [numericColumns]
+  )
 
   const categoricalOptions = useMemo(() => {
     if (!metadata) return []

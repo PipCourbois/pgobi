@@ -18,6 +18,9 @@ import type { Page, Panel, PlotKind } from '../../lib/workspace'
 import { DEFAULT_PANEL_SIZE, PLOT_KINDS, PLOT_LABELS, STANDARD_LAYOUT } from '../../lib/plotKinds'
 import { PanelCard } from './PanelCard'
 import { EncodingBar } from './EncodingBar'
+import { TransformPanel } from '../transforms/TransformPanel'
+import { LabelBar } from '../labels/LabelBar'
+import { PointInspector } from '../labels/PointInspector'
 
 const ResponsiveGrid = WidthProvider(GridLayout)
 const GRID_COLUMNS = 12
@@ -145,6 +148,12 @@ export function WorkspaceView({ numericColumns }: WorkspaceViewProps) {
       {/* Shared encodings and brush style for every plot on the workspace */}
       <EncodingBar />
 
+      {/* Variable transformations: new columns next to the originals */}
+      <TransformPanel />
+
+      {/* Point labels: a note on a point shows in every plot */}
+      <LabelBar />
+
       {/* Add plots */}
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <select
@@ -194,6 +203,7 @@ export function WorkspaceView({ numericColumns }: WorkspaceViewProps) {
           ))}
         </ResponsiveGrid>
       )}
+      <PointInspector />
     </div>
   )
 }

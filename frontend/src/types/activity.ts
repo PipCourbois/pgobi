@@ -14,6 +14,8 @@ export type ActivityEventType =
   | 'brush_selection'
   | 'brush_clear'
   | 'plot_export'
+  | 'transform_change'
+  | 'label_change'
 
 /**
  * Activity event payload structures
@@ -44,6 +46,16 @@ export interface BrushClearPayload {
   // No additional data needed
 }
 
+export interface TransformChangePayload {
+  action: 'add' | 'undo' | 'remove'
+  name: string // the transformed column's name, e.g. log(Sepal.Length)
+}
+
+export interface LabelChangePayload {
+  rowIndex: number
+  label: string | null // null when the label is cleared
+}
+
 export interface PlotExportPayload {
   plot: string
   format: 'svg' | 'png'
@@ -59,6 +71,8 @@ export type ActivityEventPayload =
   | BrushSelectionPayload
   | BrushClearPayload
   | PlotExportPayload
+  | TransformChangePayload
+  | LabelChangePayload
 
 /**
  * Complete activity event structure

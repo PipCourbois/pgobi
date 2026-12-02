@@ -7,6 +7,8 @@
  */
 
 import { useMemo } from 'react'
+import { useNumericColumns } from '../../hooks/useNumericColumns'
+import { useCategoricalColumns } from '../../hooks/useCategoricalColumns'
 import { useDatasetStore } from '../../stores/datasetStore'
 import { useActivityStore } from '../../stores/activityStore'
 import { useBrushStore } from '../../stores/brushStore'
@@ -31,17 +33,13 @@ export function ScatterplotControls({
   const resetBrushes = useBrushStore((state) => state.resetBrushes)
   const logEvent = useActivityStore((state) => state.logEvent)
 
-  // Get numeric columns for axis selection
-  const numericColumns = useMemo(() => {
-    if (!metadata) return []
-
-    return Object.entries(metadata.dtypes)
-      .filter(([_, dtype]) => ['float64', 'int64'].includes(dtype))
-      .map(([col, _]) => ({
-        value: col,
-        label: col,
-      }))
-  }, [metadata])
+  // Axis choices: numeric columns (including transformed ones), then text columns as categorical axes
+  const columnNames = useNumericColumns()
+  const categoricalColumns = useCategoricalColumns()
+  const axisOptions = useMemo(
+    () => [...columnNames, ...categoricalColumns].map((col) => ({ value: col, label: col })),
+    [columnNames, categoricalColumns]
+  )
 
   // Handle X axis change
   const handleXAxisChange = (column: string) => {
@@ -72,7 +70,7 @@ export function ScatterplotControls({
     })
   }
 
-  if (!metadata || numericColumns.length < 2) {
+  if (!metadata || axisOptions.length < 2) {
     return null
   }
 
@@ -86,7 +84,7 @@ export function ScatterplotControls({
         {/* X Axis Selector */}
         <Select
           value={xAxis}
-          options={numericColumns}
+          options={axisOptions}
           onChange={handleXAxisChange}
           label="X Axis"
           placeholder="Select X axis..."
@@ -95,7 +93,7 @@ export function ScatterplotControls({
         {/* Y Axis Selector */}
         <Select
           value={yAxis}
-          options={numericColumns}
+          options={axisOptions}
           onChange={handleYAxisChange}
           label="Y Axis"
           placeholder="Select Y axis..."
