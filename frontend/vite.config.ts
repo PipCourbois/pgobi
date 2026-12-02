@@ -10,5 +10,7 @@ export default defineConfig({
     globals: true,
     environment: 'happy-dom',
     setupFiles: './src/test/setup.ts',
+    // Playwright specs in e2e/ run under `npm run e2e`, not under Vitest
+    exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**'],
   },
 })
