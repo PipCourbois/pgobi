@@ -9,10 +9,12 @@ import * as d3 from 'd3'
 import type { Axis, ScatterplotConfig, DataPoint } from '../../types/visualization'
 import { setupBrush } from './brushing'
 import { setupShapeBrush } from './shapeBrushing'
-import { attachNearestPointTooltip, createTooltipUpdater } from './tooltip'
+import { attachNearestPointTooltip, attachNearestPositionTooltip, createTooltipUpdater } from './tooltip'
 import { markerPath, placeMarker } from '../glyph'
 import { DEFAULT_BRUSH_STYLE } from '../brushes'
 import { nearestPositionIndex, type Point } from '../brushModes'
+import { packPoints, resolveVisual, usesWebgl, type VisualContext } from '../webgl/pointBuffers'
+import { drawWebglPoints } from './webglScatterplot'
 
 /** How close, in pixels, a Shift-click must be to a point to inspect it */
 const INSPECT_RADIUS = 8
@@ -180,7 +182,22 @@ export function renderScatterplot(
     colorScale && d.color !== undefined ? colorScale(String(d.color)) : '#3b82f6'
   const isFilled = (d: DataPoint) => brushStyleOf(d)?.filled ?? d.filled !== false
 
-  const points = g.selectAll<SVGPathElement, DataPoint>('.point')
+  // Above the WebGL threshold the points go on a canvas; if WebGL is unavailable they stay SVG
+  const visualContext: VisualContext = {
+    brushedIds: brushedSet,
+    brushStyles: config.brushStyles,
+    pointOpacity,
+    colourOf: colorOf,
+    radiusOf,
+  }
+  const placed = usesWebgl(data.length)
+    ? data.map((d) => ({ datum: d, x: xScale(d.x), y: yScale(d.y), visual: resolveVisual(d, visualContext) }))
+    : []
+  const webglLayer = usesWebgl(data.length)
+    ? drawWebglPoints(g, { width: innerWidth, height: innerHeight }, packPoints(placed))
+    : null
+
+  const points = webglLayer ? null : g.selectAll<SVGPathElement, DataPoint>('.point')
     .data(data)
     .join('path')
     .attr('class', 'point')
@@ -240,12 +257,8 @@ export function renderScatterplot(
   if (onTooltipChange) {
     const hoverTarget: d3.Selection<any, any, any, any> = onSelection
       ? d3.select(svg).select(brushShape === 'rectangle' ? '.brush .overlay' : '.shape-capture')
-      : points
-    tooltipCleanup = attachNearestPointTooltip(
-      hoverTarget,
-      points,
-      g.node() as Element,
-      {
+      : d3.select(svg)
+    const tooltipConfig = {
         getData: (d: DataPoint) => {
           // Return all properties except internal ones
           const { index, x, y, color, size, glyph, filled, ...rest } = d
@@ -260,9 +273,11 @@ export function renderScatterplot(
           }
         },
         getIndex: (d: DataPoint) => d.index,
-      },
-      createTooltipUpdater(onTooltipChange)
-    )
+    }
+    const updateTooltip = createTooltipUpdater(onTooltipChange)
+    tooltipCleanup = points
+      ? attachNearestPointTooltip(hoverTarget, points, g.node() as Element, tooltipConfig, updateTooltip)
+      : attachNearestPositionTooltip(hoverTarget, placed, g.node() as Element, tooltipConfig, updateTooltip)
   }
 
   // Shift-click on a point opens its inspector, in every selection shape
@@ -280,6 +295,9 @@ export function renderScatterplot(
 
   // Cleanup function
   return () => {
+    if (webglLayer) {
+      webglLayer.cleanup()
+    }
     if (inspectCleanup) {
       inspectCleanup()
     }

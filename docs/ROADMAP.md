@@ -478,7 +478,7 @@ backend/app/services/sampling.py              # Stratified sampling
 ```
 
 **Success Criteria**:
-- [ ] 100k points render at 60 FPS with WebGL
+- [ ] 100k points render at 60 FPS with WebGL (step 2 partly done: scatterplot draws with WebGL above 10k rows, first draw 0.2 s after data, brush repaint 0.55 s at 100k; tour still SVG; frame rate not yet measured)
 - [ ] Can brush 100k points with <100ms lag
 - [ ] PCA/t-SNE/UMAP results cached and reused
 - [ ] Smooth degradation when switching between SVG/WebGL

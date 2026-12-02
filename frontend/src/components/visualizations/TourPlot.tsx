@@ -16,8 +16,10 @@ import * as d3 from 'd3'
 import { useFullRows } from '../../hooks/useFullRows'
 import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
 import { useEncodedPoints } from '../../hooks/useEncodedPoints'
-import { attachEmbeddingBrush, highlightPoints } from '../../lib/embeddingBrush'
+import { attachEmbeddingBrush, attachPositionBrush, highlightPoints } from '../../lib/embeddingBrush'
 import { placeMarker } from '../../lib/glyph'
+import { createTourWebgl, type TourPointStyle } from '../../lib/d3/tourWebgl'
+import { usesWebgl } from '../../lib/webgl/pointBuffers'
 import { useDatasetStore } from '../../stores/datasetStore'
 import {
   REFERENCE_FRAME_MS,
@@ -153,6 +155,8 @@ export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProp
   // The brush handler changes when the brush style changes; the animation reads it from here
   // so that a style change does not restart the tour
   const brushEndRef = useRef(handleBrushEnd)
+  // Repacks the WebGL point looks after a brush or encoding change; null when points are SVG
+  const repaintRef = useRef<(() => void) | null>(null)
   useEffect(() => {
     playingRef.current = playing
     speedRef.current = speed
@@ -196,6 +200,7 @@ export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProp
       brushedPointIds,
       { ...encoded, brushStyles }
     )
+    repaintRef.current?.()
   }, [brushedPointIds, encoded, brushStyles])
 
   useEffect(() => {
@@ -207,14 +212,31 @@ export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProp
     const scale = d3.scaleLinear().domain([-radius, radius]).range([MARGIN, SIZE - MARGIN])
 
     const svg = d3.select(svgElement)
-    const circles = svg
-      .selectAll<SVGPathElement, number[]>('path')
-      .data(points)
-      .join('path')
+    const currentStyle = (): TourPointStyle => ({
+      brushedIds: brushedRef.current,
+      brushStyles: stylesRef.current,
+      colours: encodedRef.current.colors,
+      radii: encodedRef.current.radii,
+      glyphs: encodedRef.current.glyphs,
+      filled: encodedRef.current.filled,
+    })
+    // Large datasets draw on one WebGL canvas; if WebGL is unavailable, fall back to SVG paths
+    const webgl = usesWebgl(points.length) ? createTourWebgl(svg, SIZE, points.length, currentStyle()) : null
+    const circles = webgl
+      ? null
+      : svg.selectAll<SVGPathElement, number[]>('path').data(points).join('path')
+    repaintRef.current = webgl ? () => webgl.setStyle(currentStyle()) : null
 
-    highlightPoints(circles, brushedRef.current, { ...encodedRef.current, brushStyles: stylesRef.current })
+    if (circles) {
+      highlightPoints(circles, brushedRef.current, { ...encodedRef.current, brushStyles: stylesRef.current })
+    }
     // The brush reads each point's current position, so it works while the tour moves
-    attachEmbeddingBrush(svgElement, circles, [SIZE, SIZE], (indices) => brushEndRef.current(indices))
+    const onBrush = (indices: number[]) => brushEndRef.current(indices)
+    if (webgl) {
+      attachPositionBrush(svgElement, [SIZE, SIZE], () => webgl.positions(), onBrush)
+    } else if (circles) {
+      attachEmbeddingBrush(svgElement, circles, [SIZE, SIZE], onBrush)
+    }
 
     const random = createSeededRandom(Date.now() % 100000)
     // Guided moves end on the frame the index scores best near the current one
@@ -276,9 +298,13 @@ export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProp
         scoreSeqRef.current += 1
         const projected = projectPoints(points, shown)
         scoreRef.current = scoreProjection(indexRef.current, projected, labelsRef.current)
-        circles.each(function (_, i) {
-          placeMarker(this, scale(projected[i][0]), scale(projected[i][1]))
-        })
+        if (webgl) {
+          webgl.place(projected, scale)
+        } else {
+          circles?.each(function (_, i) {
+            placeMarker(this, scale(projected[i][0]), scale(projected[i][1]))
+          })
+        }
       }
       frameId = requestAnimationFrame(draw)
     }
@@ -287,6 +313,8 @@ export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProp
 
     return () => {
       cancelAnimationFrame(frameId)
+      repaintRef.current = null
+      webgl?.cleanup()
       svg.selectAll('*').remove()
     }
   }, [points, dimensions])

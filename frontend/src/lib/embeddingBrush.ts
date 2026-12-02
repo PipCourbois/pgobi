@@ -82,6 +82,30 @@ export function attachEmbeddingBrush(
   extent: [number, number],
   onBrushEnd: (indices: number[]) => void
 ): () => void {
+  return attachPositionBrush(
+    container,
+    extent,
+    () => markers.nodes().map((node) => markerPosition(node)),
+    onBrushEnd
+  )
+}
+
+/**
+ * Like attachEmbeddingBrush, but takes the point positions from a getter, for points
+ * drawn without DOM markers (such as WebGL). The getter runs when a brush ends.
+ *
+ * @param container - Element the brush is added to (same coordinate system as the points)
+ * @param extent - Width and height of the drawing area
+ * @param positionsOf - Current position of each point, in row order
+ * @param onBrushEnd - Called with the selected row indices
+ * @returns Cleanup function that removes the brush
+ */
+export function attachPositionBrush(
+  container: Element,
+  extent: [number, number],
+  positionsOf: () => [number, number][],
+  onBrushEnd: (indices: number[]) => void
+): () => void {
   const [width, height] = extent
   const brush = d3
     .brush()
@@ -94,8 +118,7 @@ export function attachEmbeddingBrush(
       if (!selection) {
         onBrushEnd([])
       } else {
-        const positions = markers.nodes().map((node) => markerPosition(node))
-        onBrushEnd(indicesInBox(positions, selection))
+        onBrushEnd(indicesInBox(positionsOf(), selection))
       }
       // Remove the box once the user lets go. The brushed rows stay brushed.
       // Only user input sets sourceEvent, so clearing the box here does not trigger this again.

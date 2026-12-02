@@ -182,6 +182,81 @@ export function attachNearestPointTooltip<T>(
   }
 }
 
+/** A data row and the position it is drawn at, in the origin's coordinate space */
+export interface PlacedDatum<T> {
+  datum: T
+  x: number
+  y: number
+}
+
+/**
+ * Attach hover tooltips to points known only by their positions (e.g. WebGL points, which
+ * have no DOM nodes). Same behaviour as attachNearestPointTooltip.
+ *
+ * @param overlay - Element that receives pointer events (the brush overlay)
+ * @param entries - Data rows with their positions in `origin`'s coordinate space
+ * @param origin - Element whose coordinate system the positions use
+ * @param config - Tooltip configuration
+ * @param onStateChange - Callback when tooltip state changes
+ * @param hitRadius - Max distance in pixels to count as hovering a point
+ * @returns Cleanup function to remove event handlers
+ */
+export function attachNearestPositionTooltip<T>(
+  overlay: d3.Selection<any, unknown, any, any>,
+  entries: readonly PlacedDatum<T>[],
+  origin: Element,
+  config: TooltipConfig<T>,
+  onStateChange: (update: TooltipUpdate) => void,
+  hitRadius = DEFAULT_HIT_RADIUS
+): () => void {
+  const offset = config.offset || { x: 10, y: 10 }
+
+  const findNearestPoint = (event: MouseEvent): T | null => {
+    const [mouseX, mouseY] = d3.pointer(event, origin)
+    let nearest: T | null = null
+    let nearestDistance = hitRadius
+
+    for (const entry of entries) {
+      const distance = Math.hypot(entry.x - mouseX, entry.y - mouseY)
+      if (distance <= nearestDistance) {
+        nearestDistance = distance
+        nearest = entry.datum
+      }
+    }
+
+    return nearest
+  }
+
+  const handleMouseMove = (event: MouseEvent) => {
+    const hit = findNearestPoint(event)
+
+    if (hit === null) {
+      onStateChange({ visible: false, data: null, position: { x: 0, y: 0 } })
+      return
+    }
+
+    onStateChange({
+      visible: true,
+      data: config.getData(hit),
+      position: {
+        x: event.clientX + offset.x,
+        y: event.clientY + offset.y,
+      },
+      index: config.getIndex ? config.getIndex(hit) : undefined,
+    })
+  }
+
+  const handleMouseLeave = () => {
+    onStateChange({ visible: false, data: null, position: { x: 0, y: 0 } })
+  }
+
+  overlay.on('mousemove', handleMouseMove).on('mouseleave', handleMouseLeave)
+
+  return () => {
+    overlay.on('mousemove', null).on('mouseleave', null)
+  }
+}
+
 /** A drawn polyline and the data row it belongs to, in the origin's coordinate space */
 export interface HoverLine<T> {
   datum: T
