@@ -29,10 +29,7 @@ export function useEmbeddingBrush() {
       addBrush(selectedIndices, brushStyle)
       logEvent({
         type: 'brush_selection',
-        payload: {
-          pointIds: selectedIndices,
-          count: selectedIndices.length,
-        },
+        payload: { count: selectedIndices.length },
       })
     },
     [addBrush, brushStyle, logEvent]
@@ -47,11 +44,7 @@ export function useEmbeddingBrush() {
       removeRows(selectedIndices)
       logEvent({
         type: 'brush_selection',
-        payload: {
-          pointIds: selectedIndices,
-          count: selectedIndices.length,
-          combine: 'remove',
-        },
+        payload: { count: selectedIndices.length, combine: 'remove' },
       })
     },
     [removeRows, logEvent]

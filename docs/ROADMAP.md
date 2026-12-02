@@ -763,9 +763,9 @@ Begin with the remaining **Phase 3 completion** items. Brush persistence and too
 
 ## Backlog
 
-### Activity log size
-- Brush events store their full row lists, so after a 100k-row brush the saved log reached about 6.3 MB in localStorage (19 events).
-- Fix: log the row count and style, not the rows (or keep rows out of the saved log). Check the log stays under the browser's storage limit at 100k rows.
+### Activity log size (done)
+- Brush events stored their full row lists, so after a 100k-row brush the saved log reached about 6.3 MB in localStorage.
+- Done: brush events log only the row count (and the remove flag). The saved log moved to version 2, and a migration strips the row lists from saved events. Browser-checked: a 589 KB version 1 log became 142 bytes. A fresh brush logs no row list (unit-tested; not browser-checked).
 
 Items the user has asked for that are not yet scheduled in a phase.
 

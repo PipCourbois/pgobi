@@ -10,6 +10,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type {
   ActivityEvent,
+  BrushSelectionPayload,
   CreateActivityEventInput,
   ExportedActivityLog,
 } from '../types/activity'
@@ -25,6 +26,15 @@ interface ActivityState {
   logEvent: (input: CreateActivityEventInput) => void
   clearLog: () => void
   exportLog: () => ExportedActivityLog
+}
+
+/** The events without the row lists that version 1 brush events stored */
+export function withoutBrushRows(events: ActivityEvent[]): ActivityEvent[] {
+  return events.map((event) => {
+    if (event.type !== 'brush_selection') return event
+    const { pointIds: _legacyRows, ...payload } = event.payload as BrushSelectionPayload & { pointIds?: number[] }
+    return { ...event, payload }
+  })
 }
 
 /**
@@ -94,7 +104,12 @@ export const useActivityStore = create<ActivityState>()(
     }),
     {
       name: 'pgobi_activity_log', // localStorage key
-      version: 1,
+      version: 2,
+      // Version 1 brush events stored their row lists; drop them so the saved log shrinks
+      migrate: (persisted) => {
+        const state = persisted as ActivityState
+        return { ...state, events: withoutBrushRows(state.events ?? []) }
+      },
       storage: {
         getItem: (name) => {
           const str = localStorage.getItem(name)

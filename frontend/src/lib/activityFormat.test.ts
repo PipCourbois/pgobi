@@ -44,7 +44,7 @@ describe('describeEvent', () => {
 
   it('uses the singular for one selected point', () => {
     const text = describeEvent(
-      event({ type: 'brush_selection', payload: { pointIds: [7], count: 1 } })
+      event({ type: 'brush_selection', payload: { count: 1 } })
     )
 
     expect(text).toBe('Selected 1 point')

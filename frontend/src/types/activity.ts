@@ -37,9 +37,10 @@ export interface EncodingChangePayload {
   column: string | null // null when encoding is cleared
 }
 
+/** A brush logs how many rows it selected, not which rows: the rows are in the brush store */
 export interface BrushSelectionPayload {
-  pointIds: number[]
   count: number
+  combine?: 'remove' // set when the selection removed rows from the brushes
 }
 
 export interface BrushClearPayload {
