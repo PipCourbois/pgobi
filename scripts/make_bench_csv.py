@@ -11,7 +11,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-SIZES = {"10k": 10_000, "50k": 50_000, "100k": 100_000}
+# Sizes are drawn in this order from one seeded generator, so add new sizes at the end
+SIZES = {"10k": 10_000, "50k": 50_000, "100k": 100_000, "1k": 1_000, "5k": 5_000}
 SEED = 2026
 
 

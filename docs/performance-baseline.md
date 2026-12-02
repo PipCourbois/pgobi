@@ -79,6 +79,21 @@ Above 10k rows the tour draws its points on one WebGL canvas. Only the positions
 - Brushing a region while the tour plays saved the brush and kept the points moving, with no freeze. This was the 100k freeze seen in the baseline.
 - Not yet measured: main-thread time per frame with the profiler, and the frame rate at a wide pane size. The per-frame projection and index score still run in JavaScript over 100k rows.
 
+## Profiling at 1k to 10k rows (2026-12-01)
+
+Data: synthetic CSVs from `scripts/make_bench_csv.py` (sizes 1k and 5k added at the end of its list). Each size was uploaded from the browser and set as the current dataset, without a reload. The pane was visible.
+
+| Rows | First render (dataset set to every point on screen) | Tour frames (5 s, playing) |
+|------|------------------------------------------------------|----------------------------|
+| 1,000 | about 110 ms | 60 fps, every frame 16.7 ms, no long tasks |
+| 5,000 | about 170 ms | 60 fps, every frame 16.9 ms, no long tasks |
+| 10,000 | 270 to 470 ms | 60 fps, every frame 16.9 ms, no long tasks |
+
+Not measured or not reproduced:
+- The 120 to 140 ms per tour update from the first baseline did not show up here. Frame times stayed at 16.7 ms with no long task. The earlier run may have been in another state (a different panel layout or a hidden pane). Frame rate alone also hides how much time is left in each frame, so headroom is unknown.
+- Brush painting at 1k to 10k is not measured. Store-side brush changes from the console did not repaint the plot, and real mouse drags on the scatterplot added no brush in the pane. Check brushing by hand before trusting any brush numbers.
+- The first baseline's "2.0 s to points at 10k" measured a full page load. This table starts timing at the dataset change, so the two are not comparable.
+
 ## Conclusion for step 2
 
 - First render, brush redraw and tour updates all slow down roughly with row count, and at 100k rows each is over a second.
