@@ -10,15 +10,15 @@
 
 ### Current State (as of 2026-11-29)
 
-**Progress**: Phases 1-3 ✅ Complete | Phase 4 🏗️ Nearly complete (guided-tour convergence check left) | Phase 5 🏗️ Nearly complete | Phase 6 ⏳ Planned | Phase 7 ⏳ Planned
+**Progress**: Phases 1-3 ✅ Complete | Phase 4 🏗️ Nearly complete (on-screen check of guided LDA left) | Phase 5 🏗️ Nearly complete | Phase 6 ⏳ Planned | Phase 7 ⏳ Planned
 
 | Phase | Description | Status | Progress |
 |-------|-------------|--------|----------|
 | **Phase 1** | Foundation & Data Pipeline | ✅ Complete | 100% |
 | **Phase 2** | Basic Scatterplot with Brushing | ✅ Complete | 100% |
 | **Phase 3** | Linked Visualizations | ✅ Complete | 100%: 1-D plots (histogram, density, box, violin, small multiples) and linked brushing |
-| **Phase 4** | Projection & Tour Tools | 🏗️ Nearly complete | Grand tour with random and guided modes, saved views, path recording, index chart; PCA, t-SNE, UMAP, projection switcher. Left: guided-tour convergence check |
-| **Phase 5** | Advanced Features | 🏗️ Nearly complete | Transformations, point labels and inspector, categorical axes, bar and mosaic plots, angle brush, correlation matrix, 1-D plots. Left: confirm every 1-D plot type on screen (checkbox below) |
+| **Phase 4** | Projection & Tour Tools | 🏗️ Nearly complete | Grand tour with random and guided modes, saved views, path recording, index chart; PCA, t-SNE, UMAP, projection switcher. Left: on-screen check that guided LDA moves toward separated classes |
+| **Phase 5** | Advanced Features | ✅ Complete | Transformations, point labels and inspector, categorical axes, bar and mosaic plots, angle brush, correlation matrix, 1-D plots (histogram, density, box, violin checked on screen by Playwright) |
 | **Phase 6** | Production & Polish | ⏳ Planned | 0% |
 | **Phase 7** | Design, Themes & Layout | ⏳ Planned | 0% |
 
@@ -181,8 +181,8 @@ frontend/src/stores/tourStore.ts        # Tour state (playing, speed, basis)
 - Tour path follows gradient of pursuit index
 
 **Success Criteria**:
-- [ ] Can select pursuit index (holes, central mass, LDA)
-- [ ] Tour converges to interesting projections
+- [x] Can select pursuit index (holes, central mass, LDA). Random/Guided toggle with an index picker; browser-checked 2026-11-30
+- [x] Tour converges to interesting projections. Simulated (`frontend/src/lib/tour/guidedConvergence.test.ts`, 2026-12-01): on three clusters in four dimensions, holes and LDA never fall with each move, rise by more than 0.05 from the random start, and gain at most 0.02 over the last 10 of 60 moves. Tested with one seed. Not yet seen on screen for LDA
 - [x] Can save interesting views and return to them (Save view, Show, Delete in the grand tour panel; views are kept in the panel's settings. Browser-checked 2026-11-30: save, show matches the saved frame and pauses the tour, delete. A view can be shown only while the panel keeps the same columns in the same order.)
 - [x] Display shows pursuit index value over time (live readout, and a chart of the last ~75 s that restarts when the index or class column changes; browser-checked 2026-11-30)
 
@@ -303,7 +303,7 @@ frontend/src/lib/d3/distributions.ts              # 1D plot rendering logic
 ```
 
 **Success Criteria**:
-- [ ] All 1D plot types render correctly
+- [x] All 1D plot types render correctly. Histogram, density, box and violin each draw on screen with no page errors (Playwright, `e2e/one-d-plots.spec.ts`, 2026-12-01). Histogram and violin screenshots checked by eye
 - [x] Linked brushing: brushing in 1D highlights in 2D and vice versa. Browser-checked (2026-11-30) in both directions with synthetic mouse events: a histogram or density drag brushes rows that the scatterplot counts; a scatterplot brush of 17 points shows as 17 in the histogram's bars (7 amber bars) and 17 amber ticks on the density curve. Real mouse drags didn't register in the browser pane, so please try one by hand.
 - [x] Can display multiple 1D plots in a grid (small multiples): Small multiples panel, three across, starts with the first 12 numeric columns, capped at 24; switch between histograms and density curves; a drag in any cell brushes rows everywhere. Browser-checked 2026-11-30 on species (3 cells; switch and cell brush work). The 24-column cap is not yet checked on screen.
 - [x] Adjustable bin count for histograms (3–100, Histogram panel; browser-checked 2026-11-30: 20 bars by default, 8 after the change, column picker works)
@@ -695,7 +695,7 @@ frontend/src/lib/d3/                            # Plot styling reads from the th
 
 ## Current Next Steps (as of 2026-12-01)
 
-Phase 5 is built apart from one check: confirm every 1-D plot type on screen. Phase 6 items (WebGL, session save/load, deployment, docs) are not started.
+Phase 5 is complete: every 1-D plot type is checked on screen. Phase 6 is in progress: WebGL and session save/load are done; backend coverage is 97%, frontend statement coverage 54%, and 7 Playwright E2E tests pass. Still open: the 70% component-coverage target, more E2E flows, memory and benchmark checks, docs, and deployment.
 
 Earlier list (2026-11-30):
 

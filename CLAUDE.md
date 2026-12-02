@@ -31,8 +31,8 @@ npm run dev
 | 1. Foundation (upload, preview, metadata, stores) | ✅ Complete |
 | 2. Basic scatterplot with brushing | ✅ Complete |
 | 3. Linked visualizations (parallel coordinates, SPLOM, 1-D plots, tooltips, export, activity log) | ✅ Complete |
-| 4. Projection & tour tools (grand tour, PCA, t-SNE, UMAP, guided tours, workspace) | 🏗️ Nearly complete. Left: guided-tour convergence check |
-| 5. Advanced features (transforms, brush modes, labels, categorical plots, correlations) | 🏗️ Nearly complete. Left: confirm every 1-D plot type on screen |
+| 4. Projection & tour tools (grand tour, PCA, t-SNE, UMAP, guided tours, workspace) | 🏗️ Nearly complete. Convergence simulated; left: on-screen check that guided LDA moves toward separated classes |
+| 5. Advanced features (transforms, brush modes, labels, categorical plots, correlations) | ✅ Complete. 1-D plots checked on screen by Playwright |
 | 6. Production & polish (WebGL, sessions, testing, docs, deployment) | 🏗️ In progress. WebGL and sessions done; backend coverage 97%; frontend 54% statements (component target 70% not met); 3 Playwright E2E tests pass. Left: more E2E flows, memory and benchmark checks, docs, deployment |
 | 7. Design, themes & layout | ⏳ Planned |
 
@@ -105,9 +105,8 @@ npm run build        # production build
 
 ## Next Steps
 
-1. Confirm every 1-D plot type on screen (histogram, density, box, violin); Phase 5.
-2. Guided-tour convergence check; Phase 4.
-3. Phase 6 (performance, sessions, testing, docs, deployment) and Phase 7 (themes and layout), per `docs/ROADMAP.md`. Phase 7 starts with the theme-token refactor and a preview page.
+1. On-screen check that guided LDA moves toward separated classes; Phase 4.
+2. Phase 6 (performance, testing, docs, deployment) and Phase 7 (themes and layout), per `docs/ROADMAP.md`. Phase 7 starts with the theme-token refactor and a preview page.
 
 ---
 
