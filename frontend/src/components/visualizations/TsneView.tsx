@@ -18,8 +18,10 @@ import { drawEmbedding } from '../../lib/embedding'
 import { clampToPresets, presetsUpTo } from '../../lib/presets'
 import { useTheme } from '../../hooks/useTheme'
 import { plotSurfaceProps } from '../../lib/theme'
+import { usePlotSize } from '../../hooks/usePlotSize'
 
-const CHART_SIZE = 480
+/** Size before the panel is measured, and in unit tests */
+const FALLBACK_SIZE = { width: 480, height: 480 }
 const DEFAULT_PERPLEXITY = 30
 const PERPLEXITY_PRESETS = [5, 10, 20, 30, 50]
 const MIN_PERPLEXITY = 2
@@ -32,6 +34,8 @@ interface TsneViewProps {
 
 export function TsneView({ dimensions }: TsneViewProps) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const { roomRef, roomProps, size } = usePlotSize(FALLBACK_SIZE, true)
+  const side = size?.width ?? FALLBACK_SIZE.width
   const theme = useTheme()
   const [requestedPerplexity, setRequestedPerplexity] = useState(DEFAULT_PERPLEXITY)
   const rowCount = useDatasetStore((state) => state.metadata?.row_count ?? 0)
@@ -46,7 +50,7 @@ export function TsneView({ dimensions }: TsneViewProps) {
 
   useEffect(() => {
     if (!data || !svgRef.current) return
-    drawEmbedding(svgRef.current, data.embedding, CHART_SIZE, {
+    drawEmbedding(svgRef.current, data.embedding, side, {
       brushedIds: brushedPointIds,
       onBrushEnd: handleBrushEnd,
       colors: encoded.colors,
@@ -55,14 +59,14 @@ export function TsneView({ dimensions }: TsneViewProps) {
       filled: encoded.filled,
       brushStyles,
     })
-  }, [data, brushedPointIds, brushStyles, handleBrushEnd, encoded])
+  }, [data, brushedPointIds, brushStyles, handleBrushEnd, encoded, side])
 
   if (dimensions.length < MIN_COLUMNS) {
     return <p className="text-gray-600">Select at least two numeric columns for t-SNE.</p>
   }
 
   return (
-    <div className="space-y-3">
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
       <label className="flex items-center gap-2 text-sm">
         Perplexity
         <select
@@ -93,12 +97,16 @@ export function TsneView({ dimensions }: TsneViewProps) {
         </p>
       )}
 
-      <svg
-        ref={svgRef}
-        width={CHART_SIZE}
-        height={CHART_SIZE}
-        {...plotSurfaceProps(theme, { className: 'tsne', framed: true })}
-      />
+      <div ref={roomRef} {...roomProps}>
+        {size && (
+          <svg
+            ref={svgRef}
+            width={side}
+            height={side}
+            {...plotSurfaceProps(theme, { className: 'tsne', framed: true })}
+          />
+        )}
+      </div>
     </div>
   )
 }

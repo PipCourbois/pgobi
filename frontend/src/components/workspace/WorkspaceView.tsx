@@ -15,7 +15,7 @@ import 'react-resizable/css/styles.css'
 import { useWorkspaceStore } from '../../stores/workspaceStore'
 import { pageIdFromSearch, pageSearch } from '../../lib/pageLink'
 import type { Page, Panel, PlotKind } from '../../lib/workspace'
-import { DEFAULT_PANEL_SIZE, PLOT_KINDS, PLOT_LABELS, STANDARD_LAYOUT } from '../../lib/plotKinds'
+import { defaultPanelSize, PLOT_KINDS, PLOT_LABELS, STANDARD_LAYOUT } from '../../lib/plotKinds'
 import { PanelCard } from './PanelCard'
 import { EncodingBar } from './EncodingBar'
 import { TransformPanel } from '../transforms/TransformPanel'
@@ -80,7 +80,7 @@ export function WorkspaceView({ numericColumns }: WorkspaceViewProps) {
   }
 
   const handleAddPlot = () => {
-    addPanel(page.id, { kind: newPlot, x: 0, y: nextFreeRow(page.panels), ...DEFAULT_PANEL_SIZE })
+    addPanel(page.id, { kind: newPlot, x: 0, y: nextFreeRow(page.panels), ...defaultPanelSize(newPlot) })
   }
 
   const handleStandardLayout = () => {

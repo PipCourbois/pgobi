@@ -19,19 +19,22 @@ import type { TooltipState } from '../../lib/d3/tooltip'
 import { Tooltip } from './Tooltip'
 import { useTheme } from '../../hooks/useTheme'
 import { plotSurfaceProps } from '../../lib/theme'
+import { usePlotSize } from '../../hooks/usePlotSize'
+
+/** Size before the panel is measured, and in unit tests */
+const FALLBACK_SIZE = { width: 1000, height: 500 }
 
 interface ParallelCoordinatesProps {
   dimensions: string[] // Which columns to display as axes
-  width?: number
-  height?: number
 }
 
 export function ParallelCoordinates({
   dimensions,
-  width = 1000,
-  height = 500,
 }: ParallelCoordinatesProps) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const { roomRef, roomProps, size } = usePlotSize(FALLBACK_SIZE)
+  const width = size?.width ?? FALLBACK_SIZE.width
+  const height = size?.height ?? FALLBACK_SIZE.height
   const theme = useTheme()
 
   // Get data from stores
@@ -104,7 +107,7 @@ export function ParallelCoordinates({
     })
 
     return cleanup
-  }, [data, dimensions, brushedPointIds, brushStyles, handleBrush, colorEncoding, sizeEncoding, theme])
+  }, [data, dimensions, brushedPointIds, brushStyles, handleBrush, colorEncoding, sizeEncoding, theme, width, height])
 
   // Show message if no dimensions selected
   if (dimensions.length === 0) {
@@ -127,13 +130,17 @@ export function ParallelCoordinates({
   }
 
   return (
-    <div className="parallel-coordinates-container">
-      <svg
-        ref={svgRef}
-        width={width}
-        height={height}
-        {...plotSurfaceProps(theme, { className: 'parallel-coordinates', framed: true })}
-      />
+    <div className="parallel-coordinates-container flex-1 min-h-0 flex flex-col">
+      <div ref={roomRef} {...roomProps}>
+        {size && (
+          <svg
+            ref={svgRef}
+            width={width}
+            height={height}
+            {...plotSurfaceProps(theme, { className: 'parallel-coordinates', framed: true })}
+          />
+        )}
+      </div>
       {tooltip.visible && tooltip.data && (
         <Tooltip
           data={tooltip.data}

@@ -18,8 +18,10 @@ import { drawEmbedding } from '../../lib/embedding'
 import { clampToPresets, presetsUpTo } from '../../lib/presets'
 import { useTheme } from '../../hooks/useTheme'
 import { plotSurfaceProps } from '../../lib/theme'
+import { usePlotSize } from '../../hooks/usePlotSize'
 
-const CHART_SIZE = 480
+/** Size before the panel is measured, and in unit tests */
+const FALLBACK_SIZE = { width: 480, height: 480 }
 const DEFAULT_NEIGHBORS = 15
 const NEIGHBOR_PRESETS = [5, 10, 15, 30, 50]
 const MIN_NEIGHBORS = 2
@@ -34,6 +36,8 @@ interface UmapViewProps {
 
 export function UmapView({ dimensions }: UmapViewProps) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const { roomRef, roomProps, size } = usePlotSize(FALLBACK_SIZE, true)
+  const side = size?.width ?? FALLBACK_SIZE.width
   const theme = useTheme()
   const [requestedNeighbors, setRequestedNeighbors] = useState(DEFAULT_NEIGHBORS)
   const [minDist, setMinDist] = useState(DEFAULT_MIN_DIST)
@@ -49,7 +53,7 @@ export function UmapView({ dimensions }: UmapViewProps) {
 
   useEffect(() => {
     if (!data || !svgRef.current) return
-    drawEmbedding(svgRef.current, data.embedding, CHART_SIZE, {
+    drawEmbedding(svgRef.current, data.embedding, side, {
       brushedIds: brushedPointIds,
       onBrushEnd: handleBrushEnd,
       colors: encoded.colors,
@@ -58,14 +62,14 @@ export function UmapView({ dimensions }: UmapViewProps) {
       filled: encoded.filled,
       brushStyles,
     })
-  }, [data, brushedPointIds, brushStyles, handleBrushEnd, encoded])
+  }, [data, brushedPointIds, brushStyles, handleBrushEnd, encoded, side])
 
   if (dimensions.length < MIN_COLUMNS) {
     return <p className="text-gray-600">Select at least two numeric columns for UMAP.</p>
   }
 
   return (
-    <div className="space-y-3">
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-6 text-sm">
         <label className="flex items-center gap-2">
           Neighbours
@@ -106,12 +110,16 @@ export function UmapView({ dimensions }: UmapViewProps) {
         </p>
       )}
 
-      <svg
-        ref={svgRef}
-        width={CHART_SIZE}
-        height={CHART_SIZE}
-        {...plotSurfaceProps(theme, { className: 'umap', framed: true })}
-      />
+      <div ref={roomRef} {...roomProps}>
+        {size && (
+          <svg
+            ref={svgRef}
+            width={side}
+            height={side}
+            {...plotSurfaceProps(theme, { className: 'umap', framed: true })}
+          />
+        )}
+      </div>
     </div>
   )
 }

@@ -18,8 +18,8 @@ import { plotSurfaceProps } from '../../lib/theme'
 const CELL = 40
 const LABEL_HEIGHT = 110
 const LABEL_WIDTH = 110
-const PAIR_WIDTH = 480
-const PAIR_HEIGHT = 340
+/** Size of the scatterplot shown for a clicked pair */
+const PAIR_SIZE = { width: 480, height: 340 }
 
 interface CorrelationMatrixProps {
   dimensions: string[]
@@ -161,7 +161,7 @@ export function CorrelationMatrix({ dimensions }: CorrelationMatrixProps) {
           <p className="text-sm font-medium text-gray-700 mb-1">
             {dimensions[pairColumn]} against {dimensions[pairRow]}: r = {matrix[pairRow][pairColumn].toFixed(3)}
           </p>
-          <Scatterplot xAxis={dimensions[pairColumn]} yAxis={dimensions[pairRow]} width={PAIR_WIDTH} height={PAIR_HEIGHT} />
+          <Scatterplot xAxis={dimensions[pairColumn]} yAxis={dimensions[pairRow]} fixedSize={PAIR_SIZE} />
         </div>
       )}
     </div>

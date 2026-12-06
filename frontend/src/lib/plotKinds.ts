@@ -42,16 +42,25 @@ export const PLOT_KINDS: PlotKind[] = [
   'mosaic',
 ]
 
-/** Default size of a newly added panel, in grid units (12 columns wide) */
+/** Default size of a newly added panel, in grid units (12 columns wide, 30px rows) */
 export const DEFAULT_PANEL_SIZE = { w: 6, h: 10 }
+
+/** Plots with axis pickers, brush tools or a column list above them start taller, so the plot itself has room */
+const TALL_KINDS: ReadonlySet<PlotKind> = new Set<PlotKind>(['scatterplot', 'parallel', 'splom', 'pca', 'tsne', 'umap', 'projection', 'tour'])
+export const TALL_PANEL_SIZE = { w: 6, h: 16 }
+
+/** The size a newly added panel of this kind starts at */
+export function defaultPanelSize(kind: PlotKind): { w: number; h: number } {
+  return TALL_KINDS.has(kind) ? TALL_PANEL_SIZE : DEFAULT_PANEL_SIZE
+}
 
 /** Panels added by the "standard layout" button, so the old fixed layout is one click away */
 export const STANDARD_LAYOUT: { kind: PlotKind; x: number; y: number; w: number; h: number }[] = [
-  { kind: 'scatterplot', x: 0, y: 0, w: 6, h: 10 },
-  { kind: 'parallel', x: 6, y: 0, w: 6, h: 10 },
-  { kind: 'splom', x: 0, y: 10, w: 6, h: 14 },
-  { kind: 'pca', x: 6, y: 10, w: 6, h: 14 },
-  { kind: 'tsne', x: 0, y: 24, w: 6, h: 14 },
-  { kind: 'umap', x: 6, y: 24, w: 6, h: 14 },
-  { kind: 'tour', x: 0, y: 38, w: 6, h: 14 },
+  { kind: 'scatterplot', x: 0, y: 0, w: 6, h: 16 },
+  { kind: 'parallel', x: 6, y: 0, w: 6, h: 16 },
+  { kind: 'splom', x: 0, y: 16, w: 6, h: 16 },
+  { kind: 'pca', x: 6, y: 16, w: 6, h: 16 },
+  { kind: 'tsne', x: 0, y: 32, w: 6, h: 16 },
+  { kind: 'umap', x: 6, y: 32, w: 6, h: 16 },
+  { kind: 'tour', x: 0, y: 48, w: 6, h: 16 },
 ]

@@ -13,25 +13,30 @@ import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
 import { useEncodingStore } from '../../stores/encodingStore'
 import {
   renderSPLOM,
+  SPLOM_PADDING,
   type SPLOMDataPoint,
 } from '../../lib/d3/splom'
 import type { TooltipState } from '../../lib/d3/tooltip'
 import { Tooltip } from './Tooltip'
 import { useTheme } from '../../hooks/useTheme'
 import { plotSurfaceProps } from '../../lib/theme'
+import { splomCellSize } from '../../lib/plotSize'
+import { usePlotSize } from '../../hooks/usePlotSize'
+
+/** Size before the panel is measured, and in unit tests */
+const FALLBACK_SIZE = { width: 640, height: 640 }
 
 interface SPLOMProps {
   dimensions: string[] // Which columns to display
-  width?: number
-  height?: number
 }
 
 export function SPLOM({
   dimensions,
-  width = 1000,
-  height = 1000,
 }: SPLOMProps) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const { roomRef, roomProps, size } = usePlotSize(FALLBACK_SIZE, true)
+  const width = size?.width ?? FALLBACK_SIZE.width
+  const height = size?.height ?? FALLBACK_SIZE.height
   const theme = useTheme()
   const [tooltip, setTooltip] = useState<TooltipState>({
     visible: false,
@@ -93,6 +98,7 @@ export function SPLOM({
     const cleanup = renderSPLOM(svgRef.current, data, {
       theme,
       dimensions,
+      cellSize: splomCellSize(width, dimensions.length, SPLOM_PADDING),
       brushedIndices: brushedPointIds,
       brushStyles,
       colorColumn: colorEncoding ?? undefined,
@@ -102,7 +108,7 @@ export function SPLOM({
     })
 
     return cleanup
-  }, [data, dimensions, brushedPointIds, brushStyles, handleBrush, colorEncoding, sizeEncoding, theme])
+  }, [data, dimensions, brushedPointIds, brushStyles, handleBrush, colorEncoding, sizeEncoding, theme, width, height])
 
   // Show message if no dimensions selected
   if (dimensions.length === 0) {
@@ -136,13 +142,17 @@ export function SPLOM({
   }
 
   return (
-    <div className="splom-container">
-      <svg
-        ref={svgRef}
-        width={width}
-        height={height}
-        {...plotSurfaceProps(theme, { className: 'splom', framed: true })}
-      />
+    <div className="splom-container flex-1 min-h-0 flex flex-col">
+      <div ref={roomRef} {...roomProps}>
+        {size && (
+          <svg
+            ref={svgRef}
+            width={width}
+            height={height}
+            {...plotSurfaceProps(theme, { className: 'splom', framed: true })}
+          />
+        )}
+      </div>
       {tooltip.visible && tooltip.data && (
         <Tooltip
           data={tooltip.data}

@@ -34,7 +34,13 @@ export interface SPLOMConfig {
   onBrush?: (indices: number[]) => void
   onTooltipChange?: (state: TooltipState) => void
   theme?: Theme // plot styling; DEFAULT_THEME when not given
+  cellSize?: number // width and height of each cell in pixels; DEFAULT_SPLOM_CELL when not given
 }
+
+/** Cell size when the caller gives none */
+export const DEFAULT_SPLOM_CELL = 150
+/** Space round the matrix for column names */
+export const SPLOM_PADDING = 20
 
 /**
  * Render scatterplot matrix
@@ -46,8 +52,8 @@ export function renderSPLOM(
 ): () => void {
   const { dimensions } = config
   const n = dimensions.length
-  const size = 150 // Size of each cell
-  const padding = 20
+  const size = config.cellSize ?? DEFAULT_SPLOM_CELL
+  const padding = SPLOM_PADDING
   const width = size * n + padding * 2
   const height = size * n + padding * 2
 

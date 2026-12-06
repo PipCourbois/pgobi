@@ -23,21 +23,29 @@ import type { TooltipState } from '../../lib/d3/tooltip'
 import { Tooltip } from './Tooltip'
 import { useTheme } from '../../hooks/useTheme'
 import { plotSurfaceProps } from '../../lib/theme'
+import { usePlotSize } from '../../hooks/usePlotSize'
+import type { PlotSize } from '../../lib/plotSize'
+
+/** Size before the panel is measured, and in unit tests */
+const FALLBACK_SIZE = { width: 800, height: 600 }
 
 interface ScatterplotProps {
   xAxis: string | null
   yAxis: string | null
-  width?: number
-  height?: number
+  /** Draw at this size instead of filling the panel (the correlation matrix pair view) */
+  fixedSize?: PlotSize
 }
 
 export function Scatterplot({
   xAxis,
   yAxis,
-  width = 800,
-  height = 600,
+  fixedSize,
 }: ScatterplotProps) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const { roomRef, roomProps, size: roomSize } = usePlotSize(FALLBACK_SIZE)
+  const size = fixedSize ?? roomSize
+  const width = size?.width ?? FALLBACK_SIZE.width
+  const height = size?.height ?? FALLBACK_SIZE.height
   const theme = useTheme()
   const preview = useDatasetStore((state) => state.preview)
   const metadata = useDatasetStore((state) => state.metadata)
@@ -170,14 +178,18 @@ export function Scatterplot({
     )
   }
 
+  const plot = (
+    <svg
+      ref={svgRef}
+      width={width}
+      height={height}
+      {...plotSurfaceProps(theme, { className: 'scatterplot', framed: true })}
+    />
+  )
+
   return (
-    <div className="scatterplot-container">
-      <svg
-        ref={svgRef}
-        width={width}
-        height={height}
-        {...plotSurfaceProps(theme, { className: 'scatterplot', framed: true })}
-      />
+    <div className="scatterplot-container flex-1 min-h-0 flex flex-col">
+      {fixedSize ? plot : <div ref={roomRef} {...roomProps}>{size && plot}</div>}
       {tooltip.visible && tooltip.data && (
         <Tooltip
           data={tooltip.data}
