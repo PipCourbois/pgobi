@@ -10,14 +10,14 @@
 
 ### Current State (as of 2026-11-29)
 
-**Progress**: Phases 1-3 ✅ Complete | Phase 4 🏗️ Nearly complete (on-screen check of guided LDA left) | Phase 5 🏗️ Nearly complete | Phase 6 ⏳ Planned | Phase 7 ⏳ Planned
+**Progress**: Phases 1-5 ✅ Complete | Phase 6 🏗️ In progress | Phase 7 ⏳ Planned
 
 | Phase | Description | Status | Progress |
 |-------|-------------|--------|----------|
 | **Phase 1** | Foundation & Data Pipeline | ✅ Complete | 100% |
 | **Phase 2** | Basic Scatterplot with Brushing | ✅ Complete | 100% |
 | **Phase 3** | Linked Visualizations | ✅ Complete | 100%: 1-D plots (histogram, density, box, violin, small multiples) and linked brushing |
-| **Phase 4** | Projection & Tour Tools | 🏗️ Nearly complete | Grand tour with random and guided modes, saved views, path recording, index chart; PCA, t-SNE, UMAP, projection switcher. Left: on-screen check that guided LDA moves toward separated classes |
+| **Phase 4** | Projection & Tour Tools | ✅ Complete | Grand tour with random and guided modes, saved views, path recording, index chart; PCA, t-SNE, UMAP, projection switcher. Guided LDA checked on screen |
 | **Phase 5** | Advanced Features | ✅ Complete | Transformations, point labels and inspector, categorical axes, bar and mosaic plots, angle brush, correlation matrix, 1-D plots (histogram, density, box, violin checked on screen by Playwright) |
 | **Phase 6** | Production & Polish | ⏳ Planned | 0% |
 | **Phase 7** | Design, Themes & Layout | ⏳ Planned | 0% |
@@ -110,7 +110,7 @@ frontend/src/components/activity/ActivityLog.tsx  # Activity log UI
 - ✅ **Tour direction and basis:** Forward/Backward toggle (backward retraces visited frames) and a live projection basis table showing each column's weight on the X and Y axes. Browser-checked (2026-11-30): both values change in each direction, no console errors.
 - ✅ **Tour extras:** 100+ dimension check. Tour math in vitest (10k rows): about 1.2 ms per frame at 100 columns, 3.7 ms at 200. Browser check with 120 columns and 2,000 rows (2026-11-30): the tour moves both ways, the basis table lists all 120 columns in a 500 px scrolling box, and the tour's own DOM work is small. The page also ran at about 2 fps in the browser pane, even with the tour paused; the cause is not yet identified (see the matrix-plot cap below).
 - ✅ **Tour path recording and playback**: Record path, Play path and Stop path in the grand tour panel. Frames are sampled 10 per second, up to 3 minutes; a path clears when the columns change, and is kept in memory only (a reload loses it). Browser-checked 2026-11-30: 2 seconds recorded, played back, Stop disappears at the end, and changing columns clears the path.
-- ⏳ **Guided tours** (holes, central mass, LDA). Holes and central mass are done: a Random/Guided toggle in the grand tour, with an index picker. Guided moves hill-climb toward a higher index (30 random trials per move). Index formulas follow `tourr` (R package); not yet checked against Cook and Swayne (2007). Browser-checked (2026-11-30): guided moves happen, both picker options show, no JS errors. Index value shown live in the panel, and LDA added: the share of the view's spread between class centres, with a class column picker (categorical columns only). LDA is our own definition, not tourr's. Browser-checked (2026-11-30): the readout updates, and the LDA option and class picker work on species. Not yet checked: whether guided LDA moves toward separated classes on screen.
+- ⏳ **Guided tours** (holes, central mass, LDA). Holes and central mass are done: a Random/Guided toggle in the grand tour, with an index picker. Guided moves hill-climb toward a higher index (30 random trials per move). Index formulas follow `tourr` (R package); not yet checked against Cook and Swayne (2007). Browser-checked (2026-11-30): guided moves happen, both picker options show, no JS errors. Index value shown live in the panel, and LDA added: the share of the view's spread between class centres, with a class column picker (categorical columns only). LDA is our own definition, not tourr's. Browser-checked (2026-11-30): the readout updates, and the LDA option and class picker work on species. Checked on screen (2026-12-01, `frontend/e2e/guided-lda.spec.ts`, three classes in four columns): in two runs, guided LDA reached a plateau near 0.89 within about 4 seconds. The first reading differed between runs (0.80, then 0.89). The readout dips while a move is in progress (one run fell to 0.47 before recovering), because it shows the frame being drawn between moves.
 - ✅ **Projection method switcher**: a "Projection" panel type picks PCA, t-SNE or UMAP (switching browser-checked).
 - ✅ **Workspace (pages and free-form panels):** tabs, drag-and-resize panels, saved layout, one browser tab per page, and cross-tab sync. Per-panel settings are still to do (see the Workspace section below).
 - **Known gaps:** projection results are not cached on the server (Phase 6); the workspace panel is too narrow for the tour's basis table next to the plot (clipped at the right edge); the SPLOM draws every pair of columns, so its element count grows as columns² × rows (a 10-column SPLOM on 2,000 rows draws about 181,000 elements). Capping columns at 10 limits the grid to 100 cells but does not remove this cost. Next: draw points on canvas or sample rows for large matrices.
@@ -182,7 +182,7 @@ frontend/src/stores/tourStore.ts        # Tour state (playing, speed, basis)
 
 **Success Criteria**:
 - [x] Can select pursuit index (holes, central mass, LDA). Random/Guided toggle with an index picker; browser-checked 2026-11-30
-- [x] Tour converges to interesting projections. Simulated (`frontend/src/lib/tour/guidedConvergence.test.ts`, 2026-12-01): on three clusters in four dimensions, holes and LDA never fall with each move, rise by more than 0.05 from the random start, and gain at most 0.02 over the last 10 of 60 moves. Tested with one seed. Not yet seen on screen for LDA
+- [x] Tour converges to interesting projections. Simulated (`frontend/src/lib/tour/guidedConvergence.test.ts`, 2026-12-01): on three clusters in four dimensions, holes and LDA never fall with each move, rise by more than 0.05 from the random start, and gain at most 0.02 over the last 10 of 60 moves. Tested with one seed. Seen on screen for LDA (see the guided tours section)
 - [x] Can save interesting views and return to them (Save view, Show, Delete in the grand tour panel; views are kept in the panel's settings. Browser-checked 2026-11-30: save, show matches the saved frame and pauses the tour, delete. A view can be shown only while the panel keeps the same columns in the same order.)
 - [x] Display shows pursuit index value over time (live readout, and a chart of the last ~75 s that restarts when the index or class column changes; browser-checked 2026-11-30)
 
@@ -554,8 +554,8 @@ frontend/src/stores/sessionStore.ts           # Session state management
 - [x] 80%+ backend code coverage. 97% (31 tests, `pytest --cov`); lowest files: `api/routes/datasets.py` 90%, `services/data_parser.py` 96%
 - [ ] 70%+ frontend component coverage. Not yet met. Overall frontend statement coverage is 54.2% (52 files, 335 tests, `vitest --coverage`), up from 27.5%. Component-only coverage not measured. Still uncovered: the visualization components (Scatterplot, TransformPanel, TourPlot, the 1-D plots, SPLOM, ParallelCoordinates, CorrelationMatrix, PCA/t-SNE/UMAP views)
 - [ ] All E2E critical paths pass. Partial: Playwright (`npm run e2e`) passes 3 tests: upload, brushing a scatterplot, and linked brushing across two scatterplots. Not yet covered: tours, export, transformations, and session save/load
-- [ ] No memory leaks in long-running sessions. Not started
-- [ ] Performance benchmarks meet targets. Profiled at 1k to 10k rows (see `docs/performance-baseline.md`); no CI benchmark yet
+- [x] No memory leaks in long-running sessions. Checked by `frontend/e2e/memory.spec.ts` (2026-12-01): 13 cycles of add and remove a scatterplot, with 5 dataset switches, after 3 warm-up cycles; the JS heap after garbage collection stayed at 11.3 MB (limit: 10 MB growth). One run, Chromium only, JS heap only (not DOM nodes or WebGL memory)
+- [ ] Performance benchmarks meet targets. Automated first-render benchmark in `frontend/e2e/bench.spec.ts` (2026-12-01): 181 ms at 1,000 rows (limit 300 ms) and 835 ms at 10,000 rows (limit 1 s); the 10,000-row time is above the 270 to 470 ms from the hand-measured baseline, so it needs a second look. Not yet checked: the 60 fps target at 100,000 rows, or the benchmark running in CI. The benchmark data is not committed (`frontend/e2e/bench-data`, from `scripts/make_bench_csv.py`)
 
 ---
 
@@ -564,7 +564,7 @@ frontend/src/stores/sessionStore.ts           # Session state management
 **Goal**: Make pgobi usable and maintainable
 
 **Documentation Needed**:
-1. **User Guide**: How to use pgobi
+1. **User Guide**: How to use pgobi. Written as `docs/USER_GUIDE.md` (2026-12-01), covering the six topics below; not yet read through against the app by a second person
    - Upload data
    - Create visualizations
    - Use brush tools
@@ -695,7 +695,7 @@ frontend/src/lib/d3/                            # Plot styling reads from the th
 
 ## Current Next Steps (as of 2026-12-01)
 
-Phase 5 is complete: every 1-D plot type is checked on screen. Phase 6 is in progress: WebGL and session save/load are done; backend coverage is 97%, frontend statement coverage 54%, and 7 Playwright E2E tests pass. Still open: the 70% component-coverage target, more E2E flows, memory and benchmark checks, docs, and deployment.
+Phases 4 and 5 are complete. Phase 6 is in progress: WebGL and session save/load are done; backend coverage is 97%, frontend statement coverage 54%; 11 Playwright E2E tests pass, including the 1-D plots, guided LDA, and a memory check; the user guide is written. Still open: the 70% component-coverage target, the 100k benchmark and CI benchmarking, a second look at the 10k first-render time, more E2E flows, and deployment.
 
 Earlier list (2026-11-30):
 
