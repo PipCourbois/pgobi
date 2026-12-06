@@ -12,6 +12,7 @@ import { setupShapeBrush } from './shapeBrushing'
 import { attachNearestPointTooltip, attachNearestPositionTooltip, createTooltipUpdater } from './tooltip'
 import { markerPath, placeMarker } from '../glyph'
 import { DEFAULT_BRUSH_STYLE } from '../brushes'
+import { DEFAULT_THEME, categoricalScale } from '../theme'
 import { nearestPositionIndex, type Point } from '../brushModes'
 import { packPoints, resolveVisual, usesWebgl, type VisualContext } from '../webgl/pointBuffers'
 import { drawWebglPoints } from './webglScatterplot'
@@ -79,6 +80,7 @@ export function renderScatterplot(
     onRemove,
     labels = {},
     onPointInspect,
+    theme = DEFAULT_THEME,
   } = config
 
   // Calculate inner dimensions
@@ -105,7 +107,7 @@ export function renderScatterplot(
   let colorScale: d3.ScaleOrdinal<string, string> | undefined
   if (config.colorEncoding && config.colorEncoding.column) {
     const colorValues = Array.from(new Set(data.map((d) => String(d.color))))
-    colorScale = d3.scaleOrdinal(d3.schemeCategory10).domain(colorValues)
+    colorScale = categoricalScale(theme, colorValues)
   }
 
   // Create size scale for numeric encoding
@@ -179,7 +181,7 @@ export function renderScatterplot(
     brushedSet.has(d.index) ? (config.brushStyles?.get(d.index) ?? DEFAULT_BRUSH_STYLE) : null
   const shapeOf = (d: DataPoint) => brushStyleOf(d)?.shape ?? d.glyph ?? 'circle'
   const colorOf = (d: DataPoint) =>
-    colorScale && d.color !== undefined ? colorScale(String(d.color)) : '#3b82f6'
+    colorScale && d.color !== undefined ? colorScale(String(d.color)) : theme.colours.point
   const isFilled = (d: DataPoint) => brushStyleOf(d)?.filled ?? d.filled !== false
 
   // Above the WebGL threshold the points go on a canvas; if WebGL is unavailable they stay SVG
@@ -213,7 +215,7 @@ export function renderScatterplot(
     .attr('stroke', (d) => {
       const brush = brushStyleOf(d)
       if (brush) return brush.colour
-      return isFilled(d) ? '#1e40af' : colorOf(d)
+      return isFilled(d) ? theme.colours.pointOutline : colorOf(d)
     })
     .attr('stroke-width', (d) => brushedSet.has(d.index) ? 2 : 1)
     .attr('opacity', (d) => brushedSet.has(d.index) ? 1 : pointOpacity)
@@ -240,6 +242,7 @@ export function renderScatterplot(
       yScale,
       data,
       onBrushEnd: onSelection,
+      theme,
     })
   } else if (onSelection) {
     const positions = data.map((d) => [xScale(d.x), yScale(d.y)] as [number, number])
@@ -249,6 +252,7 @@ export function renderScatterplot(
       height: innerHeight,
       positions,
       onShape: onSelection,
+      theme,
     })
   }
 
@@ -362,8 +366,8 @@ export function updateScatterplot(
           .attr('cx', (d) => xScale(d.x))
           .attr('cy', (d) => yScale(d.y))
           .attr('r', 0)
-          .attr('fill', '#3b82f6')
-          .attr('stroke', '#1e40af')
+          .attr('fill', (config.theme ?? DEFAULT_THEME).colours.point)
+          .attr('stroke', (config.theme ?? DEFAULT_THEME).colours.pointOutline)
           .attr('stroke-width', 1)
           .attr('opacity', 0)
           .style('cursor', 'pointer')

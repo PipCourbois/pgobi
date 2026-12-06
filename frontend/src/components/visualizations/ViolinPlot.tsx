@@ -13,6 +13,7 @@ import { useFullRows } from '../../hooks/useFullRows'
 import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
 import { boxSummary, standardize } from '../../lib/boxStats'
 import { kernelDensity, silvermanBandwidth } from '../../lib/density'
+import { useTheme } from '../../lib/theme'
 
 const WIDTH = 480
 const ROW_HEIGHT = 40
@@ -20,9 +21,6 @@ const LABEL_WIDTH = 90
 const MARGIN = { top: 8, right: 16, bottom: 26 }
 /** Half the height of the tallest violin, in pixels */
 const HALF_HEIGHT = 14
-const VIOLIN_COLOUR = '#bfdbfe'
-const VIOLIN_EDGE = '#2563eb'
-const BRUSHED_COLOUR = '#f59e0b'
 /** The axis runs this far either side of zero, in standard deviations */
 const AXIS_LIMIT = 4
 
@@ -31,6 +29,7 @@ interface ViolinPlotProps {
 }
 
 export function ViolinPlot({ dimensions }: ViolinPlotProps) {
+  const theme = useTheme()
   const preview = useDatasetStore((state) => state.preview)
   const fullRows = useFullRows()
   const { brushedPointIds } = useEmbeddingBrush()
@@ -73,7 +72,7 @@ export function ViolinPlot({ dimensions }: ViolinPlotProps) {
           const brushedValues = z.filter((_, row) => brushed.has(row)).filter(Number.isFinite)
           if (summary === null || curve.length === 0) {
             return (
-              <text key={column} x={0} y={y + 4} fontSize={11} fill="#4b5563">
+              <text key={column} x={0} y={y + 4} fontSize={theme.fonts.label} fill={theme.colours.textMuted}>
                 {column} (no values)
               </text>
             )
@@ -88,16 +87,16 @@ export function ViolinPlot({ dimensions }: ViolinPlotProps) {
 
           return (
             <g key={column}>
-              <text x={0} y={y + 4} fontSize={11} fill="#374151">
+              <text x={0} y={y + 4} fontSize={theme.fonts.label} fill={theme.colours.text}>
                 {column}
               </text>
-              <path d={outline} fill={VIOLIN_COLOUR} stroke={VIOLIN_EDGE} strokeWidth={1} />
+              <path d={outline} fill={theme.colours.areaFill} stroke={theme.colours.curve} strokeWidth={1} />
               <rect
                 x={xFor(summary.q1)}
                 y={y - 3}
                 width={Math.max(1, xFor(summary.q3) - xFor(summary.q1))}
                 height={6}
-                fill={VIOLIN_EDGE}
+                fill={theme.colours.curve}
               />
               <circle cx={xFor(summary.median)} cy={y} r={2.5} fill="white" />
               {brushedValues.map((value, j) => (
@@ -107,7 +106,7 @@ export function ViolinPlot({ dimensions }: ViolinPlotProps) {
                   x2={xFor(value)}
                   y1={y + HALF_HEIGHT + 2}
                   y2={y + HALF_HEIGHT + 8}
-                  stroke={BRUSHED_COLOUR}
+                  stroke={theme.colours.brushed}
                   strokeWidth={1.5}
                 />
               ))}
@@ -119,12 +118,12 @@ export function ViolinPlot({ dimensions }: ViolinPlotProps) {
           x2={WIDTH - MARGIN.right}
           y1={height - MARGIN.bottom}
           y2={height - MARGIN.bottom}
-          stroke="#9ca3af"
+          stroke={theme.colours.axisLine}
         />
-        <text x={LABEL_WIDTH} y={height - 8} fontSize={11} fill="#4b5563">
+        <text x={LABEL_WIDTH} y={height - 8} fontSize={theme.fonts.label} fill={theme.colours.textMuted}>
           −{AXIS_LIMIT} SD
         </text>
-        <text x={WIDTH - MARGIN.right} y={height - 8} fontSize={11} fill="#4b5563" textAnchor="end">
+        <text x={WIDTH - MARGIN.right} y={height - 8} fontSize={theme.fonts.label} fill={theme.colours.textMuted} textAnchor="end">
           +{AXIS_LIMIT} SD
         </text>
       </svg>

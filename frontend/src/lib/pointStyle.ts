@@ -4,18 +4,22 @@
  */
 
 import * as d3 from 'd3'
+import { DEFAULT_THEME, categoricalScale, type Theme } from './theme'
 
-export const NO_VALUE_COLOR = '#3b82f6'
+export const NO_VALUE_COLOR = DEFAULT_THEME.colours.point
 
 /** Colour for each row: one palette colour per category, the default where a row has no value */
-export function categoricalColors(values: (string | number | null | undefined)[]): string[] {
+export function categoricalColors(
+  values: (string | number | null | undefined)[],
+  theme: Theme = DEFAULT_THEME
+): string[] {
   const categories = Array.from(
     new Set(values.filter((value) => value !== null && value !== undefined).map(String))
   )
-  const palette = d3.scaleOrdinal<string, string>(d3.schemeCategory10).domain(categories)
+  const palette = categoricalScale(theme, categories)
 
   return values.map((value) =>
-    value === null || value === undefined ? NO_VALUE_COLOR : palette(String(value))
+    value === null || value === undefined ? theme.colours.point : palette(String(value))
   )
 }
 

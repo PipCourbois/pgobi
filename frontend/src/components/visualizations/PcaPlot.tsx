@@ -18,6 +18,7 @@ import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
 import { useEncodedPoints } from '../../hooks/useEncodedPoints'
 import { attachEmbeddingBrush, highlightPoints } from '../../lib/embeddingBrush'
 import { placeMarker } from '../../lib/glyph'
+import { useTheme } from '../../lib/theme'
 
 const COMPONENTS = 3
 const CHART_WIDTH = 320
@@ -30,6 +31,7 @@ interface PcaPlotProps {
 }
 
 export function PcaPlot({ dimensions }: PcaPlotProps) {
+  const theme = useTheme()
   const screeRef = useRef<SVGSVGElement>(null)
   const scatterRef = useRef<SVGSVGElement>(null)
   const components = Math.min(COMPONENTS, dimensions.length)
@@ -58,13 +60,13 @@ export function PcaPlot({ dimensions }: PcaPlotProps) {
       .attr('y', (value) => y(value))
       .attr('width', x.bandwidth())
       .attr('height', (value) => innerHeight - y(value))
-      .attr('fill', '#3b82f6')
+      .attr('fill', theme.colours.categoryBar)
 
     group.append('g').attr('transform', `translate(0,${innerHeight})`).call(d3.axisBottom(x))
     group
       .append('g')
       .call(d3.axisLeft(y).ticks(5).tickFormat((d) => `${Math.round(Number(d) * 100)}%`))
-  }, [data])
+  }, [data, theme])
 
   useEffect(() => {
     if (!data || !scatterRef.current || data.scores.length === 0) return
@@ -97,7 +99,7 @@ export function PcaPlot({ dimensions }: PcaPlotProps) {
       .attr('x', innerWidth / 2)
       .attr('y', innerHeight + 32)
       .attr('text-anchor', 'middle')
-      .attr('font-size', 12)
+      .attr('font-size', theme.fonts.title)
       .text('PC1')
     group
       .append('text')
@@ -105,11 +107,11 @@ export function PcaPlot({ dimensions }: PcaPlotProps) {
       .attr('x', -innerHeight / 2)
       .attr('y', -35)
       .attr('text-anchor', 'middle')
-      .attr('font-size', 12)
+      .attr('font-size', theme.fonts.title)
       .text('PC2')
 
     attachEmbeddingBrush(group.node() as Element, markers, [innerWidth, innerHeight], handleBrushEnd)
-  }, [data, brushedPointIds, brushStyles, handleBrushEnd, encoded])
+  }, [data, brushedPointIds, brushStyles, handleBrushEnd, encoded, theme])
 
   if (dimensions.length < MIN_COLUMNS) {
     return <p className="text-gray-600">Select at least two numeric columns for PCA.</p>

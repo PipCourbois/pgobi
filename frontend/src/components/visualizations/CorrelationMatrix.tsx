@@ -12,6 +12,7 @@ import { useDatasetStore } from '../../stores/datasetStore'
 import { useFullRows } from '../../hooks/useFullRows'
 import { correlationColour, correlationCsv, correlationMatrix, meetsThreshold, orderByStrength } from '../../lib/correlationMatrix'
 import { Scatterplot } from './Scatterplot'
+import { useTheme } from '../../lib/theme'
 
 const CELL = 40
 const LABEL_HEIGHT = 110
@@ -24,6 +25,7 @@ interface CorrelationMatrixProps {
 }
 
 export function CorrelationMatrix({ dimensions }: CorrelationMatrixProps) {
+  const theme = useTheme()
   const preview = useDatasetStore((state) => state.preview)
   const fullRows = useFullRows()
   const [sortByStrength, setSortByStrength] = useState(false)
@@ -107,15 +109,15 @@ export function CorrelationMatrix({ dimensions }: CorrelationMatrixProps) {
             <text
               key={`top-${colIndex}`}
               transform={`translate(${c * CELL + CELL / 2},-6) rotate(-45)`}
-              fontSize={11}
-              fill="#374151"
+              fontSize={theme.fonts.label}
+              fill={theme.colours.text}
             >
               {dimensions[colIndex]}
             </text>
           ))}
           {order.map((rowIndex, r) => (
             <g key={`row-${rowIndex}`}>
-              <text x={-6} y={r * CELL + CELL / 2 + 4} fontSize={11} fill="#374151" textAnchor="end">
+              <text x={-6} y={r * CELL + CELL / 2 + 4} fontSize={theme.fonts.label} fill={theme.colours.text} textAnchor="end">
                 {dimensions[rowIndex]}
               </text>
               {order.map((colIndex, c) => {
@@ -133,16 +135,16 @@ export function CorrelationMatrix({ dimensions }: CorrelationMatrixProps) {
                       y={r * CELL}
                       width={CELL}
                       height={CELL}
-                      fill={shown ? correlationColour(value) : '#f3f4f6'}
-                      stroke={selected ? '#111827' : '#ffffff'}
+                      fill={shown ? correlationColour(value, theme) : theme.colours.emptyCell}
+                      stroke={selected ? theme.colours.textStrong : theme.colours.background}
                       strokeWidth={selected ? 2 : 1}
                     />
                     <text
                       x={c * CELL + CELL / 2}
                       y={r * CELL + CELL / 2 + 4}
-                      fontSize={10}
+                      fontSize={theme.fonts.small}
                       textAnchor="middle"
-                      fill="#111827"
+                      fill={theme.colours.textStrong}
                     >
                       {shown ? value.toFixed(2) : ''}
                     </text>

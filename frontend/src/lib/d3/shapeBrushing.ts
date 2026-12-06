@@ -9,6 +9,7 @@
 
 import * as d3 from 'd3'
 import { closesPolygon, distinctVertices, indicesInPolygon, wedgePolygon, type Point } from '../brushModes'
+import { DEFAULT_THEME, type Theme } from '../theme'
 
 /** Whether keys pressed on this target belong to a text field rather than the plot */
 function isTyping(target: EventTarget | null): boolean {
@@ -25,6 +26,7 @@ export interface ShapeBrushOptions {
   /** Each point's position in the plot's own coordinates, in row order */
   positions: Point[]
   onShape: (indices: number[]) => void
+  theme?: Theme
 }
 
 /** Draw the chosen shape over the plot. Returns a cleanup function that removes everything it added. */
@@ -43,8 +45,8 @@ export function setupShapeBrush(group: d3.Selection<SVGGElement, unknown, null, 
   const drawing = group
     .append('path')
     .attr('class', 'shape-draw')
-    .attr('fill', 'rgba(59,130,246,0.15)')
-    .attr('stroke', '#2563eb')
+    .attr('fill', (options.theme ?? DEFAULT_THEME).colours.shapeBrushFill)
+    .attr('stroke', (options.theme ?? DEFAULT_THEME).colours.brushAreaEdge)
     .attr('stroke-width', 1.5)
     .attr('stroke-dasharray', '4 4')
     // The shape is only a picture: clicks inside it must still reach the capture layer

@@ -17,6 +17,7 @@ import {
 } from '../../lib/d3/parallelCoordinates'
 import type { TooltipState } from '../../lib/d3/tooltip'
 import { Tooltip } from './Tooltip'
+import { useTheme } from '../../lib/theme'
 
 interface ParallelCoordinatesProps {
   dimensions: string[] // Which columns to display as axes
@@ -30,6 +31,7 @@ export function ParallelCoordinates({
   height = 500,
 }: ParallelCoordinatesProps) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const theme = useTheme()
 
   // Get data from stores
   const { preview } = useDatasetStore()
@@ -90,6 +92,7 @@ export function ParallelCoordinates({
     if (!svgRef.current || data.length === 0) return
 
     const cleanup = renderParallelCoordinates(svgRef.current, data, {
+      theme,
       dimensions,
       brushedIndices: brushedPointIds,
       brushStyles,
@@ -100,7 +103,7 @@ export function ParallelCoordinates({
     })
 
     return cleanup
-  }, [data, dimensions, brushedPointIds, brushStyles, handleBrush, colorEncoding, sizeEncoding])
+  }, [data, dimensions, brushedPointIds, brushStyles, handleBrush, colorEncoding, sizeEncoding, theme])
 
   // Show message if no dimensions selected
   if (dimensions.length === 0) {
@@ -129,7 +132,7 @@ export function ParallelCoordinates({
         width={width}
         height={height}
         className="parallel-coordinates"
-        style={{ border: '1px solid #e5e7eb' }}
+        style={{ border: `1px solid ${theme.colours.panelBorder}` }}
       />
       {tooltip.visible && tooltip.data && (
         <Tooltip

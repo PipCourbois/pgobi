@@ -7,6 +7,7 @@
 import { useMemo } from 'react'
 import { usePlotRows } from '../../hooks/usePlotRows'
 import { categoriesOf, categoryCounts } from '../../lib/categorical'
+import { useTheme } from '../../lib/theme'
 
 const WIDTH = 480
 const HEIGHT = 260
@@ -19,6 +20,7 @@ interface BarChartProps {
 }
 
 export function BarChart({ column, categoricalColumns, onColumnChange }: BarChartProps) {
+  const theme = useTheme()
   const rows = usePlotRows()
 
   const values = useMemo(
@@ -57,22 +59,22 @@ export function BarChart({ column, categoricalColumns, onColumnChange }: BarChar
 
       <svg width={WIDTH} height={HEIGHT} role="img" aria-label={`Bar chart of ${column}`}>
         <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
-          <line x1={0} y1={innerHeight} x2={innerWidth} y2={innerHeight} stroke="#9ca3af" />
-          <line x1={0} y1={0} x2={0} y2={innerHeight} stroke="#9ca3af" />
+          <line x1={0} y1={innerHeight} x2={innerWidth} y2={innerHeight} stroke={theme.colours.axisLine} />
+          <line x1={0} y1={0} x2={0} y2={innerHeight} stroke={theme.colours.axisLine} />
           {categories.map((category, index) => {
             const height = (counts[index] / largest) * innerHeight
             const x = index * slot + (slot - barWidth) / 2
             return (
               <g key={category}>
-                <rect x={x} y={innerHeight - height} width={barWidth} height={height} fill="#3b82f6" />
-                <text x={x + barWidth / 2} y={innerHeight - height - 4} textAnchor="middle" fontSize={11}>
+                <rect x={x} y={innerHeight - height} width={barWidth} height={height} fill={theme.colours.categoryBar} />
+                <text x={x + barWidth / 2} y={innerHeight - height - 4} textAnchor="middle" fontSize={theme.fonts.label}>
                   {counts[index]}
                 </text>
                 <text
                   x={x + barWidth / 2}
                   y={innerHeight + 14}
                   textAnchor="end"
-                  fontSize={11}
+                  fontSize={theme.fonts.label}
                   transform={`rotate(-30 ${x + barWidth / 2} ${innerHeight + 14})`}
                 >
                   {category}

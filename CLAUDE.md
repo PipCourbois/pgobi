@@ -33,8 +33,8 @@ npm run dev
 | 3. Linked visualizations (parallel coordinates, SPLOM, 1-D plots, tooltips, export, activity log) | ✅ Complete |
 | 4. Projection & tour tools (grand tour, PCA, t-SNE, UMAP, guided tours, workspace) | ✅ Complete. Guided convergence simulated; guided LDA checked on screen |
 | 5. Advanced features (transforms, brush modes, labels, categorical plots, correlations) | ✅ Complete. 1-D plots checked on screen by Playwright |
-| 6. Production & polish (WebGL, sessions, testing, docs, deployment) | 🏗️ In progress. WebGL and sessions done; backend coverage 97%; frontend 54% statements (component target 70% not met); 11 Playwright E2E tests, including a memory check and a first-render benchmark; user guide written. Left: component coverage, more E2E flows (tours, export, transforms, session load), 100k benchmark and CI benchmarking, projection caching, deployment |
-| 7. Design, themes & layout | ⏳ Planned |
+| 6. Production & polish (WebGL, sessions, testing, docs, deployment) | 🏗️ In progress. Rescoped 2026-12-06 to ~1,000-row datasets and no further test expansion. Done: WebGL, sessions, testing (backend 97%, 11 Playwright E2E tests), user guide. Left: browser check of session load from file, developer docs and README, deployment |
+| 7. Design, themes & layout | 🏗️ In progress. Step 1 done: plots read `lib/theme.ts` (no visual change). Next: preview page with theme mock-ups |
 
 ---
 
@@ -72,7 +72,7 @@ Agents to use here:
 - `build-error-resolver` when `npm run build` or `tsc` fails
 - `e2e-runner` for critical flows (upload, brushing, linked brushing)
 
-**Standards:** immutable updates (no in-place mutation of Zustand state), functions under 50 lines, files under 800 lines, explicit error handling, no `console.log` left behind, 80% test coverage on new code.
+**Standards:** immutable updates (no in-place mutation of Zustand state), functions under 50 lines, files under 800 lines, explicit error handling, no `console.log` left behind, tests for new logic where they guard real behaviour (no coverage targets).
 
 ---
 
@@ -105,7 +105,10 @@ npm run build        # production build
 
 ## Next Steps
 
-1. Phase 6 (performance benchmark at 100k rows and in CI, component coverage to 70%, more E2E flows, deployment) and Phase 7 (themes and layout), per `docs/ROADMAP.md`. Phase 7 starts with the theme-token refactor and a preview page.
+1. Phase 7 (themes and layout), per `docs/ROADMAP.md`: the theme-token refactor is done; next is a preview page with mock-ups of each theme, so the user can pick a direction.
+2. What is left of Phase 6: browser check of loading a session from a file, developer docs and README, deployment (target not yet chosen).
+
+Scope: design for datasets of about 1,000 rows; 10k+ is best effort. Don't grow the test suite beyond tests that guard new code.
 
 ---
 

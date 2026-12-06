@@ -21,6 +21,7 @@ import { useEncodedPoints } from '../../hooks/useEncodedPoints'
 import type { DataPoint, ScatterplotConfig } from '../../types/visualization'
 import type { TooltipState } from '../../lib/d3/tooltip'
 import { Tooltip } from './Tooltip'
+import { useTheme } from '../../lib/theme'
 
 interface ScatterplotProps {
   xAxis: string | null
@@ -36,6 +37,7 @@ export function Scatterplot({
   height = 600,
 }: ScatterplotProps) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const theme = useTheme()
   const preview = useDatasetStore((state) => state.preview)
   const metadata = useDatasetStore((state) => state.metadata)
   const fullRows = useFullRows()
@@ -148,8 +150,9 @@ export function Scatterplot({
       onTooltipChange: setTooltip,
       labels,
       onPointInspect: inspectRow,
+      theme,
     }),
-    [width, height, xAxis, yAxis, colorEncoding, sizeEncoding, brushedPointIds, brushStyles, handleBrushEnd, brushShape, brushCombine, handleRemove, labels, inspectRow, xCategories, yCategories]
+    [width, height, xAxis, yAxis, colorEncoding, sizeEncoding, brushedPointIds, brushStyles, handleBrushEnd, brushShape, brushCombine, handleRemove, labels, inspectRow, xCategories, yCategories, theme]
   )
 
   // Use the D3 hook to render
@@ -173,7 +176,7 @@ export function Scatterplot({
         width={width}
         height={height}
         className="scatterplot"
-        style={{ border: '1px solid #e5e7eb' }}
+        style={{ border: `1px solid ${theme.colours.panelBorder}` }}
       />
       {tooltip.visible && tooltip.data && (
         <Tooltip

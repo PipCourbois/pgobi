@@ -9,6 +9,7 @@ import * as d3 from 'd3'
 import { attachNearestLineTooltip, createTooltipUpdater, type TooltipState } from './tooltip'
 import { markerPath, placeMarker } from '../glyph'
 import { DEFAULT_BRUSH_STYLE, type BrushStyle } from '../brushes'
+import { DEFAULT_THEME, categoricalScale, type Theme } from '../theme'
 
 const GLYPH_RADIUS = 3
 
@@ -29,6 +30,7 @@ export interface ParallelCoordinatesConfig {
   sizeColumn?: string
   onBrush?: (indices: number[]) => void
   onTooltipChange?: (state: TooltipState) => void
+  theme?: Theme // plot styling; DEFAULT_THEME when not given
 }
 
 /**
@@ -76,6 +78,8 @@ export function renderParallelCoordinates(
     .x((d) => xScale(d[0])!)
     .y((d) => yScales[d[0]](d[1]))
 
+  const theme = config.theme ?? DEFAULT_THEME
+
   // Create brushed set for fast lookup
   const brushedSet = new Set(config.brushedIndices)
   // A brushed row takes its brush's style; an unbrushed row keeps its column styling
@@ -86,7 +90,7 @@ export function renderParallelCoordinates(
   let colorScale: d3.ScaleOrdinal<string, string> | undefined
   if (config.colorColumn) {
     const colorValues = Array.from(new Set(data.map((d) => String(d.color))))
-    colorScale = d3.scaleOrdinal(d3.schemeCategory10).domain(colorValues)
+    colorScale = categoricalScale(theme, colorValues)
   }
 
   // Create size scale for numeric encoding
@@ -119,8 +123,7 @@ export function renderParallelCoordinates(
       if (colorScale && d.color !== undefined) {
         return colorScale(String(d.color))
       }
-      // Default blue
-      return '#3b82f6'
+      return theme.colours.point
     })
     .attr('stroke-width', (d) => {
       if (brushedSet.has(d.index)) return 2
@@ -140,7 +143,7 @@ export function renderParallelCoordinates(
 
   const firstDimension = config.dimensions[0]
   const colorOfRow = (d: ParallelCoordinatesDataPoint) =>
-    colorScale && d.color !== undefined ? colorScale(String(d.color)) : '#3b82f6'
+    colorScale && d.color !== undefined ? colorScale(String(d.color)) : theme.colours.point
   container
     .append('g')
     .attr('class', 'line-glyphs')
@@ -177,7 +180,7 @@ export function renderParallelCoordinates(
     .append('line')
     .attr('y1', 0)
     .attr('y2', height)
-    .attr('stroke', '#374151')
+    .attr('stroke', theme.colours.axisStrong)
     .attr('stroke-width', 1)
 
   // Axis labels
@@ -185,9 +188,9 @@ export function renderParallelCoordinates(
     .append('text')
     .attr('y', -10)
     .attr('text-anchor', 'middle')
-    .attr('fill', '#111827')
-    .style('font-size', '12px')
-    .style('font-weight', '500')
+    .attr('fill', theme.colours.textStrong)
+    .style('font-size', `${theme.fonts.title}px`)
+    .style('font-weight', theme.fonts.titleWeight)
     .text((d) => d)
 
   // Axis brushes (for filtering on each dimension)

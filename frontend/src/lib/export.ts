@@ -8,6 +8,8 @@
  *   await downloadPng(svgElement, 'scatterplot.png')
  */
 
+import { DEFAULT_THEME } from './theme'
+
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
 
 /** PNG pixels per SVG unit, so exported images stay sharp on high-DPI screens */
@@ -73,7 +75,7 @@ async function renderSvgToCanvas(svg: SVGSVGElement): Promise<HTMLCanvasElement>
       throw new Error('Canvas is not available in this browser')
     }
 
-    context.fillStyle = '#ffffff'
+    context.fillStyle = DEFAULT_THEME.colours.background
     context.fillRect(0, 0, canvas.width, canvas.height)
     context.scale(PNG_SCALE, PNG_SCALE)
     context.drawImage(image, 0, 0, width, height)

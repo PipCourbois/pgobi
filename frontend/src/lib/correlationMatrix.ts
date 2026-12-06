@@ -3,7 +3,9 @@
  * a colour scale for the heatmap, and a CSV export.
  */
 
+import * as d3 from 'd3'
 import { correlation } from './dimensionSuggestion'
+import { DEFAULT_THEME, type Theme } from './theme'
 
 /** The correlation of every column with every other, as a square matrix (1 on the diagonal) */
 export function correlationMatrix(columns: number[][]): number[][] {
@@ -21,14 +23,16 @@ export function orderByStrength(matrix: number[][]): number[] {
 }
 
 /**
- * Blue for negative, white for zero and red for positive correlation. Returns an rgb() string.
- * Values outside -1 to 1 are clamped.
+ * The theme's negative colour at -1, neutral at 0 and positive at +1, mixed linearly between.
+ * Returns an rgb() string. Values outside -1 to 1 are clamped.
  */
-export function correlationColour(r: number): string {
+export function correlationColour(r: number, theme: Theme = DEFAULT_THEME): string {
   const value = Math.max(-1, Math.min(1, Number.isFinite(r) ? r : 0))
-  const fade = Math.round(255 * (1 - Math.abs(value)))
-  if (value >= 0) return `rgb(255,${fade},${fade})`
-  return `rgb(${fade},${fade},255)`
+  const neutral = d3.rgb(theme.colours.neutral)
+  const end = d3.rgb(value >= 0 ? theme.colours.positive : theme.colours.negative)
+  const share = Math.abs(value)
+  const mix = (from: number, to: number) => Math.round(from + (to - from) * share)
+  return `rgb(${mix(neutral.r, end.r)},${mix(neutral.g, end.g)},${mix(neutral.b, end.b)})`
 }
 
 /** Whether a correlation is strong enough to show at this threshold (compared by absolute value) */

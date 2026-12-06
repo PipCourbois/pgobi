@@ -18,13 +18,11 @@ import {
 } from '../../lib/density'
 import { rowsInRange } from '../../lib/rangeBrush'
 import { RangeBrush } from './RangeBrush'
+import { useTheme } from '../../lib/theme'
 
 const WIDTH = 480
 const HEIGHT = 240
 const MARGIN = { top: 12, right: 12, bottom: 28, left: 40 }
-const CURVE_COLOUR = '#2563eb'
-const FILL_COLOUR = '#bfdbfe'
-const BRUSHED_COLOUR = '#f59e0b'
 const RUG_HEIGHT = 8
 
 interface DensityPlotProps {
@@ -42,6 +40,7 @@ export function DensityPlot({
   onColumnChange,
   onBandwidthFactorChange,
 }: DensityPlotProps) {
+  const theme = useTheme()
   const preview = useDatasetStore((state) => state.preview)
   const fullRows = useFullRows()
   const { brushedPointIds, handleBrushEnd } = useEmbeddingBrush()
@@ -127,8 +126,8 @@ export function DensityPlot({
         <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
           {curve.length > 0 && (
             <>
-              <path d={areaPath} fill={FILL_COLOUR} />
-              <path d={linePath} fill="none" stroke={CURVE_COLOUR} strokeWidth={1.5} />
+              <path d={areaPath} fill={theme.colours.areaFill} />
+              <path d={linePath} fill="none" stroke={theme.colours.curve} strokeWidth={1.5} />
             </>
           )}
           {brushedValues.map((value, i) => (
@@ -138,7 +137,7 @@ export function DensityPlot({
               x2={xFor(value)}
               y1={plotHeight - RUG_HEIGHT}
               y2={plotHeight}
-              stroke={BRUSHED_COLOUR}
+              stroke={theme.colours.brushed}
               strokeWidth={1.5}
             />
           ))}
@@ -148,11 +147,11 @@ export function DensityPlot({
             domain={[xMin, xMax]}
             onRange={(low, high) => handleBrushEnd(rowsInRange(values, low, high))}
           />
-          <line x1={0} y1={plotHeight} x2={plotWidth} y2={plotHeight} stroke="#9ca3af" />
-          <text x={0} y={plotHeight + 16} fontSize={11} fill="#4b5563">
+          <line x1={0} y1={plotHeight} x2={plotWidth} y2={plotHeight} stroke={theme.colours.axisLine} />
+          <text x={0} y={plotHeight + 16} fontSize={theme.fonts.label} fill={theme.colours.textMuted}>
             {xMin.toFixed(2)}
           </text>
-          <text x={plotWidth} y={plotHeight + 16} fontSize={11} fill="#4b5563" textAnchor="end">
+          <text x={plotWidth} y={plotHeight + 16} fontSize={theme.fonts.label} fill={theme.colours.textMuted} textAnchor="end">
             {xMax.toFixed(2)}
           </text>
         </g>

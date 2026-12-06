@@ -12,12 +12,11 @@ import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
 import { histogramBins, MAX_BIN_COUNT, MIN_BIN_COUNT } from '../../lib/distribution'
 import { rowsInRange } from '../../lib/rangeBrush'
 import { RangeBrush } from './RangeBrush'
+import { useTheme } from '../../lib/theme'
 
 const WIDTH = 480
 const HEIGHT = 240
 const MARGIN = { top: 12, right: 12, bottom: 28, left: 40 }
-const BAR_COLOUR = '#93c5fd'
-const BRUSHED_COLOUR = '#f59e0b'
 
 interface HistogramProps {
   column: string | null
@@ -28,6 +27,7 @@ interface HistogramProps {
 }
 
 export function Histogram({ column, bins, numericColumns, onColumnChange, onBinsChange }: HistogramProps) {
+  const theme = useTheme()
   const preview = useDatasetStore((state) => state.preview)
   const fullRows = useFullRows()
   const { brushedPointIds, handleBrushEnd } = useEmbeddingBrush()
@@ -106,7 +106,7 @@ export function Histogram({ column, bins, numericColumns, onColumnChange, onBins
                   y={plotHeight - heightFor(bin.rows.length)}
                   width={Math.max(0, barWidth - 2)}
                   height={heightFor(bin.rows.length)}
-                  fill={BAR_COLOUR}
+                  fill={theme.colours.barFill}
                 />
                 {brushedCount > 0 && (
                   <rect
@@ -114,7 +114,7 @@ export function Histogram({ column, bins, numericColumns, onColumnChange, onBins
                     y={plotHeight - heightFor(brushedCount)}
                     width={Math.max(0, barWidth - 2)}
                     height={heightFor(brushedCount)}
-                    fill={BRUSHED_COLOUR}
+                    fill={theme.colours.brushed}
                   />
                 )}
               </g>
@@ -126,17 +126,17 @@ export function Histogram({ column, bins, numericColumns, onColumnChange, onBins
             domain={[xMin, xMax]}
             onRange={(low, high) => handleBrushEnd(rowsInRange(values, low, high))}
           />
-          <line x1={0} y1={plotHeight} x2={plotWidth} y2={plotHeight} stroke="#9ca3af" />
-          <text x={0} y={plotHeight + 16} fontSize={11} fill="#4b5563">
+          <line x1={0} y1={plotHeight} x2={plotWidth} y2={plotHeight} stroke={theme.colours.axisLine} />
+          <text x={0} y={plotHeight + 16} fontSize={theme.fonts.label} fill={theme.colours.textMuted}>
             {xMin.toFixed(2)}
           </text>
-          <text x={plotWidth} y={plotHeight + 16} fontSize={11} fill="#4b5563" textAnchor="end">
+          <text x={plotWidth} y={plotHeight + 16} fontSize={theme.fonts.label} fill={theme.colours.textMuted} textAnchor="end">
             {xMax.toFixed(2)}
           </text>
-          <text x={-6} y={10} fontSize={11} fill="#4b5563" textAnchor="end">
+          <text x={-6} y={10} fontSize={theme.fonts.label} fill={theme.colours.textMuted} textAnchor="end">
             {maxCount}
           </text>
-          <text x={-6} y={plotHeight} fontSize={11} fill="#4b5563" textAnchor="end">
+          <text x={-6} y={plotHeight} fontSize={theme.fonts.label} fill={theme.colours.textMuted} textAnchor="end">
             0
           </text>
         </g>

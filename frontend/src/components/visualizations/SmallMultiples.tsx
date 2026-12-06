@@ -21,16 +21,13 @@ import { histogramBins, MAX_BIN_COUNT, MIN_BIN_COUNT, type HistogramBin } from '
 import { rowsInRange } from '../../lib/rangeBrush'
 import { MULTIPLE_COLUMNS_PER_ROW, type MultipleShape } from '../../lib/smallMultiples'
 import { RangeBrush } from './RangeBrush'
+import { useTheme } from '../../lib/theme'
 
 const CELL_WIDTH = 150
 const CELL_HEIGHT = 110
 const CELL_MARGIN = { top: 6, right: 6, bottom: 16, left: 6 }
 const PLOT_WIDTH = CELL_WIDTH - CELL_MARGIN.left - CELL_MARGIN.right
 const PLOT_HEIGHT = CELL_HEIGHT - CELL_MARGIN.top - CELL_MARGIN.bottom
-const BAR_COLOUR = '#93c5fd'
-const AREA_COLOUR = '#bfdbfe'
-const CURVE_COLOUR = '#2563eb'
-const BRUSHED_COLOUR = '#f59e0b'
 
 interface SmallMultiplesProps {
   dimensions: string[]
@@ -104,6 +101,7 @@ function Cell({ column, values, shape, bins, bandwidthFactor, brushed, onBrush }
 }
 
 function HistogramBars({ bins, brushed }: { bins: HistogramBin[]; brushed: Set<number> }) {
+  const theme = useTheme()
   const maxCount = Math.max(1, ...bins.map((bin) => bin.rows.length))
   const barWidth = PLOT_WIDTH / bins.length
   const heightFor = (count: number) => (PLOT_HEIGHT * count) / maxCount
@@ -118,7 +116,7 @@ function HistogramBars({ bins, brushed }: { bins: HistogramBin[]; brushed: Set<n
               y={PLOT_HEIGHT - heightFor(bin.rows.length)}
               width={Math.max(0, barWidth - 1)}
               height={heightFor(bin.rows.length)}
-              fill={BAR_COLOUR}
+              fill={theme.colours.barFill}
             />
             {brushedCount > 0 && (
               <rect
@@ -126,13 +124,13 @@ function HistogramBars({ bins, brushed }: { bins: HistogramBin[]; brushed: Set<n
                 y={PLOT_HEIGHT - heightFor(brushedCount)}
                 width={Math.max(0, barWidth - 1)}
                 height={heightFor(brushedCount)}
-                fill={BRUSHED_COLOUR}
+                fill={theme.colours.brushed}
               />
             )}
           </g>
         )
       })}
-      <line x1={0} y1={PLOT_HEIGHT} x2={PLOT_WIDTH} y2={PLOT_HEIGHT} stroke="#9ca3af" />
+      <line x1={0} y1={PLOT_HEIGHT} x2={PLOT_WIDTH} y2={PLOT_HEIGHT} stroke={theme.colours.axisLine} />
     </>
   )
 }
@@ -148,6 +146,7 @@ function DensityShape({
   brushed: Set<number>
   xFor: (x: number) => number
 }) {
+  const theme = useTheme()
   const peak = Math.max(1e-12, ...curve.map((point) => point.density))
   const yFor = (density: number) => PLOT_HEIGHT - (density / peak) * PLOT_HEIGHT
   const line = curve
@@ -157,8 +156,8 @@ function DensityShape({
   const brushedValues = values.filter((_, row) => brushed.has(row)).filter(Number.isFinite)
   return (
     <>
-      <path d={area} fill={AREA_COLOUR} />
-      <path d={line} fill="none" stroke={CURVE_COLOUR} strokeWidth={1.2} />
+      <path d={area} fill={theme.colours.areaFill} />
+      <path d={line} fill="none" stroke={theme.colours.curve} strokeWidth={1.2} />
       {brushedValues.map((value, i) => (
         <line
           key={i}
@@ -166,11 +165,11 @@ function DensityShape({
           x2={xFor(value)}
           y1={PLOT_HEIGHT - 6}
           y2={PLOT_HEIGHT}
-          stroke={BRUSHED_COLOUR}
+          stroke={theme.colours.brushed}
           strokeWidth={1.2}
         />
       ))}
-      <line x1={0} y1={PLOT_HEIGHT} x2={PLOT_WIDTH} y2={PLOT_HEIGHT} stroke="#9ca3af" />
+      <line x1={0} y1={PLOT_HEIGHT} x2={PLOT_WIDTH} y2={PLOT_HEIGHT} stroke={theme.colours.axisLine} />
     </>
   )
 }

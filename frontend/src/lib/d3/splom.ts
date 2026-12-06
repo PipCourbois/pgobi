@@ -14,6 +14,7 @@ import * as d3 from 'd3'
 import { attachNearestPointTooltip, createTooltipUpdater, type TooltipState } from './tooltip'
 import { markerPath, placeMarker } from '../glyph'
 import { DEFAULT_BRUSH_STYLE, type BrushStyle } from '../brushes'
+import { DEFAULT_THEME, categoricalScale, type Theme } from '../theme'
 
 export interface SPLOMDataPoint {
   index: number
@@ -32,6 +33,7 @@ export interface SPLOMConfig {
   sizeColumn?: string
   onBrush?: (indices: number[]) => void
   onTooltipChange?: (state: TooltipState) => void
+  theme?: Theme // plot styling; DEFAULT_THEME when not given
 }
 
 /**
@@ -71,6 +73,8 @@ export function renderSPLOM(
     scales[dim] = d3.scaleLinear().domain(extent).range([size, 0]).nice()
   })
 
+  const theme = config.theme ?? DEFAULT_THEME
+
   // Create brushed set for fast lookup
   const brushedSet = new Set(config.brushedIndices)
 
@@ -78,7 +82,7 @@ export function renderSPLOM(
   let colorScale: d3.ScaleOrdinal<string, string> | undefined
   if (config.colorColumn) {
     const colorValues = Array.from(new Set(data.map((d) => String(d.color))))
-    colorScale = d3.scaleOrdinal(d3.schemeCategory10).domain(colorValues)
+    colorScale = categoricalScale(theme, colorValues)
   }
 
   // Create size scale for numeric encoding
@@ -105,8 +109,8 @@ export function renderSPLOM(
         .append('rect')
         .attr('width', size)
         .attr('height', size)
-        .attr('fill', 'white')
-        .attr('stroke', '#e5e7eb')
+        .attr('fill', theme.colours.background)
+        .attr('stroke', theme.colours.panelBorder)
 
       // Diagonal: show variable name
       if (i === j) {
@@ -116,9 +120,9 @@ export function renderSPLOM(
           .attr('y', size / 2)
           .attr('text-anchor', 'middle')
           .attr('dominant-baseline', 'middle')
-          .attr('fill', '#374151')
-          .style('font-size', '12px')
-          .style('font-weight', '500')
+          .attr('fill', theme.colours.text)
+          .style('font-size', `${theme.fonts.title}px`)
+          .style('font-weight', theme.fonts.titleWeight)
           .text(dimensions[i])
         return
       }
@@ -131,7 +135,7 @@ export function renderSPLOM(
       // Each point is a marker: shape and fill come from the shared encodings
       const radiusOf = (d: SPLOMDataPoint) => (sizeScale && d.size !== undefined ? sizeScale(d.size) : 2)
       const colorOf = (d: SPLOMDataPoint) =>
-        colorScale && d.color !== undefined ? colorScale(String(d.color)) : '#3b82f6'
+        colorScale && d.color !== undefined ? colorScale(String(d.color)) : theme.colours.point
       // A brushed point takes its brush's style; an unbrushed point keeps its column styling
       const brushStyleOf = (d: SPLOMDataPoint) =>
         brushedSet.has(d.index) ? (config.brushStyles?.get(d.index) ?? DEFAULT_BRUSH_STYLE) : null

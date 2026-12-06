@@ -7,10 +7,10 @@
  */
 
 import { useMemo } from 'react'
-import * as d3 from 'd3'
 import { usePlotRows } from '../../hooks/usePlotRows'
 import { categoriesOf, crossCounts } from '../../lib/categorical'
 import { mosaicRects } from '../../lib/mosaic'
+import { categoricalScale, useTheme } from '../../lib/theme'
 
 const WIDTH = 480
 const HEIGHT = 300
@@ -64,6 +64,7 @@ export function MosaicPlot({
   onColumnAChange,
   onColumnBChange,
 }: MosaicPlotProps) {
+  const theme = useTheme()
   const rows = usePlotRows()
 
   const layout = useMemo(() => {
@@ -80,9 +81,9 @@ export function MosaicPlot({
       categoriesB,
       table,
       rects: mosaicRects(table, innerWidth, innerHeight),
-      colour: d3.scaleOrdinal<string, string>(d3.schemeCategory10).domain(categoriesB),
+      colour: categoricalScale(theme, categoriesB),
     }
-  }, [rows, columnA, columnB])
+  }, [rows, columnA, columnB, theme])
 
   if (!columnA || !columnB) {
     return <p className="text-sm text-gray-600">This dataset needs two text columns for a mosaic plot.</p>
@@ -107,7 +108,7 @@ export function MosaicPlot({
                   width={rect.width}
                   height={rect.height}
                   fill={layout.colour(layout.categoriesB[rect.row])}
-                  stroke="#ffffff"
+                  stroke={theme.colours.background}
                   strokeWidth={1}
                 >
                   <title>

@@ -42,6 +42,7 @@ import { PathControls } from './PathControls'
 import { appendPathSample, frameAtPlayhead, SAMPLE_INTERVAL_MS } from '../../lib/tour/pathPlayback'
 import { nextViewName, viewMatches, type SavedView } from '../../lib/tour/savedViews'
 import type { RowData } from '../../types/dataset'
+import { useTheme } from '../../lib/theme'
 
 const SIZE = 500
 const MARGIN = 20
@@ -88,6 +89,7 @@ export function standardizeRows(rows: RowData[], dimensions: string[]): number[]
 
 export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProps) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const theme = useTheme()
   const preview = useDatasetStore((state) => state.preview)
   const metadata = useDatasetStore((state) => state.metadata)
   const fullRows = useFullRows()
@@ -484,7 +486,7 @@ export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProp
           width={SIZE}
           height={SIZE}
           className="tour"
-          style={{ border: '1px solid #e5e7eb' }}
+          style={{ border: `1px solid ${theme.colours.panelBorder}` }}
         />
         <TourBasisTable frame={basis} names={dimensions} />
       </div>

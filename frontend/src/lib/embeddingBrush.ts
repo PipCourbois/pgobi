@@ -9,9 +9,10 @@ import * as d3 from 'd3'
 import { markerPath, markerPosition } from './glyph'
 import type { Glyph } from './encodings'
 import { DEFAULT_BRUSH_STYLE, type BrushStyle } from './brushes'
+import { DEFAULT_THEME } from './theme'
 
-export const DEFAULT_FILL = '#3b82f6'
-export const BRUSHED_FILL = '#f59e0b'
+export const DEFAULT_FILL = DEFAULT_THEME.colours.point
+export const BRUSHED_FILL = DEFAULT_THEME.colours.brushed
 const DEFAULT_RADIUS = 3
 const OUTLINE_WIDTH = 1.5
 

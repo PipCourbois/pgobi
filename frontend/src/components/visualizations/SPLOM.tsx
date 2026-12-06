@@ -17,6 +17,7 @@ import {
 } from '../../lib/d3/splom'
 import type { TooltipState } from '../../lib/d3/tooltip'
 import { Tooltip } from './Tooltip'
+import { useTheme } from '../../lib/theme'
 
 interface SPLOMProps {
   dimensions: string[] // Which columns to display
@@ -30,6 +31,7 @@ export function SPLOM({
   height = 1000,
 }: SPLOMProps) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const theme = useTheme()
   const [tooltip, setTooltip] = useState<TooltipState>({
     visible: false,
     data: null,
@@ -88,6 +90,7 @@ export function SPLOM({
     if (!svgRef.current || data.length === 0) return
 
     const cleanup = renderSPLOM(svgRef.current, data, {
+      theme,
       dimensions,
       brushedIndices: brushedPointIds,
       brushStyles,
@@ -98,7 +101,7 @@ export function SPLOM({
     })
 
     return cleanup
-  }, [data, dimensions, brushedPointIds, brushStyles, handleBrush, colorEncoding, sizeEncoding])
+  }, [data, dimensions, brushedPointIds, brushStyles, handleBrush, colorEncoding, sizeEncoding, theme])
 
   // Show message if no dimensions selected
   if (dimensions.length === 0) {
@@ -138,7 +141,7 @@ export function SPLOM({
         width={width}
         height={height}
         className="splom"
-        style={{ border: '1px solid #e5e7eb' }}
+        style={{ border: `1px solid ${theme.colours.panelBorder}` }}
       />
       {tooltip.visible && tooltip.data && (
         <Tooltip

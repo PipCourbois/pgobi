@@ -7,6 +7,7 @@
 
 import * as d3 from 'd3'
 import type { DataPoint } from '../../types/visualization'
+import { DEFAULT_THEME, type Theme } from '../theme'
 
 export interface BrushOptions {
   width: number
@@ -21,6 +22,7 @@ export interface BrushOptions {
   yScale: d3.ScaleLinear<number, number>
   data: DataPoint[]
   onBrushEnd: (selectedIndices: number[]) => void
+  theme?: Theme
 }
 
 /**
@@ -34,7 +36,7 @@ export function setupBrush(
   svg: SVGSVGElement,
   options: BrushOptions
 ): () => void {
-  const { width, height, margin, xScale, yScale, data, onBrushEnd } = options
+  const { width, height, margin, xScale, yScale, data, onBrushEnd, theme = DEFAULT_THEME } = options
 
   // Calculate inner dimensions
   const innerWidth = width - margin.left - margin.right
@@ -88,9 +90,9 @@ export function setupBrush(
   // Style the brush (optional customization)
   brushGroup
     .selectAll('.selection')
-    .attr('fill', '#3b82f6')
+    .attr('fill', theme.colours.brushArea)
     .attr('fill-opacity', 0.2)
-    .attr('stroke', '#2563eb')
+    .attr('stroke', theme.colours.brushAreaEdge)
     .attr('stroke-width', 2)
     .attr('stroke-dasharray', '4 4')
 

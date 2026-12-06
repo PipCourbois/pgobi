@@ -19,8 +19,8 @@
 | **Phase 3** | Linked Visualizations | ✅ Complete | 100%: 1-D plots (histogram, density, box, violin, small multiples) and linked brushing |
 | **Phase 4** | Projection & Tour Tools | ✅ Complete | Grand tour with random and guided modes, saved views, path recording, index chart; PCA, t-SNE, UMAP, projection switcher. Guided LDA checked on screen |
 | **Phase 5** | Advanced Features | ✅ Complete | Transformations, point labels and inspector, categorical axes, bar and mosaic plots, angle brush, correlation matrix, 1-D plots (histogram, density, box, violin checked on screen by Playwright) |
-| **Phase 6** | Production & Polish | 🏗️ In progress | WebGL above 10k rows and session save/share done; backend coverage 97%, frontend statements 54%; 11 Playwright E2E tests. Open: 70% component coverage, 100k benchmark and CI benchmarking, projection caching, more E2E flows, deployment |
-| **Phase 7** | Design, Themes & Layout | ⏳ Planned | 0% |
+| **Phase 6** | Production & Polish | 🏗️ In progress | Rescoped 2026-12-06 to ~1,000-row datasets and no further test expansion. Done: WebGL, session save/share, testing (backend 97%, 11 Playwright E2E tests), user guide. Open: loading a session from a file (browser check), developer docs and README, deployment |
+| **Phase 7** | Design, Themes & Layout | 🏗️ In progress | Step 1 done (plots read a theme object, no visual change). Next: preview page with theme mock-ups |
 
 ### What's Working Now
 
@@ -477,11 +477,14 @@ backend/app/services/cache.py                 # Redis caching for projections
 backend/app/services/sampling.py              # Stratified sampling
 ```
 
+**Rescoped 2026-12-06:** most users will have about 1,000 rows, so the target size is 1,000 rows. Work at 10k rows and above is best effort, and the 100k criteria below are dropped (kept for the record). The WebGL path stays as it is.
+
 **Success Criteria**:
-- [ ] 100k points render at 60 FPS with WebGL (step 2 done: scatterplot and grand tour draw with WebGL above 10k rows; scatterplot first draw 0.2 s after data, brush repaint 0.55 s at 100k; tour ~60 fps in a narrow pane, not yet profiled at a normal size; WebGL export still omits points)
-- [ ] Can brush 100k points with <100ms lag
-- [ ] PCA/t-SNE/UMAP results cached and reused
-- [ ] Smooth degradation when switching between SVG/WebGL
+- [x] 1,000 rows render and brush without visible lag (first render 181 ms, `frontend/e2e/bench.spec.ts`)
+- [ ] ~~100k points render at 60 FPS with WebGL~~ Dropped (step 2 done: scatterplot and grand tour draw with WebGL above 10k rows; scatterplot first draw 0.2 s after data, brush repaint 0.55 s at 100k; tour ~60 fps in a narrow pane, not yet profiled at a normal size; WebGL export still omits points)
+- [ ] ~~Can brush 100k points with <100ms lag~~ Dropped
+- [ ] ~~PCA/t-SNE/UMAP results cached and reused~~ Deferred: at 1,000 rows a projection takes seconds at most
+- [ ] ~~Smooth degradation when switching between SVG/WebGL~~ Dropped
 
 ---
 
@@ -550,12 +553,14 @@ frontend/src/stores/sessionStore.ts           # Session state management
 - Frontend: `vitest` + `@testing-library/react`
 - E2E: `playwright`
 
+**Rescoped 2026-12-06:** the test suite is large enough. New tests are added only where they guard the behaviour of new code, not to raise coverage figures. The component-coverage target, further E2E flows and the 100k benchmark are dropped (kept below for the record). Existing tests stay.
+
 **Success Criteria**:
 - [x] 80%+ backend code coverage. 97% (31 tests, `pytest --cov`); lowest files: `api/routes/datasets.py` 90%, `services/data_parser.py` 96%
-- [ ] 70%+ frontend component coverage. Not yet met. Overall frontend statement coverage is 54.2% (52 files, 335 tests, `vitest --coverage`), up from 27.5%. Component-only coverage not measured. Still uncovered: the visualization components (Scatterplot, TransformPanel, TourPlot, the 1-D plots, SPLOM, ParallelCoordinates, CorrelationMatrix, PCA/t-SNE/UMAP views)
-- [ ] All E2E critical paths pass. Partial: Playwright (`npm run e2e`) has 11 tests in 6 files: upload, brushing a scatterplot, linked brushing across two scatterplots, the four 1-D plots (histogram, density, box, violin), guided LDA, the memory check, and the first-render benchmark at 1,000 and 10,000 rows. Not yet covered: tours, export, transformations, and session save/load
+- [ ] ~~70%+ frontend component coverage~~ Dropped. Not met when dropped. Overall frontend statement coverage is 54.2% (52 files, 335 tests, `vitest --coverage`), up from 27.5%. Component-only coverage not measured. Still uncovered: the visualization components (Scatterplot, TransformPanel, TourPlot, the 1-D plots, SPLOM, ParallelCoordinates, CorrelationMatrix, PCA/t-SNE/UMAP views)
+- [x] E2E critical paths pass (rescoped: upload and brushing are the critical paths; the flows listed as not covered are dropped). Detail: Playwright (`npm run e2e`) has 11 tests in 6 files: upload, brushing a scatterplot, linked brushing across two scatterplots, the four 1-D plots (histogram, density, box, violin), guided LDA, the memory check, and the first-render benchmark at 1,000 and 10,000 rows. Not yet covered: tours, export, transformations, and session save/load
 - [x] No memory leaks in long-running sessions. Checked by `frontend/e2e/memory.spec.ts` (2026-12-01): 13 cycles of add and remove a scatterplot, with 5 dataset switches, after 3 warm-up cycles; the JS heap after garbage collection stayed at 11.3 MB (limit: 10 MB growth). One run, Chromium only, JS heap only (not DOM nodes or WebGL memory)
-- [ ] Performance benchmarks meet targets. Automated first-render benchmark in `frontend/e2e/bench.spec.ts` (2026-12-01): 181 ms at 1,000 rows (limit 300 ms) and 835 ms at 10,000 rows (limit 1 s); the 10,000-row time is above the 270 to 470 ms from the hand-measured baseline, so it needs a second look. Not yet checked: the 60 fps target at 100,000 rows, or the benchmark running in CI. The benchmark data is not committed (`frontend/e2e/bench-data`, from `scripts/make_bench_csv.py`)
+- [x] Performance benchmarks meet targets at 1,000 rows (rescoped; the 100k and CI items are dropped). Automated first-render benchmark in `frontend/e2e/bench.spec.ts` (2026-12-01): 181 ms at 1,000 rows (limit 300 ms) and 835 ms at 10,000 rows (limit 1 s); the 10,000-row time is above the 270 to 470 ms from the hand-measured baseline, so it needs a second look. Not yet checked: the 60 fps target at 100,000 rows, or the benchmark running in CI. The benchmark data is not committed (`frontend/e2e/bench-data`, from `scripts/make_bench_csv.py`)
 
 ---
 
@@ -666,7 +671,7 @@ Palette options (for example colour-blind-safe and high-contrast) are chosen sep
 
 ### Steps
 
-1. Refactor plots to read a theme object (scatterplot, parallel coordinates, SPLOM, projections, tour, 1-D plots, bar and mosaic plots, correlation matrix), with no visual change.
+1. ✅ Refactor plots to read a theme object (scatterplot, parallel coordinates, SPLOM, projections, tour, 1-D plots, bar and mosaic plots, correlation matrix), with no visual change. Done 2026-12-06: `frontend/src/lib/theme.ts` holds `Theme` and `DEFAULT_THEME` (colours, categorical palette, font sizes). D3 render functions take an optional `theme` in their config, and components read it through `useTheme()`, which returns `DEFAULT_THEME` until the picker exists. No hard-coded hex colours remain outside `theme.ts`. 342 unit tests pass. Browser-checked on 300 rows: point, outline, brush, category, correlation, box-plot and panel-border colours match the old values exactly; no console errors. Still drawn in `currentColor` rather than from the theme: D3 axis ticks and labels, which follow the page text colour (handle when the Dark theme is built).
 2. Preview page with mock-ups for each theme; user picks the direction.
 3. Build the chosen themes, starting with Default and Scientific.
 4. Theme picker in the header, saved and synced.
@@ -675,7 +680,7 @@ Palette options (for example colour-blind-safe and high-contrast) are chosen sep
 
 ### Success Criteria
 
-- [ ] Every plot reads its styling from the theme object (no hard-coded colours)
+- [x] Every plot reads its styling from the theme object (no hard-coded colours). D3 axes still use `currentColor`
 - [ ] Five themes (Scientific, Minimalist, Executive dashboard, xkcd, Dark) plus Default, selectable from the header
 - [ ] Theme choice persists across reloads and tabs
 - [ ] Layout works on a laptop and a tablet-sized screen
@@ -693,9 +698,11 @@ frontend/src/lib/d3/                            # Plot styling reads from the th
 
 ---
 
-## Current Next Steps (as of 2026-12-01)
+## Current Next Steps (as of 2026-12-06)
 
-Phases 4 and 5 are complete. Phase 6 is in progress: WebGL and session save/load are done; backend coverage is 97%, frontend statement coverage 54%; 11 Playwright E2E tests pass, including the 1-D plots, guided LDA, and a memory check; the user guide is written. Still open: the 70% component-coverage target, the 100k benchmark and CI benchmarking, a second look at the 10k first-render time, more E2E flows, and deployment.
+Phase 6 was rescoped: the target dataset size is about 1,000 rows, and the test suite is not to grow further except to guard new code. The 100k-row work, the component-coverage target, more E2E flows and projection caching are dropped or deferred. What is left of Phase 6 is the browser check of loading a session from a file, developer docs and README, and deployment (target not yet chosen). Next is Phase 7, step 1: plots read a theme object, with no visual change.
+
+Earlier status (2026-12-01): Phases 4 and 5 are complete. Phase 6 is in progress: WebGL and session save/load are done; backend coverage is 97%, frontend statement coverage 54%; 11 Playwright E2E tests pass, including the 1-D plots, guided LDA, and a memory check; the user guide is written. Still open: the 70% component-coverage target, the 100k benchmark and CI benchmarking, a second look at the 10k first-render time, more E2E flows, and deployment.
 
 Earlier list (2026-11-30):
 

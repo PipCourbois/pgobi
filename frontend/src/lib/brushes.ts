@@ -6,6 +6,7 @@
  */
 
 import type { Glyph } from './encodings'
+import { DEFAULT_THEME } from './theme'
 
 export interface BrushStyle {
   colour: string
@@ -20,7 +21,11 @@ export interface Brush {
 }
 
 /** Orange, filled, circle: the look of a brushed row until another style is chosen */
-export const DEFAULT_BRUSH_STYLE: BrushStyle = { colour: '#f59e0b', shape: 'circle', filled: true }
+export const DEFAULT_BRUSH_STYLE: BrushStyle = {
+  colour: DEFAULT_THEME.colours.brushed,
+  shape: 'circle',
+  filled: true,
+}
 
 function createId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`

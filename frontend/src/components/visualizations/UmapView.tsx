@@ -16,6 +16,7 @@ import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
 import { useEncodedPoints } from '../../hooks/useEncodedPoints'
 import { drawEmbedding } from '../../lib/embedding'
 import { clampToPresets, presetsUpTo } from '../../lib/presets'
+import { useTheme } from '../../lib/theme'
 
 const CHART_SIZE = 480
 const DEFAULT_NEIGHBORS = 15
@@ -32,6 +33,7 @@ interface UmapViewProps {
 
 export function UmapView({ dimensions }: UmapViewProps) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const theme = useTheme()
   const [requestedNeighbors, setRequestedNeighbors] = useState(DEFAULT_NEIGHBORS)
   const [minDist, setMinDist] = useState(DEFAULT_MIN_DIST)
   const rowCount = useDatasetStore((state) => state.metadata?.row_count ?? 0)
@@ -108,7 +110,7 @@ export function UmapView({ dimensions }: UmapViewProps) {
         width={CHART_SIZE}
         height={CHART_SIZE}
         className="umap"
-        style={{ border: '1px solid #e5e7eb' }}
+        style={{ border: `1px solid ${theme.colours.panelBorder}` }}
       />
     </div>
   )

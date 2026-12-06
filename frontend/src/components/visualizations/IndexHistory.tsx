@@ -5,6 +5,8 @@
  * see whether the tour is climbing, levelling off, or wandering.
  */
 
+import { useTheme } from '../../lib/theme'
+
 interface IndexHistoryProps {
   values: number[]
 }
@@ -15,6 +17,7 @@ const HEIGHT = 120
 const PADDING = 6
 
 export function IndexHistory({ values }: IndexHistoryProps) {
+  const theme = useTheme()
   if (values.length < 2) {
     return <p className="text-xs text-gray-500">The index history appears as the tour runs.</p>
   }
@@ -37,7 +40,7 @@ export function IndexHistory({ values }: IndexHistoryProps) {
       aria-label="Index value over time"
       className="bg-white border border-gray-200 rounded"
     >
-      <path d={path} fill="none" stroke="#2563eb" strokeWidth={1.5} />
+      <path d={path} fill="none" stroke={theme.colours.curve} strokeWidth={1.5} />
     </svg>
   )
 }

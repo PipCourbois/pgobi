@@ -7,6 +7,7 @@
 import type { TooltipState } from '../lib/d3/tooltip'
 import type { BrushStyle } from '../lib/brushes'
 import type { BrushCombine, BrushShape } from '../lib/brushModes'
+import type { Theme } from '../lib/theme'
 
 /**
  * Axis configuration
@@ -50,6 +51,8 @@ export interface BrushSelection {
  * Scatterplot configuration
  */
 export interface ScatterplotConfig {
+  /** Plot styling; DEFAULT_THEME when not given */
+  theme?: Theme
   width: number
   height: number
   margin: {
