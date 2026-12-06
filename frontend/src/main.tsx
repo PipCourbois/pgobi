@@ -8,6 +8,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import App from './App'
+import { ThemePreview } from './components/themes/ThemePreview'
 import './index.css'
 import { syncWithOtherTabs } from './lib/storageSync'
 import { useDatasetStore } from './stores/datasetStore'
@@ -52,10 +53,13 @@ const queryClient = new QueryClient({
 /**
  * Render the React application
  */
+/** ?view=themes opens the theme preview page instead of the app */
+const showThemePreview = new URLSearchParams(window.location.search).get('view') === 'themes'
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
-      <App />
+      {showThemePreview ? <ThemePreview /> : <App />}
     </QueryClientProvider>
   </React.StrictMode>
 )

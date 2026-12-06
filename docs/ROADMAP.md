@@ -20,7 +20,7 @@
 | **Phase 4** | Projection & Tour Tools | ✅ Complete | Grand tour with random and guided modes, saved views, path recording, index chart; PCA, t-SNE, UMAP, projection switcher. Guided LDA checked on screen |
 | **Phase 5** | Advanced Features | ✅ Complete | Transformations, point labels and inspector, categorical axes, bar and mosaic plots, angle brush, correlation matrix, 1-D plots (histogram, density, box, violin checked on screen by Playwright) |
 | **Phase 6** | Production & Polish | 🏗️ In progress | Rescoped 2026-12-06 to ~1,000-row datasets and no further test expansion. Done: WebGL, session save/share, testing (backend 97%, 11 Playwright E2E tests), user guide. Open: loading a session from a file (browser check), developer docs and README, deployment |
-| **Phase 7** | Design, Themes & Layout | 🏗️ In progress | Step 1 done (plots read a theme object, no visual change). Next: preview page with theme mock-ups |
+| **Phase 7** | Design, Themes & Layout | 🏗️ In progress | Step 1 done (plots read a theme object, no visual change). Step 2: theme preview page built at `/?view=themes`; waiting for the user to pick a direction |
 
 ### What's Working Now
 
@@ -672,7 +672,7 @@ Palette options (for example colour-blind-safe and high-contrast) are chosen sep
 ### Steps
 
 1. ✅ Refactor plots to read a theme object (scatterplot, parallel coordinates, SPLOM, projections, tour, 1-D plots, bar and mosaic plots, correlation matrix), with no visual change. Done 2026-12-06: `frontend/src/lib/theme.ts` holds `Theme` and `DEFAULT_THEME` (colours, categorical palette, font sizes). D3 render functions take an optional `theme` in their config, and components read it through `useTheme()`, which returns `DEFAULT_THEME` until the picker exists. No hard-coded hex colours remain outside `theme.ts`. 342 unit tests pass. Browser-checked on 300 rows: point, outline, brush, category, correlation, box-plot and panel-border colours match the old values exactly; no console errors. Still drawn in `currentColor` rather than from the theme: D3 axis ticks and labels, which follow the page text colour (handle when the Dark theme is built).
-2. Preview page with mock-ups for each theme; user picks the direction.
+2. 🏗️ Preview page with mock-ups for each theme; user picks the direction. Page built 2026-12-06 at `/?view=themes` (`components/themes/`): six candidates (A Default, B Scientific, C Minimalist, D Executive dashboard, E xkcd, F Dark) drawn by the real scatterplot and parallel-coordinates renderers on the same seeded sample (180 rows, three groups, 11 brushed), with summary tiles and WCAG contrast figures per theme. Presets in `lib/themePresets.ts`; `lib/themePresets.test.ts` checks text contrast (4.5:1), point and group-colour contrast (3:1), and that the brush colour is clearly different from the group colours. The xkcd look uses an SVG wobble filter and system fonts (no font bundled, no rough.js). Screenshot-checked in Edge: no page errors. Known issue in Default (today's look): category10's orange is 2.5:1 on white and matches the brush orange, so brushed rows blend into the second group. **Waiting for the user to pick.**
 3. Build the chosen themes, starting with Default and Scientific.
 4. Theme picker in the header, saved and synced.
 5. Layout and component polish, responsive pass.

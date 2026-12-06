@@ -53,6 +53,10 @@ export interface ThemeColours {
 }
 
 export interface ThemeFonts {
+  /** CSS font stack for plot text; 'inherit' uses the page font */
+  family: string
+  /** Headline numbers in summary tiles */
+  headline: number
   /** Ticks and small labels */
   small: number
   /** Axis and column labels */
@@ -68,6 +72,8 @@ export interface Theme {
   /** Colours for categories, in order */
   categorical: readonly string[]
   fonts: ThemeFonts
+  /** Draw plots with wobbly, hand-drawn lines */
+  sketchy: boolean
 }
 
 export const DEFAULT_THEME: Theme = {
@@ -98,11 +104,14 @@ export const DEFAULT_THEME: Theme = {
   },
   categorical: d3.schemeCategory10,
   fonts: {
+    family: 'inherit',
+    headline: 24,
     small: 10,
     label: 11,
     title: 12,
     titleWeight: '500',
   },
+  sketchy: false,
 }
 
 /** An ordinal scale over the theme's categorical palette */

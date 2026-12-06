@@ -34,7 +34,7 @@ npm run dev
 | 4. Projection & tour tools (grand tour, PCA, t-SNE, UMAP, guided tours, workspace) | ✅ Complete. Guided convergence simulated; guided LDA checked on screen |
 | 5. Advanced features (transforms, brush modes, labels, categorical plots, correlations) | ✅ Complete. 1-D plots checked on screen by Playwright |
 | 6. Production & polish (WebGL, sessions, testing, docs, deployment) | 🏗️ In progress. Rescoped 2026-12-06 to ~1,000-row datasets and no further test expansion. Done: WebGL, sessions, testing (backend 97%, 11 Playwright E2E tests), user guide. Left: browser check of session load from file, developer docs and README, deployment |
-| 7. Design, themes & layout | 🏗️ In progress. Step 1 done: plots read `lib/theme.ts` (no visual change). Next: preview page with theme mock-ups |
+| 7. Design, themes & layout | 🏗️ In progress. Step 1 done: plots read `lib/theme.ts` (no visual change). Step 2: preview page at `/?view=themes`, waiting for the user to pick a direction |
 
 ---
 
@@ -105,7 +105,7 @@ npm run build        # production build
 
 ## Next Steps
 
-1. Phase 7 (themes and layout), per `docs/ROADMAP.md`: the theme-token refactor is done; next is a preview page with mock-ups of each theme, so the user can pick a direction.
+1. Phase 7 (themes and layout), per `docs/ROADMAP.md`: the theme-token refactor and the preview page (`/?view=themes`) are done; next is building the themes the user picks from it, then the header picker.
 2. What is left of Phase 6: browser check of loading a session from a file, developer docs and README, deployment (target not yet chosen).
 
 Scope: design for datasets of about 1,000 rows; 10k+ is best effort. Don't grow the test suite beyond tests that guard new code.
