@@ -105,7 +105,7 @@ npm run build        # production build
 
 ## Next Steps
 
-1. Phase 7 (themes and layout), per `docs/ROADMAP.md`: themes are done (Default, Scientific, Dark, picked from the header; plots read the theme through `hooks/useTheme.ts`, and `plotSurfaceProps` paints each plot area). Step 5 (layout polish) is under way: point plots and projections fit their panel, and column lists collapse to a one-line summary; next are sizing the tour and 1-D plots, spacing and component consistency, then the accessibility audit.
+1. Phase 7 (themes and layout), per `docs/ROADMAP.md`: themes are done (Default, Scientific, Dark, picked from the header; plots read the theme through `hooks/useTheme.ts`, and `plotSurfaceProps` paints each plot area). Step 5 (layout polish) is under way: point plots, projections, the tour and 1-D plots fit their panel, and column lists collapse to a one-line summary; next are spacing and component consistency, then the accessibility audit.
 2. What is left of Phase 6: browser check of loading a session from a file, developer docs and README, deployment (target not yet chosen).
 
 Scope: design for datasets of about 1,000 rows; 10k+ is best effort. Don't grow the test suite beyond tests that guard new code.

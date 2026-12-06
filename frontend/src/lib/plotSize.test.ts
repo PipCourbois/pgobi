@@ -10,6 +10,10 @@ describe('fitPlotSize', () => {
     expect(fitPlotSize({ width: 100, height: 50 })).toEqual({ width: MIN_PLOT_WIDTH, height: MIN_PLOT_HEIGHT })
   })
 
+  it('keeps the height a plot needs for its rows, so the panel scrolls rather than squashing them', () => {
+    expect(fitPlotSize({ width: 600, height: 200 }, { minHeight: 400 })).toEqual({ width: 598, height: 400 })
+  })
+
   it('draws square plots at the smaller side', () => {
     expect(fitPlotSize({ width: 600, height: 400 }, { square: true })).toEqual({ width: 398, height: 398 })
   })

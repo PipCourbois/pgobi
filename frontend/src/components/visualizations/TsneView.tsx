@@ -34,7 +34,7 @@ interface TsneViewProps {
 
 export function TsneView({ dimensions }: TsneViewProps) {
   const svgRef = useRef<SVGSVGElement>(null)
-  const { roomRef, roomProps, size } = usePlotSize(FALLBACK_SIZE, true)
+  const { roomRef, roomProps, size } = usePlotSize(FALLBACK_SIZE, { square: true })
   const side = size?.width ?? FALLBACK_SIZE.width
   const theme = useTheme()
   const [requestedPerplexity, setRequestedPerplexity] = useState(DEFAULT_PERPLEXITY)

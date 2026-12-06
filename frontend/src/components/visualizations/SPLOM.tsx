@@ -34,7 +34,7 @@ export function SPLOM({
   dimensions,
 }: SPLOMProps) {
   const svgRef = useRef<SVGSVGElement>(null)
-  const { roomRef, roomProps, size } = usePlotSize(FALLBACK_SIZE, true)
+  const { roomRef, roomProps, size } = usePlotSize(FALLBACK_SIZE, { square: true })
   const width = size?.width ?? FALLBACK_SIZE.width
   const height = size?.height ?? FALLBACK_SIZE.height
   const theme = useTheme()

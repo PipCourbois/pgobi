@@ -36,7 +36,7 @@ interface UmapViewProps {
 
 export function UmapView({ dimensions }: UmapViewProps) {
   const svgRef = useRef<SVGSVGElement>(null)
-  const { roomRef, roomProps, size } = usePlotSize(FALLBACK_SIZE, true)
+  const { roomRef, roomProps, size } = usePlotSize(FALLBACK_SIZE, { square: true })
   const side = size?.width ?? FALLBACK_SIZE.width
   const theme = useTheme()
   const [requestedNeighbors, setRequestedNeighbors] = useState(DEFAULT_NEIGHBORS)

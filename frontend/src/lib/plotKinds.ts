@@ -46,11 +46,15 @@ export const PLOT_KINDS: PlotKind[] = [
 export const DEFAULT_PANEL_SIZE = { w: 6, h: 10 }
 
 /** Plots with axis pickers, brush tools or a column list above them start taller, so the plot itself has room */
-const TALL_KINDS: ReadonlySet<PlotKind> = new Set<PlotKind>(['scatterplot', 'parallel', 'splom', 'pca', 'tsne', 'umap', 'projection', 'tour'])
+const TALL_KINDS: ReadonlySet<PlotKind> = new Set<PlotKind>(['scatterplot', 'parallel', 'splom', 'pca', 'tsne', 'umap', 'projection'])
 export const TALL_PANEL_SIZE = { w: 6, h: 16 }
+
+/** The tour has the most controls, a basis table beside the view and an index chart below it */
+export const TOUR_PANEL_SIZE = { w: 12, h: 20 }
 
 /** The size a newly added panel of this kind starts at */
 export function defaultPanelSize(kind: PlotKind): { w: number; h: number } {
+  if (kind === 'tour') return TOUR_PANEL_SIZE
   return TALL_KINDS.has(kind) ? TALL_PANEL_SIZE : DEFAULT_PANEL_SIZE
 }
 
@@ -62,5 +66,5 @@ export const STANDARD_LAYOUT: { kind: PlotKind; x: number; y: number; w: number;
   { kind: 'pca', x: 6, y: 16, w: 6, h: 16 },
   { kind: 'tsne', x: 0, y: 32, w: 6, h: 16 },
   { kind: 'umap', x: 6, y: 32, w: 6, h: 16 },
-  { kind: 'tour', x: 0, y: 48, w: 6, h: 16 },
+  { kind: 'tour', x: 0, y: 48, ...TOUR_PANEL_SIZE },
 ]

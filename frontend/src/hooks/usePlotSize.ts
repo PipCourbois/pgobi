@@ -8,28 +8,32 @@
  */
 
 import { useLayoutEffect, useState, type CSSProperties } from 'react'
-import { fitPlotSize, MIN_PLOT_HEIGHT, type PlotSize } from '../lib/plotSize'
+import { fitPlotSize, FRAME, MIN_PLOT_HEIGHT, type FitOptions, type PlotSize } from '../lib/plotSize'
 
 const CAN_MEASURE = typeof ResizeObserver !== 'undefined'
 
 /** The room grows to fill the panel; overflow-hidden stops the plot's own size pushing it larger */
-const ROOM_PROPS: { className: string; style: CSSProperties } = {
-  className: 'flex-1 min-h-0 w-full overflow-hidden',
-  style: { minHeight: MIN_PLOT_HEIGHT + 2 },
+const ROOM_CLASS = 'flex-1 min-h-0 w-full overflow-hidden'
+
+interface RoomProps {
+  className: string
+  /** Keeps the room at least as tall as the plot needs, so the panel scrolls instead of clipping it */
+  style: CSSProperties
 }
 
 interface PlotSizeResult {
   roomRef: (element: HTMLDivElement | null) => void
-  roomProps: typeof ROOM_PROPS
+  roomProps: RoomProps
   /** null until the room is first measured */
   size: PlotSize | null
 }
 
 /**
  * @param fallback size used where the room cannot be measured (no ResizeObserver, as in unit tests)
- * @param square draw square, at the smaller of the two sides
+ * @param options square: draw square, at the smaller side; minHeight: height the plot needs whatever the room
  */
-export function usePlotSize(fallback: PlotSize, square = false): PlotSizeResult {
+export function usePlotSize(fallback: PlotSize, options: FitOptions = {}): PlotSizeResult {
+  const { square = false, minHeight = 0 } = options
   const [element, setElement] = useState<HTMLDivElement | null>(null)
   const [room, setRoom] = useState<PlotSize | null>(null)
 
@@ -45,6 +49,7 @@ export function usePlotSize(fallback: PlotSize, square = false): PlotSizeResult 
     return () => observer.disconnect()
   }, [element])
 
-  const size = room ? fitPlotSize(room, { square }) : CAN_MEASURE ? null : fallback
-  return { roomRef: setElement, roomProps: ROOM_PROPS, size }
+  const size = room ? fitPlotSize(room, { square, minHeight }) : CAN_MEASURE ? null : fallback
+  const roomProps = { className: ROOM_CLASS, style: { minHeight: Math.max(MIN_PLOT_HEIGHT, minHeight) + FRAME } }
+  return { roomRef: setElement, roomProps, size }
 }

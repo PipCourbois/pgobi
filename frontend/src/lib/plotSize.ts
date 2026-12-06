@@ -16,17 +16,19 @@ export const MIN_PLOT_WIDTH = 220
 export const MIN_PLOT_HEIGHT = 180
 
 /** The 1px frame drawn round each plot, on both sides */
-const FRAME = 2
+export const FRAME = 2
 
-interface FitOptions {
+export interface FitOptions {
   /** Same width and height, the smaller of the two (projections, matrices) */
   square?: boolean
+  /** Height the plot needs whatever the room, such as one row per column (box and violin plots) */
+  minHeight?: number
 }
 
 /** The plot size for this much room: whole pixels, inside the frame, never below the minimum */
-export function fitPlotSize(room: PlotSize, { square = false }: FitOptions = {}): PlotSize {
+export function fitPlotSize(room: PlotSize, { square = false, minHeight = 0 }: FitOptions = {}): PlotSize {
   const width = Math.max(MIN_PLOT_WIDTH, Math.floor(room.width - FRAME))
-  const height = Math.max(MIN_PLOT_HEIGHT, Math.floor(room.height - FRAME))
+  const height = Math.max(MIN_PLOT_HEIGHT, minHeight, Math.floor(room.height - FRAME))
   if (!square) return { width, height }
   const side = Math.max(MIN_PLOT_WIDTH, Math.min(width, height))
   return { width: side, height: side }

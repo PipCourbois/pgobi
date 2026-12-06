@@ -44,8 +44,17 @@ import { nextViewName, viewMatches, type SavedView } from '../../lib/tour/savedV
 import type { RowData } from '../../types/dataset'
 import { useTheme } from '../../hooks/useTheme'
 import { plotSurfaceProps } from '../../lib/theme'
+import { usePlotSize } from '../../hooks/usePlotSize'
+import { MIN_PLOT_HEIGHT } from '../../lib/plotSize'
 
+/**
+ * The tour draws in a fixed 500 x 500 coordinate space (its viewBox) and is shown at the size
+ * its panel allows, so resizing the panel scales the view without restarting the tour
+ */
 const SIZE = 500
+const FALLBACK_SIZE = { width: SIZE, height: SIZE }
+/** Room kept beside the view for the projection basis table */
+const BASIS_TABLE_ROOM = 200
 const MARGIN = 20
 const DEFAULT_SPEED = 0.01
 const MIN_SPEED = 0.002
@@ -91,6 +100,9 @@ export function standardizeRows(rows: RowData[], dimensions: string[]): number[]
 export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const theme = useTheme()
+  const { roomRef, roomProps, size } = usePlotSize(FALLBACK_SIZE)
+  // A square view in the room the basis table leaves beside it
+  const side = size ? Math.max(MIN_PLOT_HEIGHT, Math.min(size.height, size.width - BASIS_TABLE_ROOM)) : SIZE
   const preview = useDatasetStore((state) => state.preview)
   const metadata = useDatasetStore((state) => state.metadata)
   const fullRows = useFullRows()
@@ -377,8 +389,8 @@ export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProp
   }
 
   return (
-    <div>
-      <div className="flex items-center gap-4 mb-2 text-sm">
+    <div className="flex-1 min-h-0 flex flex-col">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-2 text-sm">
         <button
           type="button"
           onClick={() => setPlaying((isPlaying) => !isPlaying)}
@@ -481,12 +493,14 @@ export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProp
         onShow={showView}
         onDelete={deleteView}
       />
-      <div className="flex items-start gap-4">
+      {/* The svg stays mounted while the panel resizes, so the tour keeps running */}
+      <div ref={roomRef} className={`${roomProps.className} flex items-start gap-4`} style={roomProps.style}>
         <svg
           ref={svgRef}
-          width={SIZE}
-          height={SIZE}
-          {...plotSurfaceProps(theme, { className: 'tour', framed: true })}
+          viewBox={`0 0 ${SIZE} ${SIZE}`}
+          width={side}
+          height={side}
+          {...plotSurfaceProps(theme, { className: 'tour shrink-0', framed: true })}
         />
         <TourBasisTable frame={basis} names={dimensions} />
       </div>
