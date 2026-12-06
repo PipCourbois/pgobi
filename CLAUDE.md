@@ -33,7 +33,7 @@ npm run dev
 | 3. Linked visualizations (parallel coordinates, SPLOM, 1-D plots, tooltips, export, activity log) | ✅ Complete |
 | 4. Projection & tour tools (grand tour, PCA, t-SNE, UMAP, guided tours, workspace) | ✅ Complete. Guided convergence simulated; guided LDA checked on screen |
 | 5. Advanced features (transforms, brush modes, labels, categorical plots, correlations) | ✅ Complete. 1-D plots checked on screen by Playwright |
-| 6. Production & polish (WebGL, sessions, testing, docs, deployment) | 🏗️ In progress. WebGL and sessions done; backend coverage 97%; frontend 54% statements (component target 70% not met); 3 Playwright E2E tests pass. Left: more E2E flows, memory and benchmark checks, docs, deployment |
+| 6. Production & polish (WebGL, sessions, testing, docs, deployment) | 🏗️ In progress. WebGL and sessions done; backend coverage 97%; frontend 54% statements (component target 70% not met); 11 Playwright E2E tests, including a memory check and a first-render benchmark; user guide written. Left: component coverage, more E2E flows (tours, export, transforms, session load), 100k benchmark and CI benchmarking, projection caching, deployment |
 | 7. Design, themes & layout | ⏳ Planned |
 
 ---

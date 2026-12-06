@@ -8,7 +8,7 @@
 
 ## Status Overview
 
-### Current State (as of 2026-11-29)
+### Current State (as of 2026-12-01)
 
 **Progress**: Phases 1-5 ✅ Complete | Phase 6 🏗️ In progress | Phase 7 ⏳ Planned
 
@@ -19,7 +19,7 @@
 | **Phase 3** | Linked Visualizations | ✅ Complete | 100%: 1-D plots (histogram, density, box, violin, small multiples) and linked brushing |
 | **Phase 4** | Projection & Tour Tools | ✅ Complete | Grand tour with random and guided modes, saved views, path recording, index chart; PCA, t-SNE, UMAP, projection switcher. Guided LDA checked on screen |
 | **Phase 5** | Advanced Features | ✅ Complete | Transformations, point labels and inspector, categorical axes, bar and mosaic plots, angle brush, correlation matrix, 1-D plots (histogram, density, box, violin checked on screen by Playwright) |
-| **Phase 6** | Production & Polish | ⏳ Planned | 0% |
+| **Phase 6** | Production & Polish | 🏗️ In progress | WebGL above 10k rows and session save/share done; backend coverage 97%, frontend statements 54%; 11 Playwright E2E tests. Open: 70% component coverage, 100k benchmark and CI benchmarking, projection caching, more E2E flows, deployment |
 | **Phase 7** | Design, Themes & Layout | ⏳ Planned | 0% |
 
 ### What's Working Now
@@ -553,7 +553,7 @@ frontend/src/stores/sessionStore.ts           # Session state management
 **Success Criteria**:
 - [x] 80%+ backend code coverage. 97% (31 tests, `pytest --cov`); lowest files: `api/routes/datasets.py` 90%, `services/data_parser.py` 96%
 - [ ] 70%+ frontend component coverage. Not yet met. Overall frontend statement coverage is 54.2% (52 files, 335 tests, `vitest --coverage`), up from 27.5%. Component-only coverage not measured. Still uncovered: the visualization components (Scatterplot, TransformPanel, TourPlot, the 1-D plots, SPLOM, ParallelCoordinates, CorrelationMatrix, PCA/t-SNE/UMAP views)
-- [ ] All E2E critical paths pass. Partial: Playwright (`npm run e2e`) passes 3 tests: upload, brushing a scatterplot, and linked brushing across two scatterplots. Not yet covered: tours, export, transformations, and session save/load
+- [ ] All E2E critical paths pass. Partial: Playwright (`npm run e2e`) has 11 tests in 6 files: upload, brushing a scatterplot, linked brushing across two scatterplots, the four 1-D plots (histogram, density, box, violin), guided LDA, the memory check, and the first-render benchmark at 1,000 and 10,000 rows. Not yet covered: tours, export, transformations, and session save/load
 - [x] No memory leaks in long-running sessions. Checked by `frontend/e2e/memory.spec.ts` (2026-12-01): 13 cycles of add and remove a scatterplot, with 5 dataset switches, after 3 warm-up cycles; the JS heap after garbage collection stayed at 11.3 MB (limit: 10 MB growth). One run, Chromium only, JS heap only (not DOM nodes or WebGL memory)
 - [ ] Performance benchmarks meet targets. Automated first-render benchmark in `frontend/e2e/bench.spec.ts` (2026-12-01): 181 ms at 1,000 rows (limit 300 ms) and 835 ms at 10,000 rows (limit 1 s); the 10,000-row time is above the 270 to 470 ms from the hand-measured baseline, so it needs a second look. Not yet checked: the 60 fps target at 100,000 rows, or the benchmark running in CI. The benchmark data is not committed (`frontend/e2e/bench-data`, from `scripts/make_bench_csv.py`)
 
@@ -793,11 +793,7 @@ Items the user has asked for that are not yet scheduled in a phase.
 After each phase, update:
 
 ### 1. `CLAUDE.md`
-```markdown
-**Phase**: Phase 3 - 🏗️ **IN PROGRESS**
-- Remaining Tasks: Brush persistence, tooltips, full dataset, export, activity log UI
-- Progress: 80% → 100%
-```
+Keep its "Current Status" table in line with the Status Overview table above: one row per phase, with its status and, for a phase in progress, what is done and what is left.
 
 ### 2. `docs/session-notes.md`
 ```markdown
@@ -825,10 +821,4 @@ Next session: Complete Phase 3 remaining 20%"
 ---
 
 **Plan Created**: 2024-11-29
-**Estimated Remaining Time**:
-- Phase 3 completion: 10-14 hours
-- Phase 4 (Tours): 40-60 hours
-- Phase 5 (Advanced): 30-40 hours
-- Phase 6 (Polish): 20-30 hours
-**Total Remaining**: ~100-150 hours
-**Status**: Ready to execute Phase 3 completion 🚀
+**Status**: Phases 1-5 complete; Phase 6 in progress; Phase 7 planned (see Status Overview)
