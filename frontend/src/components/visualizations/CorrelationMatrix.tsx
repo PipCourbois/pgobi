@@ -12,7 +12,8 @@ import { useDatasetStore } from '../../stores/datasetStore'
 import { useFullRows } from '../../hooks/useFullRows'
 import { correlationColour, correlationCsv, correlationMatrix, meetsThreshold, orderByStrength } from '../../lib/correlationMatrix'
 import { Scatterplot } from './Scatterplot'
-import { useTheme } from '../../lib/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { plotSurfaceProps } from '../../lib/theme'
 
 const CELL = 40
 const LABEL_HEIGHT = 110
@@ -103,7 +104,7 @@ export function CorrelationMatrix({ dimensions }: CorrelationMatrixProps) {
         </label>
         <span className="text-xs text-gray-500">Click a cell to plot that pair. Red is positive, blue is negative.</span>
       </div>
-      <svg width={LABEL_WIDTH + size} height={LABEL_HEIGHT + size} role="img" aria-label="Correlation matrix" className="max-w-full">
+      <svg width={LABEL_WIDTH + size} height={LABEL_HEIGHT + size} role="img" aria-label="Correlation matrix" {...plotSurfaceProps(theme, { className: 'max-w-full' })}>
         <g transform={`translate(${LABEL_WIDTH},${LABEL_HEIGHT})`}>
           {order.map((colIndex, c) => (
             <text

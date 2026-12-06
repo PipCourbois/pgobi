@@ -10,7 +10,7 @@
 
 ### Current State (as of 2026-12-01)
 
-**Progress**: Phases 1-5 ✅ Complete | Phase 6 🏗️ In progress | Phase 7 ⏳ Planned
+**Progress**: Phases 1-5 ✅ Complete | Phase 6 🏗️ In progress | Phase 7 🏗️ In progress
 
 | Phase | Description | Status | Progress |
 |-------|-------------|--------|----------|
@@ -20,7 +20,7 @@
 | **Phase 4** | Projection & Tour Tools | ✅ Complete | Grand tour with random and guided modes, saved views, path recording, index chart; PCA, t-SNE, UMAP, projection switcher. Guided LDA checked on screen |
 | **Phase 5** | Advanced Features | ✅ Complete | Transformations, point labels and inspector, categorical axes, bar and mosaic plots, angle brush, correlation matrix, 1-D plots (histogram, density, box, violin checked on screen by Playwright) |
 | **Phase 6** | Production & Polish | 🏗️ In progress | Rescoped 2026-12-06 to ~1,000-row datasets and no further test expansion. Done: WebGL, session save/share, testing (backend 97%, 11 Playwright E2E tests), user guide. Open: loading a session from a file (browser check), developer docs and README, deployment |
-| **Phase 7** | Design, Themes & Layout | 🏗️ In progress | Step 1 done (plots read a theme object, no visual change). Step 2: theme preview page built at `/?view=themes`; waiting for the user to pick a direction |
+| **Phase 7** | Design, Themes & Layout | 🏗️ In progress | Steps 1-4 done: plots read a theme object; preview page at `/?view=themes`; user picked Scientific and Dark, which are built and chosen from the header "Plot theme" picker (saved, synced across tabs). Next: layout and component polish |
 
 ### What's Working Now
 
@@ -662,7 +662,7 @@ Palette options (for example colour-blind-safe and high-contrast) are chosen sep
 - Typography, spacing and a consistent component set. Evaluate a component library (Radix or shadcn/ui) before writing custom controls.
 - Responsive layout for smaller screens, building on the react-grid-layout workspace.
 - Empty, loading and error states with clear messages.
-- Theme picker in the header, saved with the workspace and synced across tabs.
+- Theme picker in the header, saved as a preference and synced across tabs (done in step 4).
 
 ### Accessibility
 
@@ -672,17 +672,17 @@ Palette options (for example colour-blind-safe and high-contrast) are chosen sep
 ### Steps
 
 1. ✅ Refactor plots to read a theme object (scatterplot, parallel coordinates, SPLOM, projections, tour, 1-D plots, bar and mosaic plots, correlation matrix), with no visual change. Done 2026-12-06: `frontend/src/lib/theme.ts` holds `Theme` and `DEFAULT_THEME` (colours, categorical palette, font sizes). D3 render functions take an optional `theme` in their config, and components read it through `useTheme()`, which returns `DEFAULT_THEME` until the picker exists. No hard-coded hex colours remain outside `theme.ts`. 342 unit tests pass. Browser-checked on 300 rows: point, outline, brush, category, correlation, box-plot and panel-border colours match the old values exactly; no console errors. Still drawn in `currentColor` rather than from the theme: D3 axis ticks and labels, which follow the page text colour (handle when the Dark theme is built).
-2. 🏗️ Preview page with mock-ups for each theme; user picks the direction. Page built 2026-12-06 at `/?view=themes` (`components/themes/`): six candidates (A Default, B Scientific, C Minimalist, D Executive dashboard, E xkcd, F Dark) drawn by the real scatterplot and parallel-coordinates renderers on the same seeded sample (180 rows, three groups, 11 brushed), with summary tiles and WCAG contrast figures per theme. Presets in `lib/themePresets.ts`; `lib/themePresets.test.ts` checks text contrast (4.5:1), point and group-colour contrast (3:1), and that the brush colour is clearly different from the group colours. The xkcd look uses an SVG wobble filter and system fonts (no font bundled, no rough.js). Screenshot-checked in Edge: no page errors. Known issue in Default (today's look): category10's orange is 2.5:1 on white and matches the brush orange, so brushed rows blend into the second group. **Waiting for the user to pick.**
-3. Build the chosen themes, starting with Default and Scientific.
-4. Theme picker in the header, saved and synced.
+2. ✅ Preview page with mock-ups for each theme; user picks the direction. Page built 2026-12-06 at `/?view=themes` (`components/themes/`): six candidates (A Default, B Scientific, C Minimalist, D Executive dashboard, E xkcd, F Dark) drawn by the real scatterplot and parallel-coordinates renderers on the same seeded sample (180 rows, three groups, 11 brushed), with summary tiles and WCAG contrast figures per theme. Presets in `lib/themePresets.ts`; `lib/themePresets.test.ts` checks text contrast (4.5:1), point and group-colour contrast (3:1), and that the brush colour is clearly different from the group colours. The xkcd look uses an SVG wobble filter and system fonts (no font bundled, no rough.js). Screenshot-checked in Edge: no page errors. Known issue in Default (today's look): category10's orange is 2.5:1 on white and matches the brush orange, so brushed rows blend into the second group. The user picked B (Scientific) and F (Dark) on 2026-12-06; C, D and E stay on the preview page only.
+3. ✅ Build the chosen themes (Default, Scientific, Dark). Done 2026-12-06: each plot's drawing area takes the theme's background, text colour, font and frame through `plotSurfaceProps(theme)` in `lib/theme.ts`, so D3 axes (drawn in `currentColor`) follow the theme too; a `.plot-surface` CSS rule makes axis text use the theme font. Default paints nothing (`paintsSurface: false`), so it looks exactly as before. Only plot areas are themed; the app's controls stay light.
+4. ✅ Theme picker in the header ("Plot theme": Default, Scientific, Dark), saved in localStorage (`pgobi-theme`) and synced across tabs. It is a preference: Reset all and saved sessions leave it alone. Switching theme moves the next brush's colour to the new theme's brush colour unless the user picked their own; existing brushes keep their colours. Browser-checked in Edge on 180 rows (scatterplot, parallel coordinates, correlation matrix, histogram, box plot, SPLOM): all plots repaint, axis text is light on Dark and serif on Scientific, Default's axis ticks are unchanged, the choice survives a reload, no console errors. 381 unit tests pass (3 new: unknown theme id falls back to Default, brush colour follows the theme, Default adds no surface styling).
 5. Layout and component polish, responsive pass.
 6. Accessibility audit and fixes.
 
 ### Success Criteria
 
-- [x] Every plot reads its styling from the theme object (no hard-coded colours). D3 axes still use `currentColor`
-- [ ] Five themes (Scientific, Minimalist, Executive dashboard, xkcd, Dark) plus Default, selectable from the header
-- [ ] Theme choice persists across reloads and tabs
+- [x] Every plot reads its styling from the theme object; axes follow it through the painted plot surface
+- [x] The chosen themes (Scientific, Dark) plus Default, selectable from the header. Minimalist, Executive dashboard and xkcd were not picked and stay preview-only
+- [x] Theme choice persists across reloads and tabs
 - [ ] Layout works on a laptop and a tablet-sized screen
 - [ ] No WCAG 2.2 AA contrast failures in any theme
 - [ ] Browser-checked in every theme with real mouse use

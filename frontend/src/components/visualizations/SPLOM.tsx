@@ -17,7 +17,8 @@ import {
 } from '../../lib/d3/splom'
 import type { TooltipState } from '../../lib/d3/tooltip'
 import { Tooltip } from './Tooltip'
-import { useTheme } from '../../lib/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { plotSurfaceProps } from '../../lib/theme'
 
 interface SPLOMProps {
   dimensions: string[] // Which columns to display
@@ -140,8 +141,7 @@ export function SPLOM({
         ref={svgRef}
         width={width}
         height={height}
-        className="splom"
-        style={{ border: `1px solid ${theme.colours.panelBorder}` }}
+        {...plotSurfaceProps(theme, { className: 'splom', framed: true })}
       />
       {tooltip.visible && tooltip.data && (
         <Tooltip

@@ -15,6 +15,7 @@ import DatasetPreview from './components/upload/DatasetPreview'
 import { ActivityLog } from './components/common/ActivityLog'
 import { ResetAllButton } from './components/common/ResetAllButton'
 import { SessionControls } from './components/common/SessionControls'
+import { ThemePicker } from './components/common/ThemePicker'
 import { WorkspaceView } from './components/workspace/WorkspaceView'
 import { useNumericColumns } from './hooks/useNumericColumns'
 
@@ -62,7 +63,8 @@ function App() {
       <header className="bg-white shadow">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
           <h1 className="text-3xl font-bold text-gray-900">pgobi</h1>
-          <div className="flex gap-3">
+          <div className="flex items-center gap-3">
+            <ThemePicker />
             {/* Export Activity Log button - always visible */}
             <button
               onClick={handleExportLog}

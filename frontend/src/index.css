@@ -29,3 +29,7 @@ code {
 .drag-active {
   @apply border-blue-500 bg-blue-50;
 }
+
+.plot-surface * {
+  font-family: inherit;
+}

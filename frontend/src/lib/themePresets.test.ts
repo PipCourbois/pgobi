@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as d3 from 'd3'
-import { THEME_PRESETS, themeFrom } from './themePresets'
-import { DEFAULT_THEME } from './theme'
+import { nextBrushColour, THEME_PRESETS, themeById, themeFrom } from './themePresets'
+import { DEFAULT_THEME, plotSurfaceProps } from './theme'
 import { contrastRatio, GRAPHIC_CONTRAST_AA, TEXT_CONTRAST_AA } from './contrast'
 
 /** Categories the preview's sample data uses, so the first three colours must be readable */
@@ -59,3 +59,21 @@ describe.each(THEME_PRESETS.map((preset) => [preset.theme.name, preset.theme] as
     })
   }
 )
+
+describe('choosing a theme in the app', () => {
+  const dark = themeById('dark')
+
+  it('falls back to Default for an unknown saved theme id', () => {
+    expect(themeById('no-such-theme')).toBe(DEFAULT_THEME)
+  })
+
+  it('moves the next brush to the new theme colour unless the user picked their own', () => {
+    expect(nextBrushColour(DEFAULT_THEME.colours.brushed, DEFAULT_THEME, dark)).toBe(dark.colours.brushed)
+    expect(nextBrushColour('#123456', DEFAULT_THEME, dark)).toBe('#123456')
+  })
+
+  it('leaves Default plots as they were and paints the new themes', () => {
+    expect(plotSurfaceProps(DEFAULT_THEME)).toEqual({ className: undefined, style: {} })
+    expect(plotSurfaceProps(dark).style.background).toBe(dark.colours.background)
+  })
+})

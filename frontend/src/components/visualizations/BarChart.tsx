@@ -7,7 +7,8 @@
 import { useMemo } from 'react'
 import { usePlotRows } from '../../hooks/usePlotRows'
 import { categoriesOf, categoryCounts } from '../../lib/categorical'
-import { useTheme } from '../../lib/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { plotSurfaceProps } from '../../lib/theme'
 
 const WIDTH = 480
 const HEIGHT = 260
@@ -57,7 +58,7 @@ export function BarChart({ column, categoricalColumns, onColumnChange }: BarChar
         </select>
       </label>
 
-      <svg width={WIDTH} height={HEIGHT} role="img" aria-label={`Bar chart of ${column}`}>
+      <svg width={WIDTH} height={HEIGHT} {...plotSurfaceProps(theme)} role="img" aria-label={`Bar chart of ${column}`}>
         <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
           <line x1={0} y1={innerHeight} x2={innerWidth} y2={innerHeight} stroke={theme.colours.axisLine} />
           <line x1={0} y1={0} x2={0} y2={innerHeight} stroke={theme.colours.axisLine} />

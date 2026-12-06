@@ -42,7 +42,8 @@ import { PathControls } from './PathControls'
 import { appendPathSample, frameAtPlayhead, SAMPLE_INTERVAL_MS } from '../../lib/tour/pathPlayback'
 import { nextViewName, viewMatches, type SavedView } from '../../lib/tour/savedViews'
 import type { RowData } from '../../types/dataset'
-import { useTheme } from '../../lib/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { plotSurfaceProps } from '../../lib/theme'
 
 const SIZE = 500
 const MARGIN = 20
@@ -485,8 +486,7 @@ export function TourPlot({ dimensions, views = [], onViewsChange }: TourPlotProp
           ref={svgRef}
           width={SIZE}
           height={SIZE}
-          className="tour"
-          style={{ border: `1px solid ${theme.colours.panelBorder}` }}
+          {...plotSurfaceProps(theme, { className: 'tour', framed: true })}
         />
         <TourBasisTable frame={basis} names={dimensions} />
       </div>

@@ -5,7 +5,8 @@
  * see whether the tour is climbing, levelling off, or wandering.
  */
 
-import { useTheme } from '../../lib/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { plotSurfaceProps } from '../../lib/theme'
 
 interface IndexHistoryProps {
   values: number[]
@@ -38,7 +39,7 @@ export function IndexHistory({ values }: IndexHistoryProps) {
       height={HEIGHT}
       role="img"
       aria-label="Index value over time"
-      className="bg-white border border-gray-200 rounded"
+      {...plotSurfaceProps(theme, { className: 'bg-white border border-gray-200 rounded' })}
     >
       <path d={path} fill="none" stroke={theme.colours.curve} strokeWidth={1.5} />
     </svg>

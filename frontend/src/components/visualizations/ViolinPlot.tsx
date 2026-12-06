@@ -13,7 +13,8 @@ import { useFullRows } from '../../hooks/useFullRows'
 import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
 import { boxSummary, standardize } from '../../lib/boxStats'
 import { kernelDensity, silvermanBandwidth } from '../../lib/density'
-import { useTheme } from '../../lib/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { plotSurfaceProps } from '../../lib/theme'
 
 const WIDTH = 480
 const ROW_HEIGHT = 40
@@ -65,7 +66,7 @@ export function ViolinPlot({ dimensions }: ViolinPlotProps) {
       <p className="text-xs text-gray-500 mb-2">
         Columns standardized to a common axis (0 is the column mean, 1 is one standard deviation). Each shape is scaled to its own peak.
       </p>
-      <svg width={WIDTH} height={height} role="img" aria-label="Violin plot of selected columns">
+      <svg width={WIDTH} height={height} {...plotSurfaceProps(theme)} role="img" aria-label="Violin plot of selected columns">
         {columns.map(({ column, z, curve }, i) => {
           const summary = boxSummary(z)
           const y = MARGIN.top + i * ROW_HEIGHT + ROW_HEIGHT / 2

@@ -21,7 +21,8 @@ import { useEncodedPoints } from '../../hooks/useEncodedPoints'
 import type { DataPoint, ScatterplotConfig } from '../../types/visualization'
 import type { TooltipState } from '../../lib/d3/tooltip'
 import { Tooltip } from './Tooltip'
-import { useTheme } from '../../lib/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { plotSurfaceProps } from '../../lib/theme'
 
 interface ScatterplotProps {
   xAxis: string | null
@@ -175,8 +176,7 @@ export function Scatterplot({
         ref={svgRef}
         width={width}
         height={height}
-        className="scatterplot"
-        style={{ border: `1px solid ${theme.colours.panelBorder}` }}
+        {...plotSurfaceProps(theme, { className: 'scatterplot', framed: true })}
       />
       {tooltip.visible && tooltip.data && (
         <Tooltip

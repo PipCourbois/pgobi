@@ -7,6 +7,7 @@
  */
 
 import * as d3 from 'd3'
+import type { CSSProperties } from 'react'
 
 export interface ThemeColours {
   /** Point fill when no colour column applies */
@@ -74,6 +75,8 @@ export interface Theme {
   fonts: ThemeFonts
   /** Draw plots with wobbly, hand-drawn lines */
   sketchy: boolean
+  /** Paint each plot's drawing area with this theme's background, text colour and font */
+  paintsSurface: boolean
 }
 
 export const DEFAULT_THEME: Theme = {
@@ -112,6 +115,7 @@ export const DEFAULT_THEME: Theme = {
     titleWeight: '500',
   },
   sketchy: false,
+  paintsSurface: false,
 }
 
 /** An ordinal scale over the theme's categorical palette */
@@ -119,10 +123,38 @@ export function categoricalScale(theme: Theme, domain: string[]): d3.ScaleOrdina
   return d3.scaleOrdinal<string, string>(theme.categorical).domain(domain)
 }
 
+/** Class that lets plot text follow the theme's font (D3 axes otherwise set their own) */
+export const PLOT_SURFACE_CLASS = 'plot-surface'
+
+export interface PlotSurfaceProps {
+  className: string | undefined
+  style: CSSProperties
+}
+
+interface PlotSurfaceOptions {
+  /** The svg's own classes, kept alongside the theme's */
+  className?: string
+  /** Draw the panel frame even in a theme that does not paint its surface */
+  framed?: boolean
+}
+
 /**
- * The plot theme in use. A fixed theme for now; the theme picker (Phase 7, step 4)
- * will make this read the chosen theme, so components already call it.
+ * Class and style for a plot's drawing area: the theme's background, text colour, font and frame.
+ * A theme that does not paint its surface (Default) adds nothing but the optional frame,
+ * so the plot looks as it did before themes.
  */
-export function useTheme(): Theme {
-  return DEFAULT_THEME
+export function plotSurfaceProps(theme: Theme, { className, framed = false }: PlotSurfaceOptions = {}): PlotSurfaceProps {
+  const frame = { border: `1px solid ${theme.colours.panelBorder}` }
+  if (!theme.paintsSurface) {
+    return { className, style: framed ? frame : {} }
+  }
+  return {
+    className: [className, PLOT_SURFACE_CLASS].filter(Boolean).join(' '),
+    style: {
+      ...frame,
+      background: theme.colours.background,
+      color: theme.colours.text,
+      fontFamily: theme.fonts.family,
+    },
+  }
 }

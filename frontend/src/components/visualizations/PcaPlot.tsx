@@ -18,7 +18,8 @@ import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
 import { useEncodedPoints } from '../../hooks/useEncodedPoints'
 import { attachEmbeddingBrush, highlightPoints } from '../../lib/embeddingBrush'
 import { placeMarker } from '../../lib/glyph'
-import { useTheme } from '../../lib/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { plotSurfaceProps } from '../../lib/theme'
 
 const COMPONENTS = 3
 const CHART_WIDTH = 320
@@ -141,11 +142,11 @@ export function PcaPlot({ dimensions }: PcaPlotProps) {
       <div className="flex flex-wrap gap-8">
         <div>
           <h3 className="text-sm font-medium text-gray-900 mb-1">Variance explained</h3>
-          <svg ref={screeRef} width={CHART_WIDTH} height={CHART_HEIGHT} />
+          <svg ref={screeRef} width={CHART_WIDTH} height={CHART_HEIGHT} {...plotSurfaceProps(theme)} />
         </div>
         <div>
           <h3 className="text-sm font-medium text-gray-900 mb-1">First two components</h3>
-          <svg ref={scatterRef} width={CHART_WIDTH} height={CHART_HEIGHT} />
+          <svg ref={scatterRef} width={CHART_WIDTH} height={CHART_HEIGHT} {...plotSurfaceProps(theme)} />
         </div>
       </div>
 

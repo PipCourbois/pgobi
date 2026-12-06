@@ -18,7 +18,8 @@ import {
 } from '../../lib/density'
 import { rowsInRange } from '../../lib/rangeBrush'
 import { RangeBrush } from './RangeBrush'
-import { useTheme } from '../../lib/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { plotSurfaceProps } from '../../lib/theme'
 
 const WIDTH = 480
 const HEIGHT = 240
@@ -122,7 +123,7 @@ export function DensityPlot({
           </button>
         )}
       </div>
-      <svg width={WIDTH} height={HEIGHT} role="img" aria-label={`Density of ${column}`}>
+      <svg width={WIDTH} height={HEIGHT} {...plotSurfaceProps(theme)} role="img" aria-label={`Density of ${column}`}>
         <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
           {curve.length > 0 && (
             <>

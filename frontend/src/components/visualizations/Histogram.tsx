@@ -12,7 +12,8 @@ import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
 import { histogramBins, MAX_BIN_COUNT, MIN_BIN_COUNT } from '../../lib/distribution'
 import { rowsInRange } from '../../lib/rangeBrush'
 import { RangeBrush } from './RangeBrush'
-import { useTheme } from '../../lib/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { plotSurfaceProps } from '../../lib/theme'
 
 const WIDTH = 480
 const HEIGHT = 240
@@ -91,7 +92,7 @@ export function Histogram({ column, bins, numericColumns, onColumnChange, onBins
           <span className="tabular-nums w-8">{bins}</span>
         </label>
       </div>
-      <svg width={WIDTH} height={HEIGHT} role="img" aria-label={`Histogram of ${column}`}>
+      <svg width={WIDTH} height={HEIGHT} {...plotSurfaceProps(theme)} role="img" aria-label={`Histogram of ${column}`}>
         <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
           {histogram.map((bin, i) => {
             const brushedCount = bin.rows.filter((row) => brushed.has(row)).length

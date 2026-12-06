@@ -16,7 +16,8 @@ import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
 import { useEncodedPoints } from '../../hooks/useEncodedPoints'
 import { drawEmbedding } from '../../lib/embedding'
 import { clampToPresets, presetsUpTo } from '../../lib/presets'
-import { useTheme } from '../../lib/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { plotSurfaceProps } from '../../lib/theme'
 
 const CHART_SIZE = 480
 const DEFAULT_NEIGHBORS = 15
@@ -109,8 +110,7 @@ export function UmapView({ dimensions }: UmapViewProps) {
         ref={svgRef}
         width={CHART_SIZE}
         height={CHART_SIZE}
-        className="umap"
-        style={{ border: `1px solid ${theme.colours.panelBorder}` }}
+        {...plotSurfaceProps(theme, { className: 'umap', framed: true })}
       />
     </div>
   )

@@ -21,7 +21,8 @@ import { histogramBins, MAX_BIN_COUNT, MIN_BIN_COUNT, type HistogramBin } from '
 import { rowsInRange } from '../../lib/rangeBrush'
 import { MULTIPLE_COLUMNS_PER_ROW, type MultipleShape } from '../../lib/smallMultiples'
 import { RangeBrush } from './RangeBrush'
-import { useTheme } from '../../lib/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { plotSurfaceProps } from '../../lib/theme'
 
 const CELL_WIDTH = 150
 const CELL_HEIGHT = 110
@@ -55,6 +56,7 @@ interface CurvePoint {
 }
 
 function Cell({ column, values, shape, bins, bandwidthFactor, brushed, onBrush }: CellProps) {
+  const theme = useTheme()
   const histogram = useMemo(
     () => (shape === 'histogram' ? histogramBins(values, bins) : []),
     [shape, values, bins]
@@ -81,7 +83,7 @@ function Cell({ column, values, shape, bins, bandwidthFactor, brushed, onBrush }
   return (
     <div>
       <p className="text-xs font-medium text-gray-700 truncate">{column}</p>
-      <svg viewBox={`0 0 ${CELL_WIDTH} ${CELL_HEIGHT}`} width="100%" role="img" aria-label={`${shape} of ${column}`}>
+      <svg viewBox={`0 0 ${CELL_WIDTH} ${CELL_HEIGHT}`} width="100%" {...plotSurfaceProps(theme)} role="img" aria-label={`${shape} of ${column}`}>
         <g transform={`translate(${CELL_MARGIN.left},${CELL_MARGIN.top})`}>
           {shape === 'histogram' ? (
             <HistogramBars bins={histogram} brushed={brushed} />

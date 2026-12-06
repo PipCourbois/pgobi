@@ -12,7 +12,8 @@ import { useDatasetStore } from '../../stores/datasetStore'
 import { useFullRows } from '../../hooks/useFullRows'
 import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
 import { boxSummary, standardize } from '../../lib/boxStats'
-import { useTheme } from '../../lib/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { plotSurfaceProps } from '../../lib/theme'
 
 const WIDTH = 480
 const ROW_HEIGHT = 36
@@ -61,7 +62,7 @@ export function BoxPlot({ dimensions }: BoxPlotProps) {
       <p className="text-xs text-gray-500 mb-2">
         Columns standardized to a common axis (0 is the column mean, 1 is one standard deviation).
       </p>
-      <svg width={WIDTH} height={height} role="img" aria-label="Box plot of selected columns">
+      <svg width={WIDTH} height={height} {...plotSurfaceProps(theme)} role="img" aria-label="Box plot of selected columns">
         {columns.map(({ column, z }, i) => {
           const summary = boxSummary(z)
           const y = MARGIN.top + i * ROW_HEIGHT + ROW_HEIGHT / 2

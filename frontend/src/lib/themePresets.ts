@@ -24,6 +24,7 @@ interface ThemeOverrides {
   categorical?: readonly string[]
   fonts?: Partial<ThemeFonts>
   sketchy?: boolean
+  paintsSurface?: boolean
 }
 
 /** A new theme: the default with these values replaced */
@@ -34,6 +35,8 @@ export function themeFrom(base: Theme, overrides: ThemeOverrides): Theme {
     categorical: overrides.categorical ?? base.categorical,
     fonts: { ...base.fonts, ...overrides.fonts },
     sketchy: overrides.sketchy ?? base.sketchy,
+    // A new theme changes the look, so it paints its plot areas unless told not to
+    paintsSurface: overrides.paintsSurface ?? true,
   }
 }
 
@@ -176,6 +179,22 @@ const DARK = themeFrom(DEFAULT_THEME, {
   },
   categorical: ['#60a5fa', '#f87171', '#34d399', '#c084fc', '#fbbf24', '#22d3ee'],
 })
+
+/** Themes the user can choose in the app (the rest are only on the preview page) */
+export const BUILT_THEME_IDS: readonly string[] = ['default', 'scientific', 'dark']
+
+/** The theme with this id, or Default for an unknown id (for example one saved by a later version) */
+export function themeById(id: string): Theme {
+  return THEME_PRESETS.find((preset) => preset.id === id)?.theme ?? DEFAULT_THEME
+}
+
+/**
+ * The next brush's colour after a theme change: it follows the new theme's brush colour,
+ * unless the user picked their own colour (one that is not the old theme's brush colour).
+ */
+export function nextBrushColour(current: string, from: Theme, to: Theme): string {
+  return current.toLowerCase() === from.colours.brushed.toLowerCase() ? to.colours.brushed : current
+}
 
 export const THEME_PRESETS: readonly ThemePreset[] = [
   {

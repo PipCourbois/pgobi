@@ -10,7 +10,8 @@ import { useMemo } from 'react'
 import { usePlotRows } from '../../hooks/usePlotRows'
 import { categoriesOf, crossCounts } from '../../lib/categorical'
 import { mosaicRects } from '../../lib/mosaic'
-import { categoricalScale, useTheme } from '../../lib/theme'
+import { categoricalScale, plotSurfaceProps } from '../../lib/theme'
+import { useTheme } from '../../hooks/useTheme'
 
 const WIDTH = 480
 const HEIGHT = 300
@@ -98,7 +99,7 @@ export function MosaicPlot({
 
       {layout && layout.rects.length > 0 ? (
         <>
-          <svg width={WIDTH} height={HEIGHT} role="img" aria-label={`Mosaic plot of ${columnA} and ${columnB}`}>
+          <svg width={WIDTH} height={HEIGHT} {...plotSurfaceProps(theme)} role="img" aria-label={`Mosaic plot of ${columnA} and ${columnB}`}>
             <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
               {layout.rects.map((rect) => (
                 <rect

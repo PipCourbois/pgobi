@@ -16,7 +16,8 @@ import { useEmbeddingBrush } from '../../hooks/useEmbeddingBrush'
 import { useEncodedPoints } from '../../hooks/useEncodedPoints'
 import { drawEmbedding } from '../../lib/embedding'
 import { clampToPresets, presetsUpTo } from '../../lib/presets'
-import { useTheme } from '../../lib/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { plotSurfaceProps } from '../../lib/theme'
 
 const CHART_SIZE = 480
 const DEFAULT_PERPLEXITY = 30
@@ -96,8 +97,7 @@ export function TsneView({ dimensions }: TsneViewProps) {
         ref={svgRef}
         width={CHART_SIZE}
         height={CHART_SIZE}
-        className="tsne"
-        style={{ border: `1px solid ${theme.colours.panelBorder}` }}
+        {...plotSurfaceProps(theme, { className: 'tsne', framed: true })}
       />
     </div>
   )
