@@ -14,8 +14,12 @@ import { correlationColour, correlationCsv, correlationMatrix, meetsThreshold, o
 import { Scatterplot } from './Scatterplot'
 import { useTheme } from '../../hooks/useTheme'
 import { plotSurfaceProps } from '../../lib/theme'
+import { usePlotSize } from '../../hooks/usePlotSize'
+import { MATRIX_CELL_WITH_VALUE, matrixCellSize } from '../../lib/plotSize'
 
-const CELL = 40
+/** Width before the panel is measured, and in unit tests (eight 40px cells after the labels) */
+const FALLBACK_SIZE = { width: 430, height: 430 }
+
 const LABEL_HEIGHT = 110
 const LABEL_WIDTH = 110
 /** Size of the scatterplot shown for a clicked pair */
@@ -27,6 +31,9 @@ interface CorrelationMatrixProps {
 
 export function CorrelationMatrix({ dimensions }: CorrelationMatrixProps) {
   const theme = useTheme()
+  // Only the width is used: the matrix is square, and the panel scrolls when it is taller than the room
+  const { roomRef, size: room } = usePlotSize(FALLBACK_SIZE)
+  const roomWidth = room?.width ?? FALLBACK_SIZE.width
   const preview = useDatasetStore((state) => state.preview)
   const fullRows = useFullRows()
   const [sortByStrength, setSortByStrength] = useState(false)
@@ -58,7 +65,9 @@ export function CorrelationMatrix({ dimensions }: CorrelationMatrixProps) {
     return <p className="text-sm text-gray-600">Select at least two numeric columns for the correlation matrix.</p>
   }
 
-  const size = order.length * CELL
+  const cell = matrixCellSize(roomWidth, order.length, LABEL_WIDTH)
+  const size = order.length * cell
+  const showValues = cell >= MATRIX_CELL_WITH_VALUE
   const exportCsv = () => {
     const names = order.map((i) => dimensions[i])
     const ordered = order.map((i) => order.map((j) => matrix[i][j]))
@@ -104,58 +113,61 @@ export function CorrelationMatrix({ dimensions }: CorrelationMatrixProps) {
         </label>
         <span className="text-xs text-gray-500">Click a cell to plot that pair. Red is positive, blue is negative.</span>
       </div>
-      <svg width={LABEL_WIDTH + size} height={LABEL_HEIGHT + size} role="img" aria-label="Correlation matrix" {...plotSurfaceProps(theme, { className: 'max-w-full' })}>
-        <g transform={`translate(${LABEL_WIDTH},${LABEL_HEIGHT})`}>
-          {order.map((colIndex, c) => (
-            <text
-              key={`top-${colIndex}`}
-              transform={`translate(${c * CELL + CELL / 2},-6) rotate(-45)`}
-              fontSize={theme.fonts.label}
-              fill={theme.colours.text}
-            >
-              {dimensions[colIndex]}
-            </text>
-          ))}
-          {order.map((rowIndex, r) => (
-            <g key={`row-${rowIndex}`}>
-              <text x={-6} y={r * CELL + CELL / 2 + 4} fontSize={theme.fonts.label} fill={theme.colours.text} textAnchor="end">
-                {dimensions[rowIndex]}
+      <div ref={roomRef} className="w-full">
+        <svg width={LABEL_WIDTH + size} height={LABEL_HEIGHT + size} role="img" aria-label="Correlation matrix" {...plotSurfaceProps(theme)}>
+          <g transform={`translate(${LABEL_WIDTH},${LABEL_HEIGHT})`}>
+            {order.map((colIndex, c) => (
+              <text
+                key={`top-${colIndex}`}
+                transform={`translate(${c * cell + cell / 2},-6) rotate(-45)`}
+                fontSize={theme.fonts.label}
+                fill={theme.colours.text}
+              >
+                {dimensions[colIndex]}
               </text>
-              {order.map((colIndex, c) => {
-                const value = matrix[rowIndex][colIndex]
-                const selected = pair !== null && pair.row === r && pair.column === c
-                const shown = r === c || meetsThreshold(value, threshold)
-                return (
-                  <g
-                    key={`${r}-${c}`}
-                    onClick={() => setPair(selected ? null : { row: r, column: c })}
-                    style={{ cursor: r === c ? 'default' : 'pointer' }}
-                  >
-                    <rect
-                      x={c * CELL}
-                      y={r * CELL}
-                      width={CELL}
-                      height={CELL}
-                      fill={shown ? correlationColour(value, theme) : theme.colours.emptyCell}
-                      stroke={selected ? theme.colours.textStrong : theme.colours.background}
-                      strokeWidth={selected ? 2 : 1}
-                    />
-                    <text
-                      x={c * CELL + CELL / 2}
-                      y={r * CELL + CELL / 2 + 4}
-                      fontSize={theme.fonts.small}
-                      textAnchor="middle"
-                      fill={theme.colours.textStrong}
+            ))}
+            {order.map((rowIndex, r) => (
+              <g key={`row-${rowIndex}`}>
+                <text x={-6} y={r * cell + cell / 2 + 4} fontSize={theme.fonts.label} fill={theme.colours.text} textAnchor="end">
+                  {dimensions[rowIndex]}
+                </text>
+                {order.map((colIndex, c) => {
+                  const value = matrix[rowIndex][colIndex]
+                  const selected = pair !== null && pair.row === r && pair.column === c
+                  const shown = r === c || meetsThreshold(value, threshold)
+                  return (
+                    <g
+                      key={`${r}-${c}`}
+                      onClick={() => setPair(selected ? null : { row: r, column: c })}
+                      style={{ cursor: r === c ? 'default' : 'pointer' }}
                     >
-                      {shown ? value.toFixed(2) : ''}
-                    </text>
-                  </g>
-                )
-              })}
-            </g>
-          ))}
-        </g>
-      </svg>
+                      <rect
+                        x={c * cell}
+                        y={r * cell}
+                        width={cell}
+                        height={cell}
+                        fill={shown ? correlationColour(value, theme) : theme.colours.emptyCell}
+                        stroke={selected ? theme.colours.textStrong : theme.colours.background}
+                        strokeWidth={selected ? 2 : 1}
+                      />
+                      <title>{`${dimensions[rowIndex]} and ${dimensions[colIndex]}: r = ${value.toFixed(2)}`}</title>
+                      <text
+                        x={c * cell + cell / 2}
+                        y={r * cell + cell / 2 + 4}
+                        fontSize={theme.fonts.small}
+                        textAnchor="middle"
+                        fill={theme.colours.textStrong}
+                      >
+                        {shown && showValues ? value.toFixed(2) : ''}
+                      </text>
+                    </g>
+                  )
+                })}
+              </g>
+            ))}
+          </g>
+        </svg>
+      </div>
       {pair !== null && pairRow !== null && pairColumn !== null && pairRow !== pairColumn && (
         <div className="mt-3">
           <p className="text-sm font-medium text-gray-700 mb-1">

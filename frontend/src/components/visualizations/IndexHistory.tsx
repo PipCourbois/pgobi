@@ -12,7 +12,7 @@ interface IndexHistoryProps {
   values: number[]
 }
 
-/** Matches the scatterplot's width, so the chart sits neatly beneath it */
+/** Drawing width; the chart is stretched to the width of its panel */
 const WIDTH = 500
 const HEIGHT = 120
 const PADDING = 6
@@ -35,13 +35,15 @@ export function IndexHistory({ values }: IndexHistoryProps) {
 
   return (
     <svg
-      width={WIDTH}
+      width="100%"
       height={HEIGHT}
+      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      preserveAspectRatio="none"
       role="img"
       aria-label="Index value over time"
       {...plotSurfaceProps(theme, { className: 'bg-white border border-gray-200 rounded' })}
     >
-      <path d={path} fill="none" stroke={theme.colours.curve} strokeWidth={1.5} />
+      <path d={path} fill="none" stroke={theme.colours.curve} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
     </svg>
   )
 }

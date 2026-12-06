@@ -20,10 +20,14 @@ import { attachEmbeddingBrush, highlightPoints } from '../../lib/embeddingBrush'
 import { placeMarker } from '../../lib/glyph'
 import { useTheme } from '../../hooks/useTheme'
 import { plotSurfaceProps } from '../../lib/theme'
+import { usePlotSize } from '../../hooks/usePlotSize'
+import { pcaChartSize } from '../../lib/plotSize'
 
 const COMPONENTS = 3
-const CHART_WIDTH = 320
-const CHART_HEIGHT = 220
+/** Width before the panel is measured, and in unit tests: the two charts side by side at 320 x 220 */
+const FALLBACK_SIZE = { width: 672, height: 220 }
+/** Space between the two charts */
+const CHART_GAP = 32
 const MARGIN = { top: 20, right: 20, bottom: 35, left: 45 }
 const MIN_COLUMNS = 2
 
@@ -33,6 +37,9 @@ interface PcaPlotProps {
 
 export function PcaPlot({ dimensions }: PcaPlotProps) {
   const theme = useTheme()
+  // The two charts share the panel width, or stack when it is narrow
+  const { roomRef, size: room } = usePlotSize(FALLBACK_SIZE)
+  const { width: chartWidth, height: chartHeight } = pcaChartSize(room?.width ?? FALLBACK_SIZE.width, CHART_GAP)
   const screeRef = useRef<SVGSVGElement>(null)
   const scatterRef = useRef<SVGSVGElement>(null)
   const components = Math.min(COMPONENTS, dimensions.length)
@@ -43,8 +50,8 @@ export function PcaPlot({ dimensions }: PcaPlotProps) {
   useEffect(() => {
     if (!data || !screeRef.current) return
 
-    const innerWidth = CHART_WIDTH - MARGIN.left - MARGIN.right
-    const innerHeight = CHART_HEIGHT - MARGIN.top - MARGIN.bottom
+    const innerWidth = chartWidth - MARGIN.left - MARGIN.right
+    const innerHeight = chartHeight - MARGIN.top - MARGIN.bottom
     const svg = d3.select(screeRef.current)
     svg.selectAll('*').remove()
 
@@ -67,13 +74,13 @@ export function PcaPlot({ dimensions }: PcaPlotProps) {
     group
       .append('g')
       .call(d3.axisLeft(y).ticks(5).tickFormat((d) => `${Math.round(Number(d) * 100)}%`))
-  }, [data, theme])
+  }, [data, theme, chartWidth, chartHeight])
 
   useEffect(() => {
     if (!data || !scatterRef.current || data.scores.length === 0) return
 
-    const innerWidth = CHART_WIDTH - MARGIN.left - MARGIN.right
-    const innerHeight = CHART_HEIGHT - MARGIN.top - MARGIN.bottom
+    const innerWidth = chartWidth - MARGIN.left - MARGIN.right
+    const innerHeight = chartHeight - MARGIN.top - MARGIN.bottom
     const svg = d3.select(scatterRef.current)
     svg.selectAll('*').remove()
 
@@ -112,7 +119,7 @@ export function PcaPlot({ dimensions }: PcaPlotProps) {
       .text('PC2')
 
     attachEmbeddingBrush(group.node() as Element, markers, [innerWidth, innerHeight], handleBrushEnd)
-  }, [data, brushedPointIds, brushStyles, handleBrushEnd, encoded, theme])
+  }, [data, brushedPointIds, brushStyles, handleBrushEnd, encoded, theme, chartWidth, chartHeight])
 
   if (dimensions.length < MIN_COLUMNS) {
     return <p className="text-gray-600">Select at least two numeric columns for PCA.</p>
@@ -139,14 +146,14 @@ export function PcaPlot({ dimensions }: PcaPlotProps) {
         The first two components explain {Math.round(twoComponentShare * 100)}% of the variance.
       </p>
 
-      <div className="flex flex-wrap gap-8">
+      <div ref={roomRef} className="flex flex-wrap" style={{ gap: CHART_GAP }}>
         <div>
           <h3 className="text-sm font-medium text-gray-900 mb-1">Variance explained</h3>
-          <svg ref={screeRef} width={CHART_WIDTH} height={CHART_HEIGHT} {...plotSurfaceProps(theme)} />
+          <svg ref={screeRef} width={chartWidth} height={chartHeight} {...plotSurfaceProps(theme)} />
         </div>
         <div>
           <h3 className="text-sm font-medium text-gray-900 mb-1">First two components</h3>
-          <svg ref={scatterRef} width={CHART_WIDTH} height={CHART_HEIGHT} {...plotSurfaceProps(theme)} />
+          <svg ref={scatterRef} width={chartWidth} height={chartHeight} {...plotSurfaceProps(theme)} />
         </div>
       </div>
 

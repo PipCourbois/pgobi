@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { fitPlotSize, MIN_PLOT_HEIGHT, MIN_PLOT_WIDTH, MIN_SPLOM_CELL, splomCellSize } from './plotSize'
+import {
+  fitPlotSize,
+  matrixCellSize,
+  MAX_MATRIX_CELL,
+  MIN_MATRIX_CELL,
+  MIN_PLOT_HEIGHT,
+  MIN_PLOT_WIDTH,
+  MIN_SPLOM_CELL,
+  pcaChartSize,
+  splomCellSize,
+} from './plotSize'
 
 describe('fitPlotSize', () => {
   it('fills the room inside the 1px frame, in whole pixels', () => {
@@ -26,5 +36,20 @@ describe('splomCellSize', () => {
 
   it('never goes below the readable minimum', () => {
     expect(splomCellSize(300, 10, 20)).toBe(MIN_SPLOM_CELL)
+  })
+})
+
+describe('matrixCellSize', () => {
+  it('shares the width after the labels between the columns, within the clickable range', () => {
+    expect(matrixCellSize(510, 8, 110)).toBe(50)
+    expect(matrixCellSize(300, 12, 110)).toBe(MIN_MATRIX_CELL)
+    expect(matrixCellSize(1200, 3, 110)).toBe(MAX_MATRIX_CELL)
+  })
+})
+
+describe('pcaChartSize', () => {
+  it('puts the two charts side by side in a wide panel and stacks them in a narrow one', () => {
+    expect(pcaChartSize(1000, 32).width).toBe(484)
+    expect(pcaChartSize(567, 32)).toEqual({ width: 567, height: 390 })
   })
 })

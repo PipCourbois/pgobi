@@ -11,10 +11,11 @@ import { usePlotRows } from '../../hooks/usePlotRows'
 import { categoriesOf, crossCounts } from '../../lib/categorical'
 import { mosaicRects } from '../../lib/mosaic'
 import { categoricalScale, plotSurfaceProps } from '../../lib/theme'
+import { usePlotSize } from '../../hooks/usePlotSize'
 import { useTheme } from '../../hooks/useTheme'
 
-const WIDTH = 480
-const HEIGHT = 300
+/** Size before the panel is measured, and in unit tests */
+const FALLBACK_SIZE = { width: 480, height: 300 }
 const MARGIN = { top: 12, right: 12, bottom: 56, left: 12 }
 
 interface MosaicPlotProps {
@@ -67,6 +68,9 @@ export function MosaicPlot({
 }: MosaicPlotProps) {
   const theme = useTheme()
   const rows = usePlotRows()
+  const { roomRef, roomProps, size } = usePlotSize(FALLBACK_SIZE)
+  const chartWidth = size?.width ?? FALLBACK_SIZE.width
+  const chartHeight = size?.height ?? FALLBACK_SIZE.height
 
   const layout = useMemo(() => {
     if (!columnA || !columnB) return null
@@ -75,8 +79,8 @@ export function MosaicPlot({
     const categoriesA = categoriesOf(valuesA)
     const categoriesB = categoriesOf(valuesB)
     const table = crossCounts(valuesA, valuesB, categoriesA, categoriesB)
-    const innerWidth = WIDTH - MARGIN.left - MARGIN.right
-    const innerHeight = HEIGHT - MARGIN.top - MARGIN.bottom
+    const innerWidth = chartWidth - MARGIN.left - MARGIN.right
+    const innerHeight = chartHeight - MARGIN.top - MARGIN.bottom
     return {
       categoriesA,
       categoriesB,
@@ -84,14 +88,14 @@ export function MosaicPlot({
       rects: mosaicRects(table, innerWidth, innerHeight),
       colour: categoricalScale(theme, categoriesB),
     }
-  }, [rows, columnA, columnB, theme])
+  }, [rows, columnA, columnB, theme, chartWidth, chartHeight])
 
   if (!columnA || !columnB) {
     return <p className="text-sm text-gray-600">This dataset needs two text columns for a mosaic plot.</p>
   }
 
   return (
-    <div>
+    <div className="flex-1 min-h-0 flex flex-col">
       <div className="flex flex-wrap gap-4 mb-3">
         <ColumnPicker label="Columns" value={columnA} options={categoricalColumns} onChange={onColumnAChange} />
         <ColumnPicker label="Stacked by" value={columnB} options={categoricalColumns} onChange={onColumnBChange} />
@@ -99,26 +103,30 @@ export function MosaicPlot({
 
       {layout && layout.rects.length > 0 ? (
         <>
-          <svg width={WIDTH} height={HEIGHT} {...plotSurfaceProps(theme)} role="img" aria-label={`Mosaic plot of ${columnA} and ${columnB}`}>
-            <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
-              {layout.rects.map((rect) => (
-                <rect
-                  key={`${rect.column}-${rect.row}`}
-                  x={rect.x}
-                  y={rect.y}
-                  width={rect.width}
-                  height={rect.height}
-                  fill={layout.colour(layout.categoriesB[rect.row])}
-                  stroke={theme.colours.background}
-                  strokeWidth={1}
-                >
-                  <title>
-                    {`${layout.categoriesA[rect.column]} · ${layout.categoriesB[rect.row]}: ${layout.table[rect.column][rect.row]} rows`}
-                  </title>
-                </rect>
-              ))}
-            </g>
-          </svg>
+          <div ref={roomRef} {...roomProps}>
+            {size && (
+              <svg width={chartWidth} height={chartHeight} {...plotSurfaceProps(theme)} role="img" aria-label={`Mosaic plot of ${columnA} and ${columnB}`}>
+                <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
+                  {layout.rects.map((rect) => (
+                    <rect
+                      key={`${rect.column}-${rect.row}`}
+                      x={rect.x}
+                      y={rect.y}
+                      width={rect.width}
+                      height={rect.height}
+                      fill={layout.colour(layout.categoriesB[rect.row])}
+                      stroke={theme.colours.background}
+                      strokeWidth={1}
+                    >
+                      <title>
+                        {`${layout.categoriesA[rect.column]} · ${layout.categoriesB[rect.row]}: ${layout.table[rect.column][rect.row]} rows`}
+                      </title>
+                    </rect>
+                  ))}
+                </g>
+              </svg>
+            )}
+          </div>
           <p className="text-xs text-gray-600 mt-1">Left to right: {layout.categoriesA.join(', ')}</p>
           <ul className="flex flex-wrap gap-3 text-xs mt-2">
             {layout.categoriesB.map((category) => (

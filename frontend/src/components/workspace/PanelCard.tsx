@@ -333,7 +333,7 @@ export function PanelCard({ panel, numericColumns, onSettingsChange, onRemove }:
           </button>
         </div>
       </div>
-      <div ref={bodyRef} className="flex-1 min-h-0 overflow-auto p-3 flex flex-col">
+      <div ref={bodyRef} className="flex-1 min-h-0 overflow-auto p-3 flex flex-col [scrollbar-gutter:stable]">
         <PlotBody panel={panel} numericColumns={numericColumns} onSettingsChange={onSettingsChange} />
       </div>
     </div>
